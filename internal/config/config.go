@@ -188,6 +188,10 @@ type Config struct {
 	// ClaudeKey defines a list of Claude API key configurations as specified in the YAML configuration file.
 	ClaudeKey []ClaudeKey `yaml:"claude-api-key" json:"claude-api-key"`
 
+	// ClaudeConsole lists Claude Console sign-ins whose prepaid credit balance
+	// GET /v1/claude/credits reports.
+	ClaudeConsole []ClaudeConsoleAccount `yaml:"claude-console,omitempty" json:"claude-console,omitempty"`
+
 	// ClaudeHeaderDefaults configures default header values for Claude API requests.
 	// These are used as fallbacks when the client does not send its own headers.
 	ClaudeHeaderDefaults ClaudeHeaderDefaults `yaml:"claude-header-defaults" json:"claude-header-defaults"`
