@@ -8,16 +8,16 @@ const DefaultClaudeConsoleBaseURL = "https://platform.claude.com"
 // ClaudeConsoleAccount is one Claude Console sign-in whose browser session reads
 // the prepaid credit balance of its organizations for GET /v1/claude/credits.
 // The Console has no API key for this: its billing page reads the balance with
-// the session cookie, so this is the only way to get it programmatically.
+// the session cookie, so this is the only way to get it programmatically. A
+// session reads billing only for the organization currently selected in the
+// Console, so keep the browser sign-in on that organization.
 type ClaudeConsoleAccount struct {
 	// Name identifies the account in the response and in the ?account= filter.
 	Name string `yaml:"name" json:"name"`
 
-	// SessionKey is the value of the Console's sessionKey cookie.
+	// SessionKey is the value of the Console's sessionKey cookie. Only this cookie
+	// is sent: the Console refuses a replayed browser Cookie header.
 	SessionKey string `yaml:"session-key,omitempty" json:"session-key,omitempty"`
-
-	// Cookie, when set, is sent as the whole Cookie header instead of SessionKey.
-	Cookie string `yaml:"cookie,omitempty" json:"cookie,omitempty"`
 
 	// OrganizationUUID limits the account to one organization. Empty reads every
 	// organization the session belongs to.
@@ -29,9 +29,6 @@ type ClaudeConsoleAccount struct {
 
 // CookieHeader is the Cookie header the account sends, empty when it has no session.
 func (a ClaudeConsoleAccount) CookieHeader() string {
-	if cookie := strings.TrimSpace(a.Cookie); cookie != "" {
-		return cookie
-	}
 	if key := strings.TrimSpace(a.SessionKey); key != "" {
 		return "sessionKey=" + key
 	}

@@ -139,7 +139,7 @@ func (s *Server) claudeCreditsFor(ctx context.Context, cfg *config.Config, accou
 	name := strings.TrimSpace(account.Name)
 	cookie := account.CookieHeader()
 	if cookie == "" {
-		return claudeCreditsAccount{Name: name, Organizations: []claudeCreditsOrganization{}, Error: "no session-key or cookie configured"}
+		return claudeCreditsAccount{Name: name, Organizations: []claudeCreditsOrganization{}, Error: "no session-key configured"}
 	}
 	key := claudeCreditsCacheKey(account)
 	if cached, ok := claudeCreditsCache.Load(key); ok {

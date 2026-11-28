@@ -13,7 +13,7 @@ func TestLoadConfigReadsClaudeConsoleAccounts(t *testing.T) {
     session-key: sk-test
     organization-uuid: 11111111-2222-3333-4444-555555555555
   - name: home
-    cookie: "sessionKey=sk-home; other=1"
+    session-key: sk-home
     base-url: https://console.example.test/
 `
 	if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
@@ -33,7 +33,7 @@ func TestLoadConfigReadsClaudeConsoleAccounts(t *testing.T) {
 		work.OrganizationUUID != "11111111-2222-3333-4444-555555555555" {
 		t.Fatalf("work = %+v", work)
 	}
-	if home.CookieHeader() != "sessionKey=sk-home; other=1" || home.ConsoleBaseURL() != "https://console.example.test" {
+	if home.CookieHeader() != "sessionKey=sk-home" || home.ConsoleBaseURL() != "https://console.example.test" {
 		t.Fatalf("home = %+v", home)
 	}
 }

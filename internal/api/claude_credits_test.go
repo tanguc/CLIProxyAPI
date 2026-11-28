@@ -165,7 +165,7 @@ func TestClaudeCreditsSaysToSignInAgainWhenTheSessionIsRefused(t *testing.T) {
 func TestClaudeCreditsReadsOnlyTheConfiguredOrganization(t *testing.T) {
 	console := newFakeConsole(t)
 	server := newClaudeCreditsServer(t, proxyconfig.ClaudeConsoleAccount{
-		Name: "work", Cookie: "sessionKey=sk-test; other=1", OrganizationUUID: consoleOrgUUID, BaseURL: console.server.URL,
+		Name: "work", SessionKey: "sk-test", OrganizationUUID: consoleOrgUUID, BaseURL: console.server.URL,
 	})
 
 	_, data := getClaudeCredits(t, server, "", "test-key")
@@ -176,8 +176,8 @@ func TestClaudeCreditsReadsOnlyTheConfiguredOrganization(t *testing.T) {
 	if got := console.requests.Load(); got != 1 {
 		t.Fatalf("console requests = %d, want 1 (no organization listing)", got)
 	}
-	if got := console.cookies.Load(); got != "sessionKey=sk-test; other=1" {
-		t.Fatalf("cookie sent = %v, want the configured cookie", got)
+	if got := console.cookies.Load(); got != "sessionKey=sk-test" {
+		t.Fatalf("cookie sent = %v, want sessionKey=sk-test", got)
 	}
 }
 

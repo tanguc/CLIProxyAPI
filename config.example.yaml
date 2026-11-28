@@ -634,13 +634,15 @@ upstream:
 # Claude Console credit balance, served at GET /v1/claude/credits behind the client keys.
 # The Console reads the prepaid balance (the monthly API credit of a Max, Ultra or Team
 # plan, and purchased credits) only with its browser session, so each account carries
-# the value of the Console's sessionKey cookie. An Admin API key cannot read it.
+# the value of the Console's sessionKey cookie. An Admin API key cannot read it, and
+# the Console refuses a replayed browser Cookie header, so only sessionKey is sent.
+# A session reads billing only for the organization selected in the Console: keep
+# that browser sign-in on the organization you want, or the read answers 403.
 # Results are cached for a minute per account; ?account=<name> returns one account.
 # claude-console:
 #   - name: work
 #     session-key: "sk-ant-sid..." # the sessionKey cookie of platform.claude.com
 #     organization-uuid: ""        # optional: read only this organization
-#     # cookie: "sessionKey=...; other=..." # optional: send this whole Cookie header instead
 
 # API-key upstreams are separate from access.api-keys (client authentication).
 # Each provider contains named groups: one base-url, shared settings, and a keys list.
