@@ -40,6 +40,9 @@ type PluginsConfig struct {
 	AuthRevision int64 `yaml:"auth-revision,omitempty" json:"auth-revision,omitempty"`
 	// Configs stores per-plugin instance configuration by plugin ID.
 	Configs map[string]PluginInstanceConfig `yaml:"configs" json:"configs"`
+	// Require lists plugin IDs that must be registered and active. The service refuses
+	// to start without them and credential selection fails while any of them is inactive.
+	Require []string `yaml:"require,omitempty" json:"require,omitempty"`
 }
 
 // PluginInstanceConfig stores host-owned plugin settings and the original plugin YAML subtree.

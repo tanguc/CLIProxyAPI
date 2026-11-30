@@ -226,6 +226,11 @@ func (h *Host) PickAuth(ctx context.Context, req pluginapi.SchedulerPickRequest)
 	return h.inner.PickAuth(ctx, req)
 }
 
+// PluginActive reports whether the plugin with this ID is registered and serving.
+func (h *Host) PluginActive(id string) bool {
+	return h != nil && h.inner != nil && h.inner.PluginActive(id)
+}
+
 // HasScheduler reports whether any active plugin provides a scheduler.
 func (h *Host) HasScheduler() bool {
 	return h != nil && h.inner != nil && h.inner.HasScheduler()

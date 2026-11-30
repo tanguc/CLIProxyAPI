@@ -1460,6 +1460,10 @@ plugins:
   # Home owns this revision; it is not an ordinary editable setting.
   # auth-revision: 0
 
+  # Plugin IDs that must be registered and active. The service refuses to start
+  # without them, and credential selection fails with 503 while any of them is inactive.
+  # require: ["account-scope"]
+
   configs:
     example:
       enabled: true

@@ -6,6 +6,7 @@ package cliproxy
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	configaccess "github.com/router-for-me/CLIProxyAPI/v8/internal/access/config_access"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/api"
@@ -290,6 +291,9 @@ func (b *Builder) Build() (*Service, error) {
 	if b.cfg != nil {
 		pluginHost.ApplyConfig(context.Background(), b.cfg)
 		pluginHost.RegisterFrontendAuthProviders()
+		if missing := inactiveRequiredPlugins(b.cfg.Plugins.Require, pluginHost); len(missing) > 0 {
+			return nil, fmt.Errorf("cliproxy: required plugins are not active: %s", strings.Join(missing, ", "))
+		}
 	}
 	accessManager.SetProviders(sdkaccess.RegisteredProviders())
 
@@ -388,4 +392,19 @@ func (s *Service) runtimeAuthSyncHook() coreauth.PostAuthHook {
 		s.handleAuthUpdate(syncCtx, update)
 		return nil
 	}
+}
+
+// inactiveRequiredPlugins lists the plugins.require entries the host has not registered.
+func inactiveRequiredPlugins(required []string, host *pluginhost.Host) []string {
+	var missing []string
+	for _, id := range required {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if host == nil || !host.PluginActive(id) {
+			missing = append(missing, id)
+		}
+	}
+	return missing
 }

@@ -34,6 +34,22 @@ func (cfg *Config) NormalizePluginsConfig() {
 	if cfg.Plugins.Configs == nil {
 		cfg.Plugins.Configs = map[string]PluginInstanceConfig{}
 	}
+	if len(cfg.Plugins.Require) > 0 {
+		required := make([]string, 0, len(cfg.Plugins.Require))
+		seen := make(map[string]struct{}, len(cfg.Plugins.Require))
+		for _, id := range cfg.Plugins.Require {
+			id = strings.TrimSpace(id)
+			if id == "" {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			required = append(required, id)
+		}
+		cfg.Plugins.Require = required
+	}
 }
 
 // NormalizeClaudeConfig applies default Claude provider configuration values.

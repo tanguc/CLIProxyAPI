@@ -136,6 +136,12 @@ type PluginScheduler interface {
 	PickAuth(context.Context, pluginapi.SchedulerPickRequest) (pluginapi.SchedulerPickResponse, bool, error)
 }
 
+// PluginActivity is an optional interface implemented by plugin schedulers that can report
+// whether a given plugin is registered and serving. It backs plugins.require.
+type PluginActivity interface {
+	PluginActive(id string) bool
+}
+
 // PluginSchedulerAcrossPriorities is an optional interface implemented by schedulers
 // that opt into receiving candidates across all priority tiers.
 type PluginSchedulerAcrossPriorities interface {

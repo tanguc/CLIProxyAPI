@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	internalconfig "github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
 	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
@@ -2459,7 +2460,34 @@ func requestAwareCredSelectionRequired(ctx context.Context, auth *Auth, clientHe
 	return !IsCodexUseSIWCForRequest(ctx, auth, clientHeaders...)
 }
 
+// requiredPluginsError fails credential selection while any plugin listed in
+// plugins.require is not active, so a missing policy plugin never falls back to
+// unrestricted selection.
+func (m *Manager) requiredPluginsError() error {
+	if m == nil {
+		return nil
+	}
+	cfg, _ := m.runtimeConfig.Load().(*internalconfig.Config)
+	if cfg == nil || len(cfg.Plugins.Require) == 0 {
+		return nil
+	}
+	activity, _ := m.snapshotPluginSchedulerRef().(PluginActivity)
+	for _, id := range cfg.Plugins.Require {
+		if activity == nil || !activity.PluginActive(id) {
+			return &Error{
+				Code:       "required_plugin_unavailable",
+				Message:    fmt.Sprintf("required plugin %s is not active", id),
+				HTTPStatus: http.StatusServiceUnavailable,
+			}
+		}
+	}
+	return nil
+}
+
 func (m *Manager) pickNextLegacy(ctx context.Context, provider, model string, opts cliproxyexecutor.Options, tried map[string]struct{}) (*Auth, ProviderExecutor, error) {
+	if errRequired := m.requiredPluginsError(); errRequired != nil {
+		return nil, nil, errRequired
+	}
 	if m.HomeEnabled() {
 		clearSchedulerSelectionID(opts.Metadata)
 		auth, exec, _, err := m.pickNextViaHome(ctx, model, opts, tried)
@@ -2817,6 +2845,9 @@ func (m *Manager) SelectHomeAuthByKind(ctx context.Context, provider string, mod
 }
 
 func (m *Manager) pickNext(ctx context.Context, provider, model string, opts cliproxyexecutor.Options, tried map[string]struct{}) (*Auth, ProviderExecutor, error) {
+	if errRequired := m.requiredPluginsError(); errRequired != nil {
+		return nil, nil, errRequired
+	}
 	opts.EnsureMetadata()
 	clearSchedulerSelectionID(opts.Metadata)
 	if m.HomeEnabled() {
@@ -3161,6 +3192,9 @@ func (m *Manager) pickNextMixedLegacy(ctx context.Context, providers []string, m
 }
 
 func (m *Manager) pickNextMixed(ctx context.Context, providers []string, model string, opts cliproxyexecutor.Options, tried map[string]struct{}) (*Auth, ProviderExecutor, string, error) {
+	if errRequired := m.requiredPluginsError(); errRequired != nil {
+		return nil, nil, "", errRequired
+	}
 	opts.EnsureMetadata()
 	clearSchedulerSelectionID(opts.Metadata)
 	if m.HomeEnabled() {

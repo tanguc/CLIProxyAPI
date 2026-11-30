@@ -58,6 +58,21 @@ func (h *Host) PickAuth(ctx context.Context, req pluginapi.SchedulerPickRequest)
 	return pluginapi.SchedulerPickResponse{}, false, nil
 }
 
+// PluginActive reports whether the plugin is registered in the current runtime snapshot
+// and not fused after a panic.
+func (h *Host) PluginActive(id string) bool {
+	id = strings.TrimSpace(id)
+	if h == nil || id == "" {
+		return false
+	}
+	for _, record := range h.activeRecords() {
+		if record.id == id {
+			return !h.isPluginFused(id)
+		}
+	}
+	return false
+}
+
 func (h *Host) HasScheduler() bool {
 	return h.schedulerRecord() != nil
 }
