@@ -1415,6 +1415,31 @@ func filterAuthsExcluding(auths []*Auth, excluded map[string]struct{}) []*Auth {
 	return filtered
 }
 
+// retainOfferedAuths keeps only auths the plugin scheduler was shown. Availability is
+// recomputed after the plugin answers; a credential whose cooldown ended in between was
+// never offered, so the plugin could not exclude it, and it must not be selectable.
+func retainOfferedAuths(auths, offered []*Auth) []*Auth {
+	if len(auths) == 0 {
+		return auths
+	}
+	ids := make(map[string]struct{}, len(offered))
+	for _, auth := range offered {
+		if auth != nil {
+			ids[auth.ID] = struct{}{}
+		}
+	}
+	kept := make([]*Auth, 0, len(auths))
+	for _, auth := range auths {
+		if auth == nil {
+			continue
+		}
+		if _, ok := ids[auth.ID]; ok {
+			kept = append(kept, auth)
+		}
+	}
+	return kept
+}
+
 func (m *Manager) pickViaPluginScheduler(ctx context.Context, scheduler PluginScheduler, provider string, providers []string, model string, opts cliproxyexecutor.Options, tried map[string]struct{}, candidates []*Auth) (*Auth, bool, map[string]struct{}, error) {
 	if scheduler == nil || len(candidates) == 0 {
 		clearSchedulerSelectionID(opts.Metadata)
@@ -2561,6 +2586,7 @@ func (m *Manager) pickNextLegacy(ctx context.Context, provider, model string, op
 				m.warnLogAuthUnavailable(ctx, []string{provider}, model, opts, effectiveTried, errAvailable)
 				return nil, nil, errAvailable
 			}
+			selectorAuths = retainOfferedAuths(selectorAuths, available)
 			if trackPinnedAccounting {
 				fullAvailable, _, errAccounting := m.availableAuthsForSelector(ctx, selector, accountingCandidates, provider, model, now, true, opts.Headers)
 				if errAccounting != nil {
@@ -3060,6 +3086,7 @@ func (m *Manager) pickNextMixedLegacy(ctx context.Context, providers []string, m
 				m.warnLogAuthUnavailable(ctx, providers, model, opts, effectiveTried, errAvailable)
 				return nil, nil, "", errAvailable
 			}
+			selectorAuths = retainOfferedAuths(selectorAuths, available)
 			if trackPinnedAccounting {
 				fullAvailable, _, errAccounting := m.availableAuthsForSelector(ctx, selector, accountingCandidates, "mixed", model, now, true, opts.Headers)
 				if errAccounting != nil {
