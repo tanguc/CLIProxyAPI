@@ -84,12 +84,16 @@ func (e *CopilotExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) 
 	if githubToken == "" {
 		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing GitHub credential; sign in again"}
 	}
+	host := copilot.HostOf(auth.Metadata)
+	if host == "" {
+		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: invalid github_host; sign in again"}
+	}
 	client := helps.NewProxyAwareHTTPClient(ctx, e.cfg, auth, 30*time.Second)
-	token, err := copilot.Exchange(ctx, client, githubToken)
+	token, err := copilot.Exchange(ctx, client, host, githubToken)
 	if err != nil {
 		return nil, err
 	}
-	base, err := token.API()
+	base, err := token.APIFor(host)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +129,7 @@ func (e *CopilotExecutor) prepareAuthorizedRequest(ctx context.Context, auth *cl
 	base, _ := auth.Metadata["base_url"].(string)
 	base = strings.TrimRight(base, "/")
 	token, _ := auth.Metadata["access_token"].(string)
-	if token == "" || !copilot.TrustedAPI(base) {
+	if token == "" || !copilot.TrustedAPIFor(base, copilot.HostOf(auth.Metadata)) {
 		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing usable credentials"}
 	}
 	if req.URL.Scheme+"://"+req.URL.Host != base || req.URL.User != nil {
@@ -275,7 +279,7 @@ func (e *CopilotExecutor) prepare(ctx context.Context, auth *cliproxyauth.Auth, 
 
 func (e *CopilotExecutor) send(ctx context.Context, auth *cliproxyauth.Auth, opts cliproxyexecutor.Options, prepared *copilotPreparedRequest, reporter *helps.UsageReporter) (*http.Response, error) {
 	base, _ := auth.Metadata["base_url"].(string)
-	if !copilot.TrustedAPI(base) {
+	if !copilot.TrustedAPIFor(base, copilot.HostOf(auth.Metadata)) {
 		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing trusted API endpoint"}
 	}
 	upstreamURL := strings.TrimRight(base, "/") + prepared.route.Endpoint

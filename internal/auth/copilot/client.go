@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -16,11 +17,61 @@ import (
 const Provider = "copilot"
 
 const (
-	githubURL  = "https://github.com"
 	githubAPI  = "https://api.github.com"
 	clientID   = "Iv1.b507a08c87ecfe98"
 	defaultAPI = "https://api.individual.githubcopilot.com"
 )
+
+// GitHubHost is the public host; a credential without HostKey belongs to it.
+const GitHubHost = "github.com"
+
+// HostKey is the credential field naming a GHE.com data-residency tenant.
+const HostKey = "github_host"
+
+var gheHost = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.ghe\.com$`)
+
+// NormalizeHost accepts github.com or a GHE.com tenant (<tenant>.ghe.com),
+// bare or as an https URL. Self-hosted GitHub Enterprise Server is not supported.
+func NormalizeHost(raw string) (string, error) {
+	host := strings.ToLower(strings.TrimSpace(raw))
+	host = strings.TrimRight(strings.TrimPrefix(host, "https://"), "/")
+	if host == "" || host == GitHubHost {
+		return GitHubHost, nil
+	}
+	if gheHost.MatchString(host) {
+		return host, nil
+	}
+	return "", fmt.Errorf("copilot: unsupported GitHub host %q, expected github.com or <tenant>.ghe.com", raw)
+}
+
+// HostOf returns the GitHub host a credential belongs to, "" when its HostKey is invalid.
+func HostOf(metadata map[string]any) string {
+	raw, _ := metadata[HostKey].(string)
+	host, err := NormalizeHost(raw)
+	if err != nil {
+		return ""
+	}
+	return host
+}
+
+func webURL(host string) string { return "https://" + host }
+
+func apiURL(host string) string {
+	if host == GitHubHost {
+		return githubAPI
+	}
+	return "https://api." + host
+}
+
+// enterpriseAPI is a GHE.com tenant's only inference origin.
+func enterpriseAPI(host string) string { return "https://copilot-api." + host }
+
+func checkHost(host string) error {
+	if host != GitHubHost && !gheHost.MatchString(host) {
+		return fmt.Errorf("copilot: invalid GitHub host")
+	}
+	return nil
+}
 
 type DeviceCode struct {
 	DeviceCode      string `json:"device_code"`
@@ -62,15 +113,32 @@ var CLIUserAgent = func() string {
 
 // TrustedAPI restricts where inference credentials can be sent.
 func TrustedAPI(raw string) bool {
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || u.Host != u.Hostname() || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
-		return false
-	}
-	switch u.Host {
+	switch originHost(raw) {
 	case "api.githubcopilot.com", "api.individual.githubcopilot.com", "api.business.githubcopilot.com", "api.enterprise.githubcopilot.com":
 		return true
 	}
 	return false
+}
+
+// TrustedAPIFor binds the check to the credential's host: a GHE.com
+// credential only ever reaches its own tenant's copilot-api origin.
+func TrustedAPIFor(raw, host string) bool {
+	if host == GitHubHost {
+		return TrustedAPI(raw)
+	}
+	if !gheHost.MatchString(host) {
+		return false
+	}
+	return originHost(raw) == "copilot-api."+host
+}
+
+// originHost is the host of a bare https origin, "" for anything else.
+func originHost(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Host != u.Hostname() || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return ""
+	}
+	return u.Host
 }
 
 func (t Token) API() (string, error) {
@@ -90,6 +158,18 @@ func (t Token) API() (string, error) {
 		}
 	}
 	return defaultAPI, nil
+}
+
+// APIFor is the inference origin for a credential of host. GHE.com tenants
+// always use copilot-api.<tenant>, as GitHub's own clients do.
+func (t Token) APIFor(host string) (string, error) {
+	if host == GitHubHost {
+		return t.API()
+	}
+	if err := checkHost(host); err != nil {
+		return "", err
+	}
+	return enterpriseAPI(host), nil
 }
 
 func RequestJSON(ctx context.Context, client *http.Client, endpoint, bearer string, form url.Values, out any) error {
@@ -138,16 +218,23 @@ func RequestJSON(ctx context.Context, client *http.Client, endpoint, bearer stri
 	return nil
 }
 
-func StartDeviceFlow(ctx context.Context, client *http.Client) (DeviceCode, error) {
+// StartDeviceFlow starts device authorization on host (github.com or <tenant>.ghe.com).
+func StartDeviceFlow(ctx context.Context, client *http.Client, host string) (DeviceCode, error) {
 	var code DeviceCode
-	err := RequestJSON(ctx, client, githubURL+"/login/device/code", "", url.Values{"client_id": {clientID}, "scope": {"read:user"}}, &code)
-	if err == nil && (code.DeviceCode == "" || code.UserCode == "" || code.VerificationURI != githubURL+"/login/device" || code.ExpiresIn <= 0 || code.ExpiresIn > 3600 || code.Interval > 3600) {
+	if err := checkHost(host); err != nil {
+		return code, err
+	}
+	err := RequestJSON(ctx, client, webURL(host)+"/login/device/code", "", url.Values{"client_id": {clientID}, "scope": {"read:user"}}, &code)
+	if err == nil && (code.DeviceCode == "" || code.UserCode == "" || code.VerificationURI != webURL(host)+"/login/device" || code.ExpiresIn <= 0 || code.ExpiresIn > 3600 || code.Interval > 3600) {
 		err = fmt.Errorf("copilot: invalid device authorization response")
 	}
 	return code, err
 }
 
-func PollDeviceFlow(ctx context.Context, client *http.Client, code DeviceCode) (string, error) {
+func PollDeviceFlow(ctx context.Context, client *http.Client, host string, code DeviceCode) (string, error) {
+	if err := checkHost(host); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(code.ExpiresIn)*time.Second)
 	defer cancel()
 	interval := time.Duration(code.Interval) * time.Second
@@ -167,7 +254,7 @@ func PollDeviceFlow(ctx context.Context, client *http.Client, code DeviceCode) (
 			Token string `json:"access_token"`
 			Error string `json:"error"`
 		}
-		if err := RequestJSON(ctx, client, githubURL+"/login/oauth/access_token", "", form, &response); err != nil {
+		if err := RequestJSON(ctx, client, webURL(host)+"/login/oauth/access_token", "", form, &response); err != nil {
 			return "", err
 		}
 		if response.Token != "" {
@@ -186,18 +273,24 @@ func PollDeviceFlow(ctx context.Context, client *http.Client, code DeviceCode) (
 	}
 }
 
-func GetAccount(ctx context.Context, client *http.Client, githubToken string) (Account, error) {
+func GetAccount(ctx context.Context, client *http.Client, host, githubToken string) (Account, error) {
 	var account Account
-	err := RequestJSON(ctx, client, githubAPI+"/user", githubToken, nil, &account)
+	if err := checkHost(host); err != nil {
+		return account, err
+	}
+	err := RequestJSON(ctx, client, apiURL(host)+"/user", githubToken, nil, &account)
 	if err == nil && account.ID <= 0 {
 		err = fmt.Errorf("copilot: missing GitHub account ID")
 	}
 	return account, err
 }
 
-func Exchange(ctx context.Context, client *http.Client, githubToken string) (Token, error) {
+func Exchange(ctx context.Context, client *http.Client, host, githubToken string) (Token, error) {
 	var token Token
-	err := RequestJSON(ctx, client, githubAPI+"/copilot_internal/v2/token", githubToken, nil, &token)
+	if err := checkHost(host); err != nil {
+		return token, err
+	}
+	err := RequestJSON(ctx, client, apiURL(host)+"/copilot_internal/v2/token", githubToken, nil, &token)
 	if err == nil && (token.Value == "" || token.ExpiresAt <= time.Now().Unix()) {
 		err = fmt.Errorf("copilot: invalid token response")
 	}

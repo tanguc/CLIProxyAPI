@@ -128,6 +128,7 @@ func run() (exitStatus int) {
 	var kimiAILogin bool
 	var xaiLogin bool
 	var copilotLogin bool
+	var copilotHost string
 	var devinLogin bool
 	var metaLogin bool
 	var discoverGateways bool
@@ -160,6 +161,7 @@ func run() (exitStatus int) {
 	flag.BoolVar(&kimiAILogin, "kimi-ai-login", false, "Login to Kimi.ai using OAuth")
 	flag.BoolVar(&xaiLogin, "xai-login", false, "Login to xAI using OAuth")
 	flag.BoolVar(&copilotLogin, "copilot-login", false, "Login to Copilot using device OAuth")
+	flag.StringVar(&copilotHost, "copilot-host", "", "GitHub host for -copilot-login: github.com (default) or a GHE.com tenant such as acme.ghe.com")
 	flag.BoolVar(&devinLogin, "devin-login", false, "Login to Devin using OAuth")
 	flag.BoolVar(&metaLogin, "meta-login", false, "Login to Meta using OAuth")
 	flag.BoolVar(&discoverGateways, "discover", false, "Discover local AI gateways and CPA instances on the LAN")
@@ -625,6 +627,7 @@ func run() (exitStatus int) {
 		NoBrowser:    noBrowser,
 		CallbackPort: oauthCallbackPort,
 		ProxyURL:     loginProxyURL,
+		CopilotHost:  copilotHost,
 	}
 
 	commandMode := vertexImport != "" || siwcBind != "" || antigravityLogin || codexLogin || codexDeviceLogin || claudeLogin || kimiLogin || kimiAILogin || xaiLogin || copilotLogin || devinLogin || metaLogin

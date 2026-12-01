@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/copilot"
@@ -31,7 +32,15 @@ func (CopilotAuthenticator) Login(ctx context.Context, cfg *config.Config, opts 
 		ctx = context.Background()
 	}
 	client := util.SetProxy(&cfg.SDKConfig, &http.Client{Timeout: 30 * time.Second})
-	device, err := copilot.StartDeviceFlow(ctx, client)
+	var rawHost string
+	if opts != nil {
+		rawHost = opts.Metadata[copilot.HostKey]
+	}
+	host, err := copilot.NormalizeHost(rawHost)
+	if err != nil {
+		return nil, err
+	}
+	device, err := copilot.StartDeviceFlow(ctx, client, host)
 	if err != nil {
 		return nil, err
 	}
@@ -41,32 +50,39 @@ func (CopilotAuthenticator) Login(ctx context.Context, cfg *config.Config, opts 
 			log.Warn("Could not open browser; visit the Copilot device URL manually")
 		}
 	}
-	return CompleteCopilotDeviceLogin(ctx, client, device)
+	return CompleteCopilotDeviceLogin(ctx, client, host, device)
 }
 
-// CompleteCopilotDeviceLogin exchanges an authorized GitHub device code for a Copilot credential.
-func CompleteCopilotDeviceLogin(ctx context.Context, client *http.Client, device copilot.DeviceCode) (*coreauth.Auth, error) {
-	githubToken, err := copilot.PollDeviceFlow(ctx, client, device)
+// CompleteCopilotDeviceLogin exchanges an authorized device code from host
+// (github.com or <tenant>.ghe.com) for a Copilot credential.
+func CompleteCopilotDeviceLogin(ctx context.Context, client *http.Client, host string, device copilot.DeviceCode) (*coreauth.Auth, error) {
+	githubToken, err := copilot.PollDeviceFlow(ctx, client, host, device)
 	if err != nil {
 		return nil, err
 	}
-	account, err := copilot.GetAccount(ctx, client, githubToken)
+	account, err := copilot.GetAccount(ctx, client, host, githubToken)
 	if err != nil {
 		return nil, err
 	}
-	token, err := copilot.Exchange(ctx, client, githubToken)
+	token, err := copilot.Exchange(ctx, client, host, githubToken)
 	if err != nil {
 		return nil, err
 	}
-	base, err := token.API()
+	base, err := token.APIFor(host)
 	if err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC()
 	id := fmt.Sprintf("copilot-%d.json", account.ID)
+	metadata := map[string]any{"type": copilot.Provider, "account_id": fmt.Sprint(account.ID), "username": account.Login, "access_token": token.Value, "refresh_token": githubToken, "base_url": base, "expired": time.Unix(token.ExpiresAt, 0).UTC().Format(time.RFC3339)}
+	if host != copilot.GitHubHost {
+		// account ids are per host: keep a tenant's file apart from a github.com one
+		id = fmt.Sprintf("copilot-%s-%d.json", strings.TrimSuffix(host, ".ghe.com"), account.ID)
+		metadata[copilot.HostKey] = host
+	}
 	return &coreauth.Auth{
 		ID: id, FileName: id, Provider: copilot.Provider, Label: account.Login, Status: coreauth.StatusActive,
 		CreatedAt: now, UpdatedAt: now, LastRefreshedAt: now,
-		Metadata: map[string]any{"type": copilot.Provider, "account_id": fmt.Sprint(account.ID), "username": account.Login, "access_token": token.Value, "refresh_token": githubToken, "base_url": base, "expired": time.Unix(token.ExpiresAt, 0).UTC().Format(time.RFC3339)},
+		Metadata: metadata,
 	}, nil
 }

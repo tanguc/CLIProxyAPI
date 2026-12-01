@@ -227,7 +227,7 @@ func (r *copilotCatalogRefresher) reconcileID(ctx context.Context, id string, no
 		}
 		return
 	}
-	if disabled || !auth.HasValidAccessToken(now) || !copilot.TrustedAPI(identity.base) || now.Before(state.retryAt) {
+	if disabled || !auth.HasValidAccessToken(now) || !copilot.TrustedAPIFor(identity.base, copilot.HostOf(auth.Metadata)) || now.Before(state.retryAt) {
 		return
 	}
 	if !state.refresh && now.Before(catalog.ExpiresAt().Add(-copilot.CatalogMaxAge/2)) {

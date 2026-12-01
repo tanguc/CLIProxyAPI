@@ -511,7 +511,7 @@ func (a *Auth) ActiveCopilotCatalog(now time.Time) *copilot.Catalog {
 		return a.CopilotCatalog.Active(now)
 	}
 	base, _ := a.Metadata["base_url"].(string)
-	if !copilot.TrustedAPI(base) || !a.HasValidAccessToken(now) || a.RejectedAccessToken != "" && a.RejectedAccessToken == authAccessToken(a) {
+	if !copilot.TrustedAPIFor(base, copilot.HostOf(a.Metadata)) || !a.HasValidAccessToken(now) || a.RejectedAccessToken != "" && a.RejectedAccessToken == authAccessToken(a) {
 		return nil
 	}
 	return copilot.PresetCatalog

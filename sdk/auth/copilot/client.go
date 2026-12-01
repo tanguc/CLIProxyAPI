@@ -28,12 +28,12 @@ func TrustedAPI(base string) bool {
 
 // StartDeviceFlow starts GitHub device authorization.
 func StartDeviceFlow(ctx context.Context, client *http.Client) (DeviceCode, error) {
-	return internalcopilot.StartDeviceFlow(ctx, client)
+	return internalcopilot.StartDeviceFlow(ctx, client, internalcopilot.GitHubHost)
 }
 
 // Exchange obtains a short-lived Copilot token from a GitHub credential.
 func Exchange(ctx context.Context, client *http.Client, githubToken string) (Token, error) {
-	return internalcopilot.Exchange(ctx, client, githubToken)
+	return internalcopilot.Exchange(ctx, client, internalcopilot.GitHubHost, githubToken)
 }
 
 // FetchModels reads the model catalog for the selected Copilot account.

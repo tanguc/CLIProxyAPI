@@ -24,7 +24,8 @@ func (h *Handler) requestCopilotToken(c *gin.Context) {
 	if cfg := h.oauthConfigWithProxy(sessionProxyURL); cfg != nil {
 		util.SetProxy(&cfg.SDKConfig, client)
 	}
-	device, errStart := copilot.StartDeviceFlow(c.Request.Context(), client)
+	// the management UI signs in to github.com; GHE.com tenants use -copilot-login -copilot-host
+	device, errStart := copilot.StartDeviceFlow(c.Request.Context(), client, copilot.GitHubHost)
 	if errStart != nil {
 		log.Errorf("Failed to start Copilot device flow: %s", redactSessionProxyInString(errStart.Error(), sessionProxyURL))
 		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to start device authorization flow"})
@@ -44,7 +45,7 @@ func (h *Handler) requestCopilotToken(c *gin.Context) {
 		defer cancelPoll()
 		go watchOAuthSessionCancel(pollCtx, cancelPoll, state, copilot.Provider)
 
-		record, errLogin := sdkAuth.CompleteCopilotDeviceLogin(pollCtx, client, device)
+		record, errLogin := sdkAuth.CompleteCopilotDeviceLogin(pollCtx, client, copilot.GitHubHost, device)
 		if errLogin != nil {
 			if IsOAuthSessionPending(state, copilot.Provider) {
 				log.Errorf("Copilot authentication failed: %s", redactSessionProxyInString(errLogin.Error(), sessionProxyURL))

@@ -26,6 +26,9 @@ type LoginOptions struct {
 	Prompt func(prompt string) (string, error)
 
 	ProxyURL string
+
+	// CopilotHost is the GitHub host for -copilot-login: github.com (default) or <tenant>.ghe.com.
+	CopilotHost string
 }
 
 // DoCodexLogin triggers the Codex OAuth flow through the shared authentication manager.

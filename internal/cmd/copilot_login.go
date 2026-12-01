@@ -14,7 +14,7 @@ func DoCopilotLogin(cfg *config.Config, opts *LoginOptions) {
 	if opts == nil {
 		opts = &LoginOptions{}
 	}
-	_, path, err := newAuthManager().Login(context.Background(), copilot.Provider, cfg, &sdkauth.LoginOptions{NoBrowser: opts.NoBrowser, ProxyURL: opts.ProxyURL})
+	_, path, err := newAuthManager().Login(context.Background(), copilot.Provider, cfg, &sdkauth.LoginOptions{NoBrowser: opts.NoBrowser, ProxyURL: opts.ProxyURL, Metadata: map[string]string{copilot.HostKey: opts.CopilotHost}})
 	if err != nil {
 		log.Errorf("Copilot authentication failed: %v", err)
 		return

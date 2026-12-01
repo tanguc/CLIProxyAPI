@@ -127,11 +127,15 @@ func fetch(ctx context.Context, cfg *config.Config, account *coreauth.Auth) (jso
 	// The manual export can exchange an expired token without updating the credential file.
 	authClient := *client
 	authClient.Timeout = 30 * time.Second
-	fresh, err := copilot.Exchange(ctx, &authClient, grant)
+	host := copilot.HostOf(account.Metadata)
+	if host == "" {
+		return nil, fmt.Errorf("Copilot credential has an invalid github_host")
+	}
+	fresh, err := copilot.Exchange(ctx, &authClient, host, grant)
 	if err != nil {
 		return nil, err
 	}
-	base, err = fresh.API()
+	base, err = fresh.APIFor(host)
 	if err != nil {
 		return nil, err
 	}
