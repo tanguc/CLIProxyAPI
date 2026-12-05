@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/constant"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/watcher/diff"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/constant"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
+	"github.com/tanguc/tosun-gateway/v8/internal/watcher/diff"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 )
 
 // ConfigSynthesizer generates Auth entries from configuration API keys.

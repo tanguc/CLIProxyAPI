@@ -3,11 +3,11 @@ package claude
 import (
 	"context"
 
-	. "github.com/router-for-me/CLIProxyAPI/v8/internal/constant"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/translator/translator"
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	. "github.com/tanguc/tosun-gateway/v8/internal/constant"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	"github.com/tanguc/tosun-gateway/v8/internal/translator/common"
+	"github.com/tanguc/tosun-gateway/v8/internal/translator/translator"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func init() {

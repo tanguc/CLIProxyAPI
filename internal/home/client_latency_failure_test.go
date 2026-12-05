@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
 )
 
 type telemetryPingFailureConn struct {

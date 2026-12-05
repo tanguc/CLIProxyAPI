@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/claude"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/claude"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
 )
 
 // DoClaudeLogin triggers the Claude OAuth flow through the shared authentication manager.

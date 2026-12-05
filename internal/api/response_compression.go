@@ -15,9 +15,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/klauspost/compress/zstd"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/httpwire"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/httpwire"
 )
 
 func (s *Server) responseCompressionMiddleware() gin.HandlerFunc {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/MoeForge/moego/regexp"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
 )
 
 var claudeToolNamePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)

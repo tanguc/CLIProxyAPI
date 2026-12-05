@@ -13,15 +13,15 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/gin-gonic/gin"
-	internalconfig "github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executionregistry"
-	coreexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	sdkconfig "github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
+	internalconfig "github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	"github.com/tanguc/tosun-gateway/v8/internal/logging"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
 )
 
 type failOnceStreamExecutor struct {

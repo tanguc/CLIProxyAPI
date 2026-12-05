@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
 )
 
 func TestHostModelExecuteStreamDetachesFromCallbackParentCancel(t *testing.T) {

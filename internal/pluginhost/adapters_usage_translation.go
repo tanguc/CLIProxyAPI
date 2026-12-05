@@ -8,13 +8,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
-	coreusage "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/usage"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/logging"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func (h *Host) RegisterUsagePlugins() {

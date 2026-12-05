@@ -9,11 +9,11 @@ import (
 	"time"
 
 	tls "github.com/refraction-networking/utls"
-	internalcache "github.com/router-for-me/CLIProxyAPI/v8/internal/cache"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/httpwire"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
 	log "github.com/sirupsen/logrus"
+	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
+	"github.com/tanguc/tosun-gateway/v8/internal/httpwire"
+	"github.com/tanguc/tosun-gateway/v8/sdk/config"
+	"github.com/tanguc/tosun-gateway/v8/sdk/proxyutil"
 	"golang.org/x/net/proxy"
 )
 

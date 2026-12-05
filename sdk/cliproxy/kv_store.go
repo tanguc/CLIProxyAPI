@@ -1,10 +1,10 @@
 package cliproxy
 
 import (
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/home"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/kvstore"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/home"
+	"github.com/tanguc/tosun-gateway/v8/internal/kvstore"
 )
 
 func (s *Service) applyKVStoreConfig(cfg *config.Config) {

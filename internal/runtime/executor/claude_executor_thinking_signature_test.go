@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/json"
-	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
+	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 
 	"github.com/MoeForge/moego/ojson"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
 )
 
 // thinkingSignatureFixtures are signature shapes that survive a JSON round trip

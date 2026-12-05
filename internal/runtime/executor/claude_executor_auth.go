@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	claudeauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/claude"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	log "github.com/sirupsen/logrus"
+	claudeauth "github.com/tanguc/tosun-gateway/v8/internal/auth/claude"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
+	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 )
 
 const (

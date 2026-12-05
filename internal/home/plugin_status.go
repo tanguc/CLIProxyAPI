@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/homeplugins"
+	"github.com/tanguc/tosun-gateway/v8/internal/homeplugins"
 )
 
 const pluginStatusReportTimeout = 10 * time.Second

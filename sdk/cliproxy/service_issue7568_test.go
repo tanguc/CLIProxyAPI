@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/pluginhost"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/config"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 // issue7568Wrapper delegates to the built-in executor the same way an SDK

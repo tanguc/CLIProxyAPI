@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/watcher"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/wsrelay"
-	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
+	"github.com/tanguc/tosun-gateway/v8/internal/watcher"
+	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
+	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/config"
 )
 
 // newDefaultAuthManager creates a default authentication manager with supported OAuth providers.

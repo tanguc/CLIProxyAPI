@@ -6,10 +6,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/usage"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/proxyutil"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	"github.com/tanguc/tosun-gateway/v8/sdk/proxyutil"
 	"golang.org/x/net/context"
 )
 

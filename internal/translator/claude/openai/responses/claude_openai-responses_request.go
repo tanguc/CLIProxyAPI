@@ -12,14 +12,14 @@ import (
 
 	"github.com/MoeForge/moego/base64"
 	"github.com/MoeForge/moego/ojson"
-	applypatch "github.com/router-for-me/CLIProxyAPI/v8/internal/client/codex/apply-patch"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/misc"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	sigcompat "github.com/router-for-me/CLIProxyAPI/v8/internal/signature"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	applypatch "github.com/tanguc/tosun-gateway/v8/internal/client/codex/apply-patch"
+	"github.com/tanguc/tosun-gateway/v8/internal/misc"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	sigcompat "github.com/tanguc/tosun-gateway/v8/internal/signature"
+	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
+	"github.com/tanguc/tosun-gateway/v8/internal/translator/common"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 const (

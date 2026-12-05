@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
-	coreexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	coresession "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/session"
-	coreusage "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/usage"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/logging"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coresession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	"github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"golang.org/x/net/context"
 )
 

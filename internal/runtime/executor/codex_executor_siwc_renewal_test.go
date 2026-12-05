@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/ojson"
-	codexauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
+	codexauth "github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 )
 
 func TestCodexExecutorSIWCRetainsRotatedTokensWhenScopeIsOmitted(t *testing.T) {

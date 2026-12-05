@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
 )
 
 func TestRefreshOutcomeSurvivesLaterCallAndNewClient(t *testing.T) {

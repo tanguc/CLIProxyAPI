@@ -11,10 +11,10 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/google/uuid"
-	internalconfig "github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
+	internalconfig "github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
+	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 )
 
 func TestIssue7740_ExecuteStream_BootstrapStopPreservesUpstreamHeaders(t *testing.T) {

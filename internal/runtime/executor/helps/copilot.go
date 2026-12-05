@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	"github.com/MoeForge/moego/ojson"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/copilot"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
-	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
+	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
+	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 // ApplyCopilotThinking uses the selected account's capabilities, never a global

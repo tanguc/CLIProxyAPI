@@ -17,7 +17,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
 )
 
 func testHostCallbackID(t *testing.T, client *dynamicLibraryClient) uintptr {

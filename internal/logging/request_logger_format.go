@@ -12,10 +12,10 @@ import (
 
 	"github.com/andybalholm/brotli"
 	"github.com/klauspost/compress/zstd"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/buildinfo"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/buildinfo"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
 )
 
 func (l *FileRequestLogger) writeNonStreamingLog(

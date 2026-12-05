@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
 )
 
 func TestManagedSubscriberCancellationPreservesFinalRelease(t *testing.T) {

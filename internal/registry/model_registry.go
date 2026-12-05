@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	misc "github.com/router-for-me/CLIProxyAPI/v8/internal/misc"
 	log "github.com/sirupsen/logrus"
+	misc "github.com/tanguc/tosun-gateway/v8/internal/misc"
 )
 
 // OpenAIImageModelType marks models that are callable through OpenAI-compatible image endpoints.

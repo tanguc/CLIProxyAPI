@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"gopkg.in/yaml.v3"
 )
 

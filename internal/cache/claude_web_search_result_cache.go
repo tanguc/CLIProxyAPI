@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	homekv "github.com/router-for-me/CLIProxyAPI/v8/internal/home"
 	log "github.com/sirupsen/logrus"
+	homekv "github.com/tanguc/tosun-gateway/v8/internal/home"
 )
 
 const (

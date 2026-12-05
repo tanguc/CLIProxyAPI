@@ -11,8 +11,8 @@ import (
 	"sync"
 
 	"github.com/MoeForge/moego/json"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/misc"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/misc"
 )
 
 var codexFileLocks sync.Map

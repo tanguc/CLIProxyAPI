@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
 )
 
 // DoDevinLogin triggers the OAuth PKCE or headless token flow for Devin / Cognition and saves credentials.

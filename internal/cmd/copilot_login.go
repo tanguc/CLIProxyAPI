@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/copilot"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	sdkauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	sdkauth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
 )
 
 func DoCopilotLogin(cfg *config.Config, opts *LoginOptions) {

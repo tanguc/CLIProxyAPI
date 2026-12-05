@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	homekv "github.com/router-for-me/CLIProxyAPI/v8/internal/home"
 	log "github.com/sirupsen/logrus"
+	homekv "github.com/tanguc/tosun-gateway/v8/internal/home"
 )
 
 // SignatureEntry holds a cached thinking signature with timestamp

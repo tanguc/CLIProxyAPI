@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/MoeForge/moego/ojson"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/cache"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
+	"github.com/tanguc/tosun-gateway/v8/internal/cache"
+	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
 )
 
 // Keep text signature carriers off the client-visible reasoning timeline. The

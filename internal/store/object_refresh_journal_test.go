@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 )
 
 func TestObjectRefreshJournalConditionalCreation(t *testing.T) {

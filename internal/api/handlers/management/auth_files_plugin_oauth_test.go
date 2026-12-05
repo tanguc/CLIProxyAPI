@@ -16,10 +16,10 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/gin-gonic/gin"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/pluginhost"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
 )
 
 func TestPluginLoginPollAuthsExpandsMultipleAuths(t *testing.T) {
@@ -432,7 +432,7 @@ func TestV8PluginMultiPortalOAuthListLoginPollAndRelogin(t *testing.T) {
 			Name:             "OMC ZCode OAuth",
 			Version:          "1.0.0",
 			Author:           "test",
-			GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI",
+			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 		},
 		Capabilities: pluginapi.Capabilities{
 			AuthProvider: &testAuthProvider{
@@ -547,7 +547,7 @@ func TestV8PluginMultiPortalOAuthListLoginPollAndRelogin(t *testing.T) {
 			Name:             "OMC ZCode OAuth",
 			Version:          "1.0.0",
 			Author:           "test",
-			GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI",
+			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 		},
 		Capabilities: pluginapi.Capabilities{
 			AuthProvider: &testAuthProvider{
@@ -1021,7 +1021,7 @@ func TestListPluginsExposesOAuthProviderEntriesWithFallbackAndSanitization(t *te
 			Name:             "OMC ZCode OAuth",
 			Version:          "1.0.0",
 			Author:           "test",
-			GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI",
+			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 			Logo:             "https://default.example/logo.svg?x=1&y=2",
 		},
 		Capabilities: pluginapi.Capabilities{

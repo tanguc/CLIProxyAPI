@@ -11,10 +11,10 @@ import (
 	"sync"
 
 	"github.com/MoeForge/moego/ojson"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/clienterror"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/kvstore"
-	cliproxysession "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/session"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
+	"github.com/tanguc/tosun-gateway/v8/internal/kvstore"
+	cliproxysession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
 )
 
 const (

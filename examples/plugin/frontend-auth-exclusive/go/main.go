@@ -40,8 +40,8 @@ import (
 	"encoding/json"
 	"unsafe"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
+	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
 )
 
 type envelope struct {
@@ -139,7 +139,7 @@ func exampleRegistration() registration {
 			Name:             "example-frontend-auth-exclusive-go",
 			Version:          "0.1.0",
 			Author:           "router-for-me",
-			GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI",
+			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 			Logo:             "https://example.invalid/example-frontend-auth-exclusive-go.png",
 			ConfigFields:     []pluginapi.ConfigField{},
 		},

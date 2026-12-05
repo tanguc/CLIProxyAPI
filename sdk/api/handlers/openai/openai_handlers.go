@@ -17,14 +17,14 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gin-gonic/gin"
-	codexmodels "github.com/router-for-me/CLIProxyAPI/v8/internal/client/codex/models"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/clienterror"
-	. "github.com/router-for-me/CLIProxyAPI/v8/internal/constant"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	responsesconverter "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/openai/openai/responses"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
+	codexmodels "github.com/tanguc/tosun-gateway/v8/internal/client/codex/models"
+	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
+	. "github.com/tanguc/tosun-gateway/v8/internal/constant"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	responsesconverter "github.com/tanguc/tosun-gateway/v8/internal/translator/openai/openai/responses"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
+	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 )
 
 // OpenAIAPIHandler contains the handlers for OpenAI API endpoints.

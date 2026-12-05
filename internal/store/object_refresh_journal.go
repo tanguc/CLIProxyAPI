@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/minio/minio-go/v7"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 )
 
 // RefreshClaim requires S3 conditional creation, not a last-writer-wins upload.

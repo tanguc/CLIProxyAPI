@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	cliproxysession "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/session"
 	log "github.com/sirupsen/logrus"
+	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	cliproxysession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
 )
 
 // 1. Explicit Header Fast Path (Pi, Claude Code, OpenCode)

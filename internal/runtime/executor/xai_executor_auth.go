@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	xaiauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/xai"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	log "github.com/sirupsen/logrus"
+	xaiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
+	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 )
 
 // Refresh refreshes xAI OAuth credentials using the stored refresh token.

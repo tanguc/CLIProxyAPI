@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	homekv "github.com/router-for-me/CLIProxyAPI/v8/internal/home"
 	log "github.com/sirupsen/logrus"
+	homekv "github.com/tanguc/tosun-gateway/v8/internal/home"
 )
 
 const testModelName = "claude-sonnet-4-5"

@@ -15,15 +15,15 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/gin-gonic/gin"
-	claudeauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/claude"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
-	xaiauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/xai"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/clienterror"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/credentialweight"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/watcher/synthesizer"
-	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	log "github.com/sirupsen/logrus"
+	claudeauth "github.com/tanguc/tosun-gateway/v8/internal/auth/claude"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
+	xaiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
+	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
+	"github.com/tanguc/tosun-gateway/v8/internal/credentialweight"
+	"github.com/tanguc/tosun-gateway/v8/internal/watcher/synthesizer"
+	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 )
 
 // PatchAuthFileStatus toggles the disabled state of an auth file

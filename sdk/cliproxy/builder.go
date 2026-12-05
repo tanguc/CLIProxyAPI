@@ -8,16 +8,16 @@ import (
 	"fmt"
 	"strings"
 
-	configaccess "github.com/router-for-me/CLIProxyAPI/v8/internal/access/config_access"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/api"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/pluginhost"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/watcher"
-	sdkaccess "github.com/router-for-me/CLIProxyAPI/v8/sdk/access"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
-	sdkAuth "github.com/router-for-me/CLIProxyAPI/v8/sdk/auth"
-	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
+	configaccess "github.com/tanguc/tosun-gateway/v8/internal/access/config_access"
+	"github.com/tanguc/tosun-gateway/v8/internal/api"
+	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
+	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
+	"github.com/tanguc/tosun-gateway/v8/internal/watcher"
+	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
+	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
+	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/config"
 )
 
 // Builder constructs a Service instance with customizable providers.

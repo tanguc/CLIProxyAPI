@@ -17,12 +17,12 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/githubauth"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/httpfetch"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
-	sdkconfig "github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/githubauth"
+	"github.com/tanguc/tosun-gateway/v8/internal/httpfetch"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
+	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"golang.org/x/sync/singleflight"
 )
 

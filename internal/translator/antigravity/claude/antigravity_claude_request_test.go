@@ -10,13 +10,13 @@ import (
 
 	"github.com/MoeForge/moego/base64"
 	"github.com/MoeForge/moego/ojson"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/cache"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	internalsignature "github.com/router-for-me/CLIProxyAPI/v8/internal/signature"
-	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
 	log "github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
+	"github.com/tanguc/tosun-gateway/v8/internal/cache"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	internalsignature "github.com/tanguc/tosun-gateway/v8/internal/signature"
+	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 

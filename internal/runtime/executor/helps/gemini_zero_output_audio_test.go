@@ -3,7 +3,7 @@ package helps
 import (
 	"testing"
 
-	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestInspectGeminiZeroOutputPayload_AudioTranscription(t *testing.T) {

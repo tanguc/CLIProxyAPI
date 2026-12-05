@@ -15,11 +15,11 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/ojson"
-	sigcompat "github.com/router-for-me/CLIProxyAPI/v8/internal/signature"
-	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
-	geminicommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/gemini/common"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
 	log "github.com/sirupsen/logrus"
+	sigcompat "github.com/tanguc/tosun-gateway/v8/internal/signature"
+	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
+	geminicommon "github.com/tanguc/tosun-gateway/v8/internal/translator/gemini/common"
+	"github.com/tanguc/tosun-gateway/v8/internal/util"
 )
 
 // convertGeminiResponseToOpenAIChatParams holds parameters for response conversion.

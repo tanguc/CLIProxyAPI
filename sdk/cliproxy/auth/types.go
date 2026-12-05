@@ -19,9 +19,9 @@ import (
 	"github.com/MoeForge/moego/json"
 
 	"github.com/gin-gonic/gin"
-	baseauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/copilot"
+	baseauth "github.com/tanguc/tosun-gateway/v8/internal/auth"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
 )
 
 // PostAuthHook defines a function that is called after an Auth record is created

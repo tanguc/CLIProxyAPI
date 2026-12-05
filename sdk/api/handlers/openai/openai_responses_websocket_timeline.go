@@ -12,9 +12,9 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
-	requestlogging "github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
+	requestlogging "github.com/tanguc/tosun-gateway/v8/internal/logging"
 )
 
 type websocketTimelineAppender interface {

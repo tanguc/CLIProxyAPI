@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/auth/codex"
 	log "github.com/sirupsen/logrus"
+	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 )
 
 func (s *PostgresStore) refreshTable() string {

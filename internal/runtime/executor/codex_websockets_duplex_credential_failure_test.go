@@ -12,11 +12,11 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
-	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
-	auth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
-	core "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
-	translator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
+	"github.com/tanguc/tosun-gateway/v8/internal/config"
+	"github.com/tanguc/tosun-gateway/v8/internal/registry"
+	auth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	core "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	translator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestCodexDuplexLaterCredentialFailure(t *testing.T) {
