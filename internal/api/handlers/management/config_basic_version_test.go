@@ -4,45 +4,32 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/MoeForge/moego/json"
+	"github.com/gin-gonic/gin"
+	"github.com/tanguc/tosun-gateway/v8/internal/buildinfo"
 )
 
-func TestSetLatestReleaseRequestHeaders(t *testing.T) {
-	tests := []struct {
-		name              string
-		githubToken       string
-		wantAuthorization string
-	}{
-		{
-			name:              "sets GitHub authorization",
-			githubToken:       "release-token",
-			wantAuthorization: "Bearer release-token",
-		},
-		{
-			name: "omits authorization without token",
-		},
+func TestGetLatestVersionReportsRunningVersion(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	prev := buildinfo.Version
+	buildinfo.Version = "v8.1.8-test"
+	t.Cleanup(func() { buildinfo.Version = prev })
+
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodGet, "/v0/management/latest-version", nil)
+
+	(&Handler{}).GetLatestVersion(c)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("GITHUB_TOKEN", tt.githubToken)
-			if tt.githubToken == "" {
-				t.Setenv("github_token", "")
-			}
-			t.Setenv("GITSTORE_GIT_TOKEN", "")
-			t.Setenv("GITSTORE_GIT_URL", "")
-
-			req := httptest.NewRequest(http.MethodGet, latestReleaseURL, nil)
-			setLatestReleaseRequestHeaders(req)
-
-			if got := req.Header.Get("Authorization"); got != tt.wantAuthorization {
-				t.Fatalf("Authorization = %q, want %q", got, tt.wantAuthorization)
-			}
-			if got := req.Header.Get("Accept"); got != "application/vnd.github+json" {
-				t.Fatalf("Accept = %q, want GitHub JSON media type", got)
-			}
-			if got := req.Header.Get("User-Agent"); got != latestReleaseUserAgent {
-				t.Fatalf("User-Agent = %q, want %q", got, latestReleaseUserAgent)
-			}
-		})
+	var body map[string]string
+	if errDecode := json.Unmarshal(rec.Body.Bytes(), &body); errDecode != nil {
+		t.Fatalf("decode body: %v", errDecode)
+	}
+	if got := body["latest-version"]; got != "v8.1.8-test" {
+		t.Fatalf("latest-version = %q, want running version", got)
 	}
 }
