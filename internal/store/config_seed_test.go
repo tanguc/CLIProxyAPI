@@ -290,7 +290,7 @@ func (seedTestRows) Next([]driver.Value) error {
 func newSeedTestPostgresStore(t *testing.T, configPath string) (*PostgresStore, *seedTestDatabase) {
 	t.Helper()
 	database := &seedTestDatabase{}
-	driverName := fmt.Sprintf("cliproxy_postgres_config_seed_test_%d", seedTestDriverID.Add(1))
+	driverName := fmt.Sprintf("tosun_postgres_config_seed_test_%d", seedTestDriverID.Add(1))
 	sql.Register(driverName, database)
 	db, errOpen := sql.Open(driverName, "")
 	if errOpen != nil {

@@ -2,7 +2,7 @@
 
 This is the full mixed-capability skeleton. For single-capability examples, see `../README.md`.
 
-This directory is the reference skeleton for the current standard dynamic library plugin ABI. The ABI is language-neutral: the host loads a native dynamic library, calls `cliproxy_plugin_init`, and then exchanges JSON envelopes through a stable C function table.
+This directory is the reference skeleton for the current standard dynamic library plugin ABI. The ABI is language-neutral: the host loads a native dynamic library, calls `tosun_plugin_init`, and then exchanges JSON envelopes through a stable C function table.
 
 This directory contains complete Go, C, and Rust implementations of the same mixed-capability sample. The Go sample uses `-buildmode=c-shared`; the C sample uses CMake; the Rust sample uses a `cdylib` crate.
 
@@ -11,21 +11,21 @@ This directory contains complete Go, C, and Rust implementations of the same mix
 Every plugin must export:
 
 ```c
-int cliproxy_plugin_init(const cliproxy_host_api* host, cliproxy_plugin_api* plugin);
+int tosun_plugin_init(const tosun_host_api* host, tosun_plugin_api* plugin);
 ```
 
-The plugin fills `cliproxy_plugin_api` with:
+The plugin fills `tosun_plugin_api` with:
 
 ```c
-int call(char* method, uint8_t* request, size_t request_len, cliproxy_buffer* response);
+int call(char* method, uint8_t* request, size_t request_len, tosun_buffer* response);
 void free_buffer(void* ptr, size_t len);
 void shutdown(void);
 ```
 
-The host provides `cliproxy_host_api` with:
+The host provides `tosun_host_api` with:
 
 ```c
-int call(void* host_ctx, char* method, uint8_t* request, size_t request_len, cliproxy_buffer* response);
+int call(void* host_ctx, char* method, uint8_t* request, size_t request_len, tosun_buffer* response);
 void free_buffer(void* ptr, size_t len);
 ```
 

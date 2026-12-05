@@ -136,7 +136,7 @@ func (r *cooldownTestRows) Next(dest []driver.Value) error {
 
 func TestPostgresCooldownStateStore_SaveLoad(t *testing.T) {
 	state := &cooldownTestState{rows: make(map[string]cooldownTestRow)}
-	driverName := fmt.Sprintf("cliproxy_postgres_cooldown_test_%d", cooldownTestDriverID.Add(1))
+	driverName := fmt.Sprintf("tosun_postgres_cooldown_test_%d", cooldownTestDriverID.Add(1))
 	sql.Register(driverName, &cooldownTestDriver{state: state})
 	db, errOpen := sql.Open(driverName, "")
 	if errOpen != nil {
@@ -222,7 +222,7 @@ func TestPostgresCooldownStateStore_SaveLoad(t *testing.T) {
 
 func TestPostgresCooldownStateStore_MergesConcurrentInstances(t *testing.T) {
 	state := &cooldownTestState{rows: make(map[string]cooldownTestRow)}
-	driverName := fmt.Sprintf("cliproxy_postgres_cooldown_merge_test_%d", cooldownTestDriverID.Add(1))
+	driverName := fmt.Sprintf("tosun_postgres_cooldown_merge_test_%d", cooldownTestDriverID.Add(1))
 	sql.Register(driverName, &cooldownTestDriver{state: state})
 	db, errOpen := sql.Open(driverName, "")
 	if errOpen != nil {

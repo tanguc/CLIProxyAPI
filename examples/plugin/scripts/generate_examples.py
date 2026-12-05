@@ -204,40 +204,40 @@ go 1.26
 typedef struct {{
 \tvoid* ptr;
 \tsize_t len;
-}} cliproxy_buffer;
+}} tosun_buffer;
 
-typedef int (*cliproxy_host_call_fn)(void*, const char*, const uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_host_free_fn)(void*, size_t);
+typedef int (*tosun_host_call_fn)(void*, const char*, const uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_host_free_fn)(void*, size_t);
 
 typedef struct {{
 \tuint32_t abi_version;
 \tvoid* host_ctx;
 \tcliproxy_host_call_fn call;
 \tcliproxy_host_free_fn free_buffer;
-}} cliproxy_host_api;
+}} tosun_host_api;
 
-typedef int (*cliproxy_plugin_call_fn)(char*, uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_plugin_free_fn)(void*, size_t);
-typedef void (*cliproxy_plugin_shutdown_fn)(void);
+typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_plugin_free_fn)(void*, size_t);
+typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {{
 \tuint32_t abi_version;
 \tcliproxy_plugin_call_fn call;
 \tcliproxy_plugin_free_fn free_buffer;
 \tcliproxy_plugin_shutdown_fn shutdown;
-}} cliproxy_plugin_api;
+}} tosun_plugin_api;
 
-extern int cliproxyPluginCall(char*, uint8_t*, size_t, cliproxy_buffer*);
-extern void cliproxyPluginFree(void*, size_t);
-extern void cliproxyPluginShutdown(void);
+extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
+extern void tosunPluginFree(void*, size_t);
+extern void tosunPluginShutdown(void);
 
-static const cliproxy_host_api* stored_host;
+static const tosun_host_api* stored_host;
 
-static void store_host_api(const cliproxy_host_api* host) {{
+static void store_host_api(const tosun_host_api* host) {{
 \tstored_host = host;
 }}
 
-static int call_host_api(const char* method, const uint8_t* request, size_t request_len, cliproxy_buffer* response) {{
+static int call_host_api(const char* method, const uint8_t* request, size_t request_len, tosun_buffer* response) {{
 \tif (stored_host == NULL || stored_host->call == NULL) {{
 \t\treturn 1;
 \t}}
@@ -276,21 +276,21 @@ type envelopeError struct {{
 
 func main() {{}}
 
-//export cliproxy_plugin_init
-func cliproxy_plugin_init(host *C.cliproxy_host_api, plugin *C.cliproxy_plugin_api) C.int {{
+//export tosun_plugin_init
+func tosun_plugin_init(host *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {{
 \tif plugin == nil {{
 \t\treturn 1
 \t}}
 \tC.store_host_api(host)
 \tplugin.abi_version = C.uint32_t(abiVersion)
-\tplugin.call = C.cliproxy_plugin_call_fn(C.cliproxyPluginCall)
-\tplugin.free_buffer = C.cliproxy_plugin_free_fn(C.cliproxyPluginFree)
-\tplugin.shutdown = C.cliproxy_plugin_shutdown_fn(C.cliproxyPluginShutdown)
+\tplugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
+\tplugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
+\tplugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
 \treturn 0
 }}
 
-//export cliproxyPluginCall
-func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.cliproxy_buffer) C.int {{
+//export tosunPluginCall
+func tosunPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.tosun_buffer) C.int {{
 \tif response != nil {{
 \t\tresponse.ptr = nil
 \t\tresponse.len = 0
@@ -316,16 +316,16 @@ func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t,
 \treturn 0
 }}
 
-//export cliproxyPluginFree
-func cliproxyPluginFree(ptr unsafe.Pointer, len C.size_t) {{
+//export tosunPluginFree
+func tosunPluginFree(ptr unsafe.Pointer, len C.size_t) {{
 \tif ptr != nil {{
 \t\tC.free(ptr)
 \t}}
 \t_ = len
 }}
 
-//export cliproxyPluginShutdown
-func cliproxyPluginShutdown() {{}}
+//export tosunPluginShutdown
+func tosunPluginShutdown() {{}}
 
 func handleMethod(method string) ([]byte, error) {{
 \t_ = http.StatusOK
@@ -350,7 +350,7 @@ func errorEnvelope(code, message string, httpStatus ...int) []byte {{
 \treturn raw
 }}
 
-func writeResponse(response *C.cliproxy_buffer, raw []byte) {{
+func writeResponse(response *C.tosun_buffer, raw []byte) {{
 \tif response == nil || len(raw) == 0 {{
 \t\treturn
 \t}}
@@ -365,7 +365,7 @@ func writeResponse(response *C.cliproxy_buffer, raw []byte) {{
 func callHost(method string, payload []byte) {{
 \tcMethod := C.CString(method)
 \tdefer C.free(unsafe.Pointer(cMethod))
-\tvar response C.cliproxy_buffer
+\tvar response C.tosun_buffer
 \tvar req *C.uint8_t
 \tif len(payload) > 0 {{
 \t\treq = (*C.uint8_t)(C.CBytes(payload))
@@ -402,10 +402,10 @@ def generate_c(cap: Capability) -> None:
 \t\treturn 0;
 \t}}""")
     cmake = f"""cmake_minimum_required(VERSION 3.16)
-project(cliproxy_{ident}_c C)
+project(tosun_{ident}_c C)
 
-add_library(cliproxy_{ident}_c SHARED src/plugin.c)
-set_target_properties(cliproxy_{ident}_c PROPERTIES
+add_library(tosun_{ident}_c SHARED src/plugin.c)
+set_target_properties(tosun_{ident}_c PROPERTIES
     OUTPUT_NAME "{slug}-c"
     PREFIX ""
 )
@@ -415,9 +415,9 @@ set_target_properties(cliproxy_{ident}_c PROPERTIES
 #include <string.h>
 
 #if defined(_WIN32)
-#define CLIPROXY_EXPORT __declspec(dllexport)
+#define TOSUN_EXPORT __declspec(dllexport)
 #else
-#define CLIPROXY_EXPORT __attribute__((visibility("default")))
+#define TOSUN_EXPORT __attribute__((visibility("default")))
 #endif
 
 #define ABI_VERSION {ABI_VERSION}
@@ -425,32 +425,32 @@ set_target_properties(cliproxy_{ident}_c PROPERTIES
 typedef struct {{
 \tvoid* ptr;
 \tsize_t len;
-}} cliproxy_buffer;
+}} tosun_buffer;
 
-typedef int (*cliproxy_host_call_fn)(void*, const char*, const uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_host_free_fn)(void*, size_t);
+typedef int (*tosun_host_call_fn)(void*, const char*, const uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_host_free_fn)(void*, size_t);
 
 typedef struct {{
 \tuint32_t abi_version;
 \tvoid* host_ctx;
 \tcliproxy_host_call_fn call;
 \tcliproxy_host_free_fn free_buffer;
-}} cliproxy_host_api;
+}} tosun_host_api;
 
-typedef int (*cliproxy_plugin_call_fn)(const char*, const uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_plugin_free_fn)(void*, size_t);
-typedef void (*cliproxy_plugin_shutdown_fn)(void);
+typedef int (*tosun_plugin_call_fn)(const char*, const uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_plugin_free_fn)(void*, size_t);
+typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {{
 \tuint32_t abi_version;
 \tcliproxy_plugin_call_fn call;
 \tcliproxy_plugin_free_fn free_buffer;
 \tcliproxy_plugin_shutdown_fn shutdown;
-}} cliproxy_plugin_api;
+}} tosun_plugin_api;
 
-static const cliproxy_host_api* stored_host = NULL;
+static const tosun_host_api* stored_host = NULL;
 
-static void write_response(cliproxy_buffer* response, const char* text) {{
+static void write_response(tosun_buffer* response, const char* text) {{
 \tif (response == NULL || text == NULL) {{
 \t\treturn;
 \t}}
@@ -478,7 +478,7 @@ static void call_host(const char* method, const char* payload) {{
 \t}}
 }}
 
-static int plugin_call(const char* method, const uint8_t* request, size_t request_len, cliproxy_buffer* response) {{
+static int plugin_call(const char* method, const uint8_t* request, size_t request_len, tosun_buffer* response) {{
 \tif (response != NULL) {{
 \t\tresponse->ptr = NULL;
 \t\tresponse->len = 0;
@@ -501,7 +501,7 @@ static void plugin_free(void* ptr, size_t len) {{
 
 static void plugin_shutdown(void) {{}}
 
-CLIPROXY_EXPORT int cliproxy_plugin_init(const cliproxy_host_api* host, cliproxy_plugin_api* plugin) {{
+TOSUN_EXPORT int tosun_plugin_init(const tosun_host_api* host, tosun_plugin_api* plugin) {{
 \tif (plugin == NULL) {{
 \t\treturn 1;
 \t}}
@@ -554,19 +554,19 @@ use std::ptr;
 const ABI_VERSION: u32 = {ABI_VERSION};
 
 #[repr(C)]
-pub struct CliproxyBuffer {{
+pub struct TosunBuffer {{
     ptr: *mut u8,
     len: usize,
 }}
 
-type HostCall = unsafe extern "C" fn(*mut std::ffi::c_void, *const c_char, *const u8, usize, *mut CliproxyBuffer) -> i32;
+type HostCall = unsafe extern "C" fn(*mut std::ffi::c_void, *const c_char, *const u8, usize, *mut TosunBuffer) -> i32;
 type HostFree = unsafe extern "C" fn(*mut std::ffi::c_void, usize);
-type PluginCall = unsafe extern "C" fn(*const c_char, *const u8, usize, *mut CliproxyBuffer) -> i32;
+type PluginCall = unsafe extern "C" fn(*const c_char, *const u8, usize, *mut TosunBuffer) -> i32;
 type PluginFree = unsafe extern "C" fn(*mut std::ffi::c_void, usize);
 type PluginShutdown = unsafe extern "C" fn();
 
 #[repr(C)]
-pub struct CliproxyHostApi {{
+pub struct TosunHostApi {{
     abi_version: u32,
     host_ctx: *mut std::ffi::c_void,
     call: Option<HostCall>,
@@ -574,17 +574,17 @@ pub struct CliproxyHostApi {{
 }}
 
 #[repr(C)]
-pub struct CliproxyPluginApi {{
+pub struct TosunPluginApi {{
     abi_version: u32,
     call: Option<PluginCall>,
     free_buffer: Option<PluginFree>,
     shutdown: Option<PluginShutdown>,
 }}
 
-static mut STORED_HOST: *const CliproxyHostApi = ptr::null();
+static mut STORED_HOST: *const TosunHostApi = ptr::null();
 
 #[no_mangle]
-pub extern "C" fn cliproxy_plugin_init(host: *const CliproxyHostApi, plugin: *mut CliproxyPluginApi) -> i32 {{
+pub extern "C" fn tosun_plugin_init(host: *const TosunHostApi, plugin: *mut TosunPluginApi) -> i32 {{
     if plugin.is_null() {{
         return 1;
     }}
@@ -598,7 +598,7 @@ pub extern "C" fn cliproxy_plugin_init(host: *const CliproxyHostApi, plugin: *mu
     0
 }}
 
-unsafe extern "C" fn plugin_call(method: *const c_char, request: *const u8, request_len: usize, response: *mut CliproxyBuffer) -> i32 {{
+unsafe extern "C" fn plugin_call(method: *const c_char, request: *const u8, request_len: usize, response: *mut TosunBuffer) -> i32 {{
     if !response.is_null() {{
         (*response).ptr = ptr::null_mut();
         (*response).len = 0;
@@ -633,7 +633,7 @@ unsafe extern "C" fn plugin_free(ptr: *mut std::ffi::c_void, len: usize) {{
 
 unsafe extern "C" fn plugin_shutdown() {{}}
 
-fn write_response(response: *mut CliproxyBuffer, text: &str) {{
+fn write_response(response: *mut TosunBuffer, text: &str) {{
     if response.is_null() {{
         return;
     }}
@@ -659,7 +659,7 @@ fn call_host(method: &str, payload: &str) {{
         }};
         let mut method_bytes = method.as_bytes().to_vec();
         method_bytes.push(0);
-        let mut response = CliproxyBuffer {{ ptr: ptr::null_mut(), len: 0 }};
+        let mut response = TosunBuffer {{ ptr: ptr::null_mut(), len: 0 }};
         let rc = call(
             host.host_ctx,
             method_bytes.as_ptr() as *const c_char,

@@ -7,29 +7,29 @@ package main
 typedef struct {
 	void* ptr;
 	size_t len;
-} cliproxy_buffer;
+} tosun_buffer;
 
 typedef struct {
 	uint32_t abi_version;
 	void* host_ctx;
 	void* call;
 	void* free_buffer;
-} cliproxy_host_api;
+} tosun_host_api;
 
-typedef int (*cliproxy_plugin_call_fn)(char*, uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_plugin_free_fn)(void*, size_t);
-typedef void (*cliproxy_plugin_shutdown_fn)(void);
+typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_plugin_free_fn)(void*, size_t);
+typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {
 	uint32_t abi_version;
-	cliproxy_plugin_call_fn call;
-	cliproxy_plugin_free_fn free_buffer;
-	cliproxy_plugin_shutdown_fn shutdown;
-} cliproxy_plugin_api;
+	tosun_plugin_call_fn call;
+	tosun_plugin_free_fn free_buffer;
+	tosun_plugin_shutdown_fn shutdown;
+} tosun_plugin_api;
 
-extern int cliproxyPluginCall(char*, uint8_t*, size_t, cliproxy_buffer*);
-extern void cliproxyPluginFree(void*, size_t);
-extern void cliproxyPluginShutdown(void);
+extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
+extern void tosunPluginFree(void*, size_t);
+extern void tosunPluginShutdown(void);
 */
 import "C"
 
@@ -91,20 +91,20 @@ type registrationCapability struct {
 
 func main() {}
 
-//export cliproxy_plugin_init
-func cliproxy_plugin_init(_ *C.cliproxy_host_api, plugin *C.cliproxy_plugin_api) C.int {
+//export tosun_plugin_init
+func tosun_plugin_init(_ *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {
 	if plugin == nil {
 		return 1
 	}
 	plugin.abi_version = C.uint32_t(pluginabi.ABIVersion)
-	plugin.call = C.cliproxy_plugin_call_fn(C.cliproxyPluginCall)
-	plugin.free_buffer = C.cliproxy_plugin_free_fn(C.cliproxyPluginFree)
-	plugin.shutdown = C.cliproxy_plugin_shutdown_fn(C.cliproxyPluginShutdown)
+	plugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
+	plugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
+	plugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
 	return 0
 }
 
-//export cliproxyPluginCall
-func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.cliproxy_buffer) C.int {
+//export tosunPluginCall
+func tosunPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.tosun_buffer) C.int {
 	if response != nil {
 		response.ptr = nil
 		response.len = 0
@@ -126,16 +126,16 @@ func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t,
 	return 0
 }
 
-//export cliproxyPluginFree
-func cliproxyPluginFree(ptr unsafe.Pointer, len C.size_t) {
+//export tosunPluginFree
+func tosunPluginFree(ptr unsafe.Pointer, len C.size_t) {
 	if ptr != nil {
 		C.free(ptr)
 	}
 	_ = len
 }
 
-//export cliproxyPluginShutdown
-func cliproxyPluginShutdown() {
+//export tosunPluginShutdown
+func tosunPluginShutdown() {
 	state.mu.Lock()
 	defer state.mu.Unlock()
 	state.active = make(map[string]struct{})
@@ -295,7 +295,7 @@ func errorEnvelope(code, message string) []byte {
 	return raw
 }
 
-func writeResponse(response *C.cliproxy_buffer, raw []byte) {
+func writeResponse(response *C.tosun_buffer, raw []byte) {
 	if response == nil || len(raw) == 0 {
 		return
 	}

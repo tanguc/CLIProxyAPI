@@ -7,39 +7,39 @@ package main
 typedef struct {
 	void* ptr;
 	size_t len;
-} cliproxy_buffer;
+} tosun_buffer;
 
-typedef int (*cliproxy_host_call_fn)(void*, const char*, const uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_host_free_fn)(void*, size_t);
+typedef int (*tosun_host_call_fn)(void*, const char*, const uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_host_free_fn)(void*, size_t);
 
 typedef struct {
 	uint32_t abi_version;
 	void* host_ctx;
-	cliproxy_host_call_fn call;
-	cliproxy_host_free_fn free_buffer;
-} cliproxy_host_api;
+	tosun_host_call_fn call;
+	tosun_host_free_fn free_buffer;
+} tosun_host_api;
 
-typedef int (*cliproxy_plugin_call_fn)(char*, uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_plugin_free_fn)(void*, size_t);
-typedef void (*cliproxy_plugin_shutdown_fn)(void);
+typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_plugin_free_fn)(void*, size_t);
+typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {
 	uint32_t abi_version;
-	cliproxy_plugin_call_fn call;
-	cliproxy_plugin_free_fn free_buffer;
-	cliproxy_plugin_shutdown_fn shutdown;
-} cliproxy_plugin_api;
+	tosun_plugin_call_fn call;
+	tosun_plugin_free_fn free_buffer;
+	tosun_plugin_shutdown_fn shutdown;
+} tosun_plugin_api;
 
-extern int cliproxyPluginCall(char*, uint8_t*, size_t, cliproxy_buffer*);
-extern void cliproxyPluginFree(void*, size_t);
-extern void cliproxyPluginShutdown(void);
+extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
+extern void tosunPluginFree(void*, size_t);
+extern void tosunPluginShutdown(void);
 
 // Keep side-effecting constructors and mutable C state in hooks.c so cgo
 // does not duplicate static definitions into both _cgo_export.c and main.cgo2.c.
-extern const char* cliproxyTestMarker(void);
-extern int cliproxyTestFailInit(void);
-extern void cliproxyTestStoreHost(const void* host);
-extern void cliproxyTestOnShutdown(void);
+extern const char* tosunTestMarker(void);
+extern int tosunTestFailInit(void);
+extern void tosunTestStoreHost(const void* host);
+extern void tosunTestOnShutdown(void);
 */
 import "C"
 
@@ -51,26 +51,26 @@ import (
 
 var shutdownCalls atomic.Int64
 
-var failInit = C.cliproxyTestFailInit() != 0
+var failInit = C.tosunTestFailInit() != 0
 
-//export cliproxy_plugin_init
-func cliproxy_plugin_init(host *C.cliproxy_host_api, plugin *C.cliproxy_plugin_api) C.int {
+//export tosun_plugin_init
+func tosun_plugin_init(host *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {
 	if plugin == nil {
 		return 1
 	}
-	C.cliproxyTestStoreHost(unsafe.Pointer(host))
+	C.tosunTestStoreHost(unsafe.Pointer(host))
 	if failInit {
 		return 7
 	}
 	plugin.abi_version = 1
-	plugin.call = C.cliproxy_plugin_call_fn(C.cliproxyPluginCall)
-	plugin.free_buffer = C.cliproxy_plugin_free_fn(C.cliproxyPluginFree)
-	plugin.shutdown = C.cliproxy_plugin_shutdown_fn(C.cliproxyPluginShutdown)
+	plugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
+	plugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
+	plugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
 	return 0
 }
 
-//export cliproxyPluginCall
-func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.cliproxy_buffer) C.int {
+//export tosunPluginCall
+func tosunPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.tosun_buffer) C.int {
 	if response == nil {
 		return 1
 	}
@@ -80,7 +80,7 @@ func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t,
 	if method != nil && C.GoString(method) == "test.shutdown_calls" {
 		body = []byte(strconv.FormatInt(shutdownCalls.Load(), 10))
 	} else {
-		body = []byte(C.GoString(C.cliproxyTestMarker()))
+		body = []byte(C.GoString(C.tosunTestMarker()))
 	}
 	ptr := C.CBytes(body)
 	if ptr == nil {
@@ -93,17 +93,17 @@ func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t,
 	return 0
 }
 
-//export cliproxyPluginFree
-func cliproxyPluginFree(ptr unsafe.Pointer, _ C.size_t) {
+//export tosunPluginFree
+func tosunPluginFree(ptr unsafe.Pointer, _ C.size_t) {
 	if ptr != nil {
 		C.free(ptr)
 	}
 }
 
-//export cliproxyPluginShutdown
-func cliproxyPluginShutdown() {
+//export tosunPluginShutdown
+func tosunPluginShutdown() {
 	shutdownCalls.Add(1)
-	C.cliproxyTestOnShutdown()
+	C.tosunTestOnShutdown()
 }
 
 func main() {}

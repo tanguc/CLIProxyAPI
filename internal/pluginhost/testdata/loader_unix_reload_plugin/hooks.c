@@ -10,30 +10,30 @@
 typedef struct {
 	void* ptr;
 	size_t len;
-} cliproxy_test_buffer;
+} tosun_test_buffer;
 
-typedef int (*cliproxy_test_host_call_fn)(void*, const char*, const uint8_t*, size_t, cliproxy_test_buffer*);
-typedef void (*cliproxy_test_host_free_fn)(void*, size_t);
+typedef int (*tosun_test_host_call_fn)(void*, const char*, const uint8_t*, size_t, tosun_test_buffer*);
+typedef void (*tosun_test_host_free_fn)(void*, size_t);
 
 typedef struct {
 	uint32_t abi_version;
 	void* host_ctx;
-	cliproxy_test_host_call_fn call;
-	cliproxy_test_host_free_fn free_buffer;
-} cliproxy_test_host_api;
+	tosun_test_host_call_fn call;
+	tosun_test_host_free_fn free_buffer;
+} tosun_test_host_api;
 
 #if PLUGIN_VERSION == 4
 #include <signal.h>
-__attribute__((constructor)) static void cliproxyTestSigillOnDlopen(void) {
+__attribute__((constructor)) static void tosunTestSigillOnDlopen(void) {
 	raise(SIGILL);
 }
 #elif PLUGIN_VERSION == 5
-__attribute__((constructor)) static void cliproxyTestPrematureExitZeroOnDlopen(void) {
+__attribute__((constructor)) static void tosunTestPrematureExitZeroOnDlopen(void) {
 	_exit(0);
 }
 #elif PLUGIN_VERSION == 6
 #include <signal.h>
-__attribute__((constructor)) static void cliproxyTestSigkillOnDlopen(void) {
+__attribute__((constructor)) static void tosunTestSigkillOnDlopen(void) {
 	raise(SIGKILL);
 }
 #elif PLUGIN_VERSION == 7
@@ -43,7 +43,7 @@ __attribute__((constructor)) static void cliproxyTestSigkillOnDlopen(void) {
 #include <stdio.h>
 #include <sys/file.h>
 #include <sys/wait.h>
-__attribute__((constructor)) static void cliproxyTestInheritedStdioGrandchildOnDlopen(void) {
+__attribute__((constructor)) static void tosunTestInheritedStdioGrandchildOnDlopen(void) {
 	const char* pid_path = getenv("CLIPROXY_TEST_GRANDCHILD_PID_FILE");
 	if (pid_path == NULL || pid_path[0] == '\0') {
 		return;
@@ -103,7 +103,7 @@ __attribute__((constructor)) static void cliproxyTestInheritedStdioGrandchildOnD
 }
 #endif
 
-const char* cliproxyTestMarker(void) {
+const char* tosunTestMarker(void) {
 #if PLUGIN_VERSION == 2
 	return "v2";
 #else
@@ -111,7 +111,7 @@ const char* cliproxyTestMarker(void) {
 #endif
 }
 
-int cliproxyTestFailInit(void) {
+int tosunTestFailInit(void) {
 #if PLUGIN_VERSION == 3
 	return 1;
 #else
@@ -119,17 +119,17 @@ int cliproxyTestFailInit(void) {
 #endif
 }
 
-static const cliproxy_test_host_api* cliproxy_test_stored_host = NULL;
+static const tosun_test_host_api* tosun_test_stored_host = NULL;
 
-void cliproxyTestStoreHost(const void* host) {
-	cliproxy_test_stored_host = (const cliproxy_test_host_api*)host;
+void tosunTestStoreHost(const void* host) {
+	tosun_test_stored_host = (const tosun_test_host_api*)host;
 }
 
-void cliproxyTestOnShutdown(void) {
+void tosunTestOnShutdown(void) {
 #if PLUGIN_VERSION == 8
-	if (cliproxy_test_stored_host != NULL && cliproxy_test_stored_host->call != NULL) {
-		cliproxy_test_buffer resp = {0};
-		(void)cliproxy_test_stored_host->call(cliproxy_test_stored_host->host_ctx, "host.log", NULL, 0, &resp);
+	if (tosun_test_stored_host != NULL && tosun_test_stored_host->call != NULL) {
+		tosun_test_buffer resp = {0};
+		(void)tosun_test_stored_host->call(tosun_test_stored_host->host_ctx, "host.log", NULL, 0, &resp);
 	}
 	char chunk[4096];
 	for (size_t i = 0; i < sizeof(chunk); i++) {

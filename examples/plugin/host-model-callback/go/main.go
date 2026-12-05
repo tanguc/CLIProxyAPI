@@ -7,40 +7,40 @@ package main
 typedef struct {
 	void* ptr;
 	size_t len;
-} cliproxy_buffer;
+} tosun_buffer;
 
-typedef int (*cliproxy_host_call_fn)(void*, const char*, const uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_host_free_fn)(void*, size_t);
+typedef int (*tosun_host_call_fn)(void*, const char*, const uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_host_free_fn)(void*, size_t);
 
 typedef struct {
 	uint32_t abi_version;
 	void* host_ctx;
-	cliproxy_host_call_fn call;
-	cliproxy_host_free_fn free_buffer;
-} cliproxy_host_api;
+	tosun_host_call_fn call;
+	tosun_host_free_fn free_buffer;
+} tosun_host_api;
 
-typedef int (*cliproxy_plugin_call_fn)(char*, uint8_t*, size_t, cliproxy_buffer*);
-typedef void (*cliproxy_plugin_free_fn)(void*, size_t);
-typedef void (*cliproxy_plugin_shutdown_fn)(void);
+typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
+typedef void (*tosun_plugin_free_fn)(void*, size_t);
+typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {
 	uint32_t abi_version;
-	cliproxy_plugin_call_fn call;
-	cliproxy_plugin_free_fn free_buffer;
-	cliproxy_plugin_shutdown_fn shutdown;
-} cliproxy_plugin_api;
+	tosun_plugin_call_fn call;
+	tosun_plugin_free_fn free_buffer;
+	tosun_plugin_shutdown_fn shutdown;
+} tosun_plugin_api;
 
-extern int cliproxyPluginCall(char*, uint8_t*, size_t, cliproxy_buffer*);
-extern void cliproxyPluginFree(void*, size_t);
-extern void cliproxyPluginShutdown(void);
+extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
+extern void tosunPluginFree(void*, size_t);
+extern void tosunPluginShutdown(void);
 
-static const cliproxy_host_api* stored_host;
+static const tosun_host_api* stored_host;
 
-static void store_host_api(const cliproxy_host_api* host) {
+static void store_host_api(const tosun_host_api* host) {
 	stored_host = host;
 }
 
-static int call_host_api(const char* method, const uint8_t* request, size_t request_len, cliproxy_buffer* response) {
+static int call_host_api(const char* method, const uint8_t* request, size_t request_len, tosun_buffer* response) {
 	if (stored_host == NULL || stored_host->call == NULL) {
 		return 1;
 	}
@@ -181,21 +181,21 @@ type streamPageData struct {
 
 func main() {}
 
-//export cliproxy_plugin_init
-func cliproxy_plugin_init(host *C.cliproxy_host_api, plugin *C.cliproxy_plugin_api) C.int {
+//export tosun_plugin_init
+func tosun_plugin_init(host *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {
 	if plugin == nil {
 		return 1
 	}
 	C.store_host_api(host)
 	plugin.abi_version = C.uint32_t(pluginabi.ABIVersion)
-	plugin.call = C.cliproxy_plugin_call_fn(C.cliproxyPluginCall)
-	plugin.free_buffer = C.cliproxy_plugin_free_fn(C.cliproxyPluginFree)
-	plugin.shutdown = C.cliproxy_plugin_shutdown_fn(C.cliproxyPluginShutdown)
+	plugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
+	plugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
+	plugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
 	return 0
 }
 
-//export cliproxyPluginCall
-func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.cliproxy_buffer) C.int {
+//export tosunPluginCall
+func tosunPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t, response *C.tosun_buffer) C.int {
 	if response != nil {
 		response.ptr = nil
 		response.len = 0
@@ -217,16 +217,16 @@ func cliproxyPluginCall(method *C.char, request *C.uint8_t, requestLen C.size_t,
 	return 0
 }
 
-//export cliproxyPluginFree
-func cliproxyPluginFree(ptr unsafe.Pointer, len C.size_t) {
+//export tosunPluginFree
+func tosunPluginFree(ptr unsafe.Pointer, len C.size_t) {
 	if ptr != nil {
 		C.free(ptr)
 	}
 	_ = len
 }
 
-//export cliproxyPluginShutdown
-func cliproxyPluginShutdown() {}
+//export tosunPluginShutdown
+func tosunPluginShutdown() {}
 
 func handleMethod(method string, request []byte) ([]byte, error) {
 	switch method {
@@ -564,7 +564,7 @@ func callHost(method string, payload any) (json.RawMessage, error) {
 	cMethod := C.CString(method)
 	defer C.free(unsafe.Pointer(cMethod))
 
-	var response C.cliproxy_buffer
+	var response C.tosun_buffer
 	var requestPtr *C.uint8_t
 	if len(rawPayload) > 0 {
 		cPayload := C.CBytes(rawPayload)
@@ -696,7 +696,7 @@ func errorEnvelope(code, message string) []byte {
 	return raw
 }
 
-func writeResponse(response *C.cliproxy_buffer, raw []byte) {
+func writeResponse(response *C.tosun_buffer, raw []byte) {
 	if response == nil || len(raw) == 0 {
 		return
 	}

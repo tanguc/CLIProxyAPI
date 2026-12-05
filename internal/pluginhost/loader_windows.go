@@ -91,7 +91,7 @@ func (dynamicLibraryLoader) Open(file pluginFile, host *Host) (pluginClient, err
 			return nil, errLoad
 		}
 	}
-	proc, errProc := dll.FindProc("cliproxy_plugin_init")
+	proc, errProc := dll.FindProc("tosun_plugin_init")
 	if errProc != nil {
 		// Do not release the module: loading it may already have started
 		// the plugin runtime, which cannot be unloaded safely.
@@ -122,7 +122,7 @@ func (dynamicLibraryLoader) Open(file pluginFile, host *Host) (pluginClient, err
 	rc, _, errCall := proc.Call(uintptr(unsafe.Pointer(client.hostAPI)), uintptr(unsafe.Pointer(&client.api)))
 	if rc != 0 {
 		client.closeAfterOpenFailure()
-		return nil, fmt.Errorf("cliproxy_plugin_init returned %d: %v", rc, errCall)
+		return nil, fmt.Errorf("tosun_plugin_init returned %d: %v", rc, errCall)
 	}
 	if client.api.abiVersion != pluginHostABIVersion {
 		client.closeAfterOpenFailure()
