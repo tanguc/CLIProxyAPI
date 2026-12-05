@@ -259,7 +259,7 @@ func gitRefHash(repo *git.Repository, name plumbing.ReferenceName) (plumbing.Has
 }
 
 func gitSyncedRef(branch plumbing.ReferenceName) plumbing.ReferenceName {
-	return plumbing.ReferenceName("refs/cliproxy/synced/" + branch.Short())
+	return plumbing.ReferenceName("refs/tosun/synced/" + branch.Short())
 }
 
 func recordGitSync(repo *git.Repository, branch plumbing.ReferenceName, oid plumbing.Hash) error {

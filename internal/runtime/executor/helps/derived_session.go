@@ -41,7 +41,7 @@ func stableProviderSessionUUID(provider string, kind string, identityValue strin
 	if provider == "" || identityValue == "" {
 		return ""
 	}
-	identity := strings.Join([]string{"cli-proxy-api", provider, kind, identityValue}, "\x00")
+	identity := strings.Join([]string{"tosun-gateway", provider, kind, identityValue}, "\x00")
 	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(identity)).String()
 }
 
@@ -63,7 +63,7 @@ func DerivedAntigravitySessionID(metadataSets ...map[string]any) string {
 	}
 	// Place the variable identity before the fixed domain suffix so trailing-byte
 	// variations (e.g. sequential session or subagent IDs) still avalanche into the sign bit of FNV-1a.
-	return HashAntigravitySessionID([]byte(derivedID + "\x00cli-proxy-api:antigravity:derived-session"))
+	return HashAntigravitySessionID([]byte(derivedID + "\x00tosun-gateway:antigravity:derived-session"))
 }
 
 // AntigravitySessionIDForAuth deterministically maps the request's canonical
@@ -98,7 +98,7 @@ func formatAntigravitySessionIDForAuth(kind, authID, identityValue string) strin
 	authID = strings.TrimSpace(authID)
 	// Place variable identity and authID before the fixed domain suffix so
 	// sequential trailing bytes avalanche cleanly into the high sign bit of FNV-1a.
-	input := strings.Join([]string{identityValue, authID, kind, "antigravity", "cli-proxy-api"}, "\x00")
+	input := strings.Join([]string{identityValue, authID, kind, "antigravity", "tosun-gateway"}, "\x00")
 	return HashAntigravitySessionID([]byte(input))
 }
 

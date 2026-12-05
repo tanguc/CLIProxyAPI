@@ -134,7 +134,7 @@ func codexReasoningReplaySessionKey(ctx context.Context, from sdktranslator.Form
 	}
 	if sourceFormatEqual(from, sdktranslator.FormatOpenAI) {
 		if apiKey := strings.TrimSpace(helps.APIKeyFromContext(ctx)); apiKey != "" {
-			return "prompt-cache:" + uuid.NewSHA1(uuid.NameSpaceOID, []byte("cli-proxy-api:codex:prompt-cache:"+apiKey)).String()
+			return "prompt-cache:" + uuid.NewSHA1(uuid.NameSpaceOID, []byte("tosun-gateway:codex:prompt-cache:"+apiKey)).String()
 		}
 	}
 	return ""
@@ -171,7 +171,7 @@ func codexReasoningReplaySessionKeyDoc(ctx context.Context, from sdktranslator.F
 	}
 	if sourceFormatEqual(from, sdktranslator.FormatOpenAI) {
 		if apiKey := strings.TrimSpace(helps.APIKeyFromContext(ctx)); apiKey != "" {
-			return "prompt-cache:" + uuid.NewSHA1(uuid.NameSpaceOID, []byte("cli-proxy-api:codex:prompt-cache:"+apiKey)).String()
+			return "prompt-cache:" + uuid.NewSHA1(uuid.NameSpaceOID, []byte("tosun-gateway:codex:prompt-cache:"+apiKey)).String()
 		}
 	}
 	return ""

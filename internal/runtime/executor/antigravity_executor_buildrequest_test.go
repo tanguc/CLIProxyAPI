@@ -1958,7 +1958,7 @@ func TestAntigravitySessionIDDistributionIncludesPositiveAndNegative(t *testing.
 			authPrompt := fmt.Sprintf("user prompt %d", i)
 			authDoc := ojson.NewDoc([]byte(fmt.Sprintf(`{"request":{"contents":[{"role":"user","parts":[{"text":%q}]}]}}`, authPrompt)))
 			authID := generateStableSessionIDDocForAuth(authDoc, "auth-a")
-			wantAuth := helps.HashAntigravitySessionID([]byte(authPrompt + "\x00auth-a\x00cli-proxy-api:antigravity:content-session"))
+			wantAuth := helps.HashAntigravitySessionID([]byte(authPrompt + "\x00auth-a\x00tosun-gateway:antigravity:content-session"))
 			if authID != wantAuth {
 				t.Fatalf("auth-scoped stable sessionId = %q, want %q", authID, wantAuth)
 			}

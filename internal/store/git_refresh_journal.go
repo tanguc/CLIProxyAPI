@@ -129,7 +129,7 @@ func (s *GitTokenStore) RefreshRelease(ctx context.Context, key string) error {
 }
 
 func refreshGitRef(kind, key string) plumbing.ReferenceName {
-	return plumbing.ReferenceName("refs/tags/cliproxy-refresh/" + kind + "/" + key)
+	return plumbing.ReferenceName("refs/tags/tosun-refresh/" + kind + "/" + key)
 }
 
 func (s *GitTokenStore) withRefreshRepository(ctx context.Context, run func(*git.Repository) error) (errResult error) {
@@ -206,7 +206,7 @@ func (s *GitTokenStore) publishRefreshRecord(ctx context.Context, repo *git.Repo
 	if errTree != nil {
 		return plumbing.ZeroHash, errTree
 	}
-	signature := object.Signature{Name: "CLIProxyAPI", Email: "refresh@cliproxyapi.local", When: time.Now()}
+	signature := object.Signature{Name: "tosun-gateway", Email: "refresh@tosun-gateway.local", When: time.Now()}
 	commit := &object.Commit{Author: signature, Committer: signature, Message: message, TreeHash: treeHash}
 	encoded := repo.Storer.NewEncodedObject()
 	if errEncode := commit.Encode(encoded); errEncode != nil {
@@ -217,7 +217,7 @@ func (s *GitTokenStore) publishRefreshRecord(ctx context.Context, repo *git.Repo
 		return plumbing.ZeroHash, errStore
 	}
 	// A unique local source avoids updating a tag fetched from another claimant.
-	localRef := plumbing.ReferenceName("refs/cliproxy-refresh-pending/" + hash.String())
+	localRef := plumbing.ReferenceName("refs/tosun-refresh-pending/" + hash.String())
 	if errReference := repo.Storer.SetReference(plumbing.NewHashReference(localRef, hash)); errReference != nil {
 		return plumbing.ZeroHash, errReference
 	}

@@ -21,7 +21,7 @@ import (
 
 const (
 	latestReleaseURL       = "https://api.github.com/repos/router-for-me/CLIProxyAPI/releases/latest"
-	latestReleaseUserAgent = "CLIProxyAPI"
+	latestReleaseUserAgent = "tosun-gateway"
 )
 
 func (h *Handler) GetConfig(c *gin.Context) {

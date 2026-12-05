@@ -18,7 +18,7 @@ The journal must accompany credentials across backups, migrations, and restores:
 | --- | --- |
 | Files | `.codex-refresh/` under the auth directory |
 | PostgreSQL | `<auth-table>_refresh_journal` in the configured schema |
-| Git | Immutable `refs/tags/cliproxy-refresh/` references in the same remote |
+| Git | Immutable `refs/tags/tosun-refresh/` references in the same remote |
 | S3-compatible storage | `codex-refresh/` under the configured object prefix |
 
 Receipts contain credentials. Protect them with the same access controls as auth files. Do not publish the Git repository, bucket, database, or journal directory. Claims and receipts are retained rather than expiring automatically. Revoke the associated grants before administratively removing their journal history. Restoring older credentials without their complete journal history is unsafe.

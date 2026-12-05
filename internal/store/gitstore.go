@@ -1483,7 +1483,7 @@ func (s *GitTokenStore) commitAndPushSnapshotLocked(ctx context.Context, message
 	if strings.TrimSpace(message) == "" {
 		message = "Update auth store"
 	}
-	signature := &object.Signature{Name: "CLIProxyAPI", Email: "cliproxy@local", When: time.Now()}
+	signature := &object.Signature{Name: "tosun-gateway", Email: "tosun@local", When: time.Now()}
 	commitOID, errCommit := worktree.Commit(message, &git.CommitOptions{Author: signature, Committer: signature})
 	if errors.Is(errCommit, git.ErrEmptyCommit) {
 		if upload == nil {

@@ -23,7 +23,7 @@ const (
 	antigravityCompactionCapsulePrefix    = "cpa-ag-compact-v1:"
 	antigravityCompactionItemIDPrefix     = "cmp_ag_compact_"
 	antigravityCompactionResponseIDPrefix = "resp_ag_compact_"
-	fixedCompactionKeySecret              = "CLIProxyAPI"
+	fixedCompactionKeySecret              = "tosun-gateway"
 )
 
 type antigravityCompactionCapsuleData struct {

@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/httpfetch"
 )
 
-const userAgent = "CLIProxyAPI"
+const userAgent = "tosun-gateway"
 const maxPluginStoreRedirects = 10
 
 // HTTPDoer abstracts the HTTP client used to execute requests.

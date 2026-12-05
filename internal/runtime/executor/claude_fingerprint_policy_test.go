@@ -964,8 +964,8 @@ func TestClaudeExecutor_CallerOwnedNeverSendsGoTransportUserAgent(t *testing.T) 
 	if strings.HasPrefix(got, "Go-http-client") {
 		t.Fatalf("User-Agent = %q, want CPA's own identity rather than Go's transport default", got)
 	}
-	if !strings.HasPrefix(got, "CLIProxyAPI/") {
-		t.Fatalf("User-Agent = %q, want a CLIProxyAPI/<version> fallback", got)
+	if !strings.HasPrefix(got, "tosun-gateway/") {
+		t.Fatalf("User-Agent = %q, want a tosun-gateway/<version> fallback", got)
 	}
 }
 
@@ -1279,7 +1279,7 @@ func TestClaudeExecutor_OfficialAPIKeyCloakNeverStripsClaudeCodeIdentity(t *test
 		{
 			name:           "execute cloak never default user-agent",
 			mode:           "never",
-			wantUserAgent:  "CLIProxyAPI/",
+			wantUserAgent:  "tosun-gateway/",
 			wantBetaSubstr: "interleaved-thinking-2025-05-14",
 		},
 		{

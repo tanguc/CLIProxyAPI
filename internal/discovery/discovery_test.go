@@ -124,7 +124,7 @@ func TestBuildTXTRecords_DraftSchema(t *testing.T) {
 		"auth=1",
 		"protocols=chat-completions,responses,messages,generate-content,interactions",
 		"auth_type=api_key",
-		"product=cliproxyapi",
+		"product=tosun-gateway",
 		"id=8F3B",
 		"role=standalone",
 	}
@@ -139,8 +139,8 @@ func TestBuildTXTRecords_DraftSchema(t *testing.T) {
 		}
 		totalBytes += len(record) + 1
 	}
-	if totalBytes != 168 {
-		t.Fatalf("TXT payload = %d bytes, want 168", totalBytes)
+	if totalBytes != 170 {
+		t.Fatalf("TXT payload = %d bytes, want 170", totalBytes)
 	}
 }
 
@@ -367,7 +367,7 @@ func TestInterfaceFiltering_Helpers(t *testing.T) {
 }
 
 func TestBrowseEntryWithinLimits(t *testing.T) {
-	if !browseEntryWithinLimits(&zeroconf.ServiceEntry{Text: []string{"product=cliproxyapi"}}) {
+	if !browseEntryWithinLimits(&zeroconf.ServiceEntry{Text: []string{"product=tosun-gateway"}}) {
 		t.Fatal("expected a small TXT entry to be accepted")
 	}
 	if browseEntryWithinLimits(&zeroconf.ServiceEntry{Text: []string{strings.Repeat("x", maxTXTRecordBytes+1)}}) {
@@ -1411,7 +1411,7 @@ func TestResolveAdvertisedHost_CollisionStepping(t *testing.T) {
 
 	// Off-link queries must not be answered; unified service responder must answer SRV/TXT/PTR queries directly
 	// and preserve dots inside single DNS-SD instance labels on the wire (e.g. "\x0eoffice.v1-8F3B").
-	dotCfg := parseMDNSServiceConfig("office.v1-8F3B", DefaultServiceType, DefaultDomain, 8317, []string{"product=cliproxyapi"})
+	dotCfg := parseMDNSServiceConfig("office.v1-8F3B", DefaultServiceType, DefaultDomain, 8317, []string{"product=tosun-gateway"})
 	dotAnnPkt := buildServicePacket(dotCfg, "cpa-office-v1-8f3b.local.", []string{"192.0.2.10"}, mdnsServiceRecordTTL)
 	if !bytes.Contains(dotAnnPkt, []byte("\x0eoffice.v1-8F3B")) {
 		t.Fatalf("expected single 14-byte wire label for office.v1-8F3B in announcement packet")
@@ -1422,7 +1422,7 @@ func TestResolveAdvertisedHost_CollisionStepping(t *testing.T) {
 	if isValidProbePeer(&net.UDPAddr{IP: net.IPv4(198, 51, 100, 77), Port: mdnsPort}, 99, ifaces, localIPs, false, true) {
 		t.Fatal("expected unicast probe reply on disallowed interface and foreign subnet to be rejected")
 	}
-	svcCfg := parseMDNSServiceConfig("CPA-8F3B", DefaultServiceType+","+SubtypeResponses, DefaultDomain, 8317, []string{"product=cliproxyapi"})
+	svcCfg := parseMDNSServiceConfig("CPA-8F3B", DefaultServiceType+","+SubtypeResponses, DefaultDomain, 8317, []string{"product=tosun-gateway"})
 
 	// A browse query carrying a Known-Answer PTR record whose target has a literal dot inside a single label
 	// ("\x0eoffice.v1-1234") must not fail parsing and must still return our CPA-8F3B browse answer.
@@ -1450,7 +1450,7 @@ func TestResolveAdvertisedHost_CollisionStepping(t *testing.T) {
 	if !hasHostAddressRecord(browseDotReply, "cpa-8f3b.local.", false) {
 		t.Fatal("expected browse query with dotted foreign Known-Answer PTR to still return CPA-8F3B answer")
 	}
-	otherDotCfg := parseMDNSServiceConfig("office.v1-1234", DefaultServiceType, DefaultDomain, 8317, []string{"product=cliproxyapi"})
+	otherDotCfg := parseMDNSServiceConfig("office.v1-1234", DefaultServiceType, DefaultDomain, 8317, []string{"product=tosun-gateway"})
 	if suppressedReply, _ := buildServiceQueryReply(wireBrowseWithDot, otherDotCfg, "cpa-office-v1-1234.local.", []string{"192.0.2.10"}, true); len(suppressedReply) != 0 {
 		t.Fatal("expected Known-Answer Suppression to suppress matching dotted instance PTR")
 	}

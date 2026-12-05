@@ -137,7 +137,7 @@ func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 			log.Warnf("postgres store: rollback schema initialization: %v", errRollback)
 		}
 	}()
-	if _, errLock := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext('cliproxyapi:store-schema')::bigint)"); errLock != nil {
+	if _, errLock := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext('tosun-gateway:store-schema')::bigint)"); errLock != nil {
 		return fmt.Errorf("postgres store: lock schema initialization: %w", errLock)
 	}
 	if schema := strings.TrimSpace(s.cfg.Schema); schema != "" {

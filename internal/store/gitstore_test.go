@@ -813,7 +813,7 @@ func TestGitTokenStoreConcurrentInitializationDoesNotOverwriteCreatedBranch(t *t
 		}
 	}
 	if _, errCommit := winnerWorktree.Commit("Initialize complete store", &git.CommitOptions{Author: &object.Signature{
-		Name: "CLIProxyAPI", Email: "cliproxy@local", When: time.Unix(1711929600, 0),
+		Name: "tosun-gateway", Email: "tosun@local", When: time.Unix(1711929600, 0),
 	}}); errCommit != nil {
 		t.Fatalf("commit winning repository: %v", errCommit)
 	}
@@ -1758,7 +1758,7 @@ func removeHeadFileObject(t *testing.T, repoDir, path string) {
 		t.Fatalf("add corruption marker: %v", errAdd)
 	}
 	if _, errCommit := worktree.Commit("Add corruption marker", &git.CommitOptions{Author: &object.Signature{
-		Name: "CLIProxyAPI", Email: "cliproxy@local", When: time.Unix(1711929600, 0),
+		Name: "tosun-gateway", Email: "tosun@local", When: time.Unix(1711929600, 0),
 	}}); errCommit != nil {
 		t.Fatalf("commit corruption marker: %v", errCommit)
 	}
@@ -1948,8 +1948,8 @@ func commitBranchMarker(t *testing.T, seedDir string, worktree *git.Worktree, br
 	}
 	if _, err := worktree.Commit(message, &git.CommitOptions{
 		Author: &object.Signature{
-			Name:  "CLIProxyAPI",
-			Email: "cliproxy@local",
+			Name:  "tosun-gateway",
+			Email: "tosun@local",
 			When:  time.Unix(1711929600, 0),
 		},
 	}); err != nil {

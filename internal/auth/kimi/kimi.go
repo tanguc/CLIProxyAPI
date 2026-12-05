@@ -400,7 +400,7 @@ func getHostname() string {
 // commonHeaders returns headers required for Kimi API requests.
 func (c *DeviceFlowClient) commonHeaders() map[string]string {
 	return map[string]string{
-		"X-Msh-Platform":     "CLIProxyAPI",
+		"X-Msh-Platform":     "tosun-gateway",
 		"X-Msh-Version":      buildinfo.Version,
 		"X-Msh-Device-Name":  getHostname(),
 		"X-Msh-Device-Model": getDeviceModel(),

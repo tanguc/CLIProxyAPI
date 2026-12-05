@@ -190,7 +190,7 @@ func (e *CodexExecutor) cacheHelperDoc(ctx context.Context, from sdktranslator.F
 		}
 		if cache.ID == "" {
 			if apiKey := strings.TrimSpace(helps.APIKeyFromContext(ctx)); apiKey != "" {
-				cache.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte("cli-proxy-api:codex:prompt-cache:"+apiKey)).String()
+				cache.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte("tosun-gateway:codex:prompt-cache:"+apiKey)).String()
 			}
 		}
 	}

@@ -104,7 +104,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
 
-	t.Run("Execute defaults to cli-proxy-openai-compat when downstream User-Agent is absent", func(t *testing.T) {
+	t.Run("Execute defaults to tosun-gateway-openai-compat when downstream User-Agent is absent", func(t *testing.T) {
 		gotUserAgent = ""
 		_, err := executor.Execute(context.Background(), baseAuth, req, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
@@ -112,8 +112,8 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Execute() error = %v", err)
 		}
-		if gotUserAgent != "cli-proxy-openai-compat" {
-			t.Fatalf("User-Agent = %q, want cli-proxy-openai-compat", gotUserAgent)
+		if gotUserAgent != "tosun-gateway-openai-compat" {
+			t.Fatalf("User-Agent = %q, want tosun-gateway-openai-compat", gotUserAgent)
 		}
 	})
 

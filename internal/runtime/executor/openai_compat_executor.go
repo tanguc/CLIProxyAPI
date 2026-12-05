@@ -36,7 +36,7 @@ const (
 	openAICompatImagesEditsPath             = "/images/edits"
 	openAICompatDefaultImageEndpoint        = openAICompatImagesGenerationsPath
 	openAICompatMultipartMemory       int64 = 32 << 20
-	openAICompatDefaultUserAgent            = "cli-proxy-openai-compat"
+	openAICompatDefaultUserAgent            = "tosun-gateway-openai-compat"
 )
 
 func ensureOpenAICompatUserAgent(r *http.Request, clientHeaders ...http.Header) {
@@ -1236,7 +1236,7 @@ func (e *OpenAICompatExecutor) applyPromptCacheKeyWithCompatDoc(ctx context.Cont
 		provider = strings.TrimSpace(compat.Name)
 	}
 	identity := strings.Join([]string{
-		"cli-proxy-api:openai-compat:prompt-cache",
+		"tosun-gateway:openai-compat:prompt-cache",
 		strings.ToLower(provider),
 		strings.ToLower(modelName),
 		strings.ToLower(strings.TrimSpace(from.String())),

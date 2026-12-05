@@ -1212,7 +1212,7 @@ func generateStableSessionIDFromContentsForAuth(contents ojson.Result, authID st
 		if authID != "" {
 			// Place variable text and authID before the fixed domain suffix so trailing-byte
 			// changes avalanche into the sign bit of FNV-1a.
-			hashInput = []byte(text + "\x00" + authID + "\x00cli-proxy-api:antigravity:content-session")
+			hashInput = []byte(text + "\x00" + authID + "\x00tosun-gateway:antigravity:content-session")
 		} else {
 			hashInput = []byte(text)
 		}

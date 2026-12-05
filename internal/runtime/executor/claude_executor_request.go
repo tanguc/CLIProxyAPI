@@ -1481,7 +1481,7 @@ func applyClaudeHeadersWithNativeProfile(
 		if wirePolicy.Uncloak && helps.IsClaudeCodeUserAgent(helps.HeaderValueCaseInsensitive(incomingHeaders, "User-Agent")) {
 			uaSourceHeaders = nil
 		}
-		misc.EnsureHeader(r.Header, uaSourceHeaders, "User-Agent", "CLIProxyAPI/"+buildinfo.Version)
+		misc.EnsureHeader(r.Header, uaSourceHeaders, "User-Agent", "tosun-gateway/"+buildinfo.Version)
 		applyBetaHeader()
 		sessionID := ""
 		for _, candidate := range sessionIDs {

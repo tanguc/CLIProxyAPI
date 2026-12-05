@@ -57,7 +57,7 @@ func (s *PostgresStore) ensureRefreshSchema(ctx context.Context) error {
 			log.Warnf("postgres refresh schema: rollback: %v", errRollback)
 		}
 	}()
-	if _, errLock := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext('cliproxyapi:codex-refresh-schema')::bigint)"); errLock != nil {
+	if _, errLock := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext('tosun-gateway:codex-refresh-schema')::bigint)"); errLock != nil {
 		return fmt.Errorf("postgres refresh schema: lock: %w", errLock)
 	}
 	if _, errCreate := tx.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS "+s.refreshTable()+" (id TEXT PRIMARY KEY, receipt BYTEA)"); errCreate != nil {

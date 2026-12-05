@@ -39,7 +39,7 @@ const (
 	// SubtypeSearch identifies agentic web/code search.
 	SubtypeSearch = "_search"
 	// ProductCPA is the product identifier for tosun-gateway.
-	ProductCPA = "cliproxyapi"
+	ProductCPA = "tosun-gateway"
 )
 
 // ServiceSpec describes a service to be advertised on the local network.

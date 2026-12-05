@@ -212,7 +212,7 @@ func CallerScope(value string) string {
 	if value == "" {
 		return ""
 	}
-	sum := sha256.Sum256([]byte("cli-proxy-api:caller-scope:v1\x00" + value))
+	sum := sha256.Sum256([]byte("tosun-gateway:caller-scope:v1\x00" + value))
 	return hex.EncodeToString(sum[:])
 }
 

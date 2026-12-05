@@ -83,7 +83,7 @@ func claudeAgentSessionUUID(headers http.Header, originalPayload, translatedPayl
 	if parsed, errParse := uuid.Parse(identity); errParse == nil {
 		return parsed.String()
 	}
-	stableInput := "cli-proxy-api\x00claude\x00agent-conversation\x00" + identity
+	stableInput := "tosun-gateway\x00claude\x00agent-conversation\x00" + identity
 	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(stableInput)).String()
 }
 

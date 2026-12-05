@@ -72,8 +72,8 @@ func TestGenerateSIWCAuthURL(t *testing.T) {
 	if _, errBadDevice := auth.GenerateSIWCAuthURL("test-state", "test-nonce", "not-a-uuid", "", pkce); errBadDevice == nil {
 		t.Fatal("expected error for invalid device UUID")
 	}
-	if SIWCAgentNameHint != "CLIProxyAPI" {
-		t.Fatalf("SIWCAgentNameHint = %q, want CLIProxyAPI", SIWCAgentNameHint)
+	if SIWCAgentNameHint != "tosun-gateway" {
+		t.Fatalf("SIWCAgentNameHint = %q, want tosun-gateway", SIWCAgentNameHint)
 	}
 
 	customCfg := &config.Config{}

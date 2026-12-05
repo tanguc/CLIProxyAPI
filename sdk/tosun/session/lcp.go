@@ -1643,7 +1643,7 @@ func isCompactionOverlap(fullCandLen, candTailLen, candEnd int, fullParentLen, p
 }
 
 func newLCPCompactionSessionID(namespace, parentSessionID, seqKey string) string {
-	sum := sha256.Sum256([]byte("cli-proxy-api:lcp-compaction-session:v1\x00" + namespace + "\x00" + parentSessionID + "\x00" + seqKey))
+	sum := sha256.Sum256([]byte("tosun-gateway:lcp-compaction-session:v1\x00" + namespace + "\x00" + parentSessionID + "\x00" + seqKey))
 	return "lcp:v1:" + hex.EncodeToString(sum[:])
 }
 
@@ -1726,7 +1726,7 @@ func sequenceKey(fingerprints []string) string {
 }
 
 func newLCPSessionID(namespace, firstPrefix string) string {
-	sum := sha256.Sum256([]byte("cli-proxy-api:lcp-session:v1\x00" + namespace + "\x00" + firstPrefix))
+	sum := sha256.Sum256([]byte("tosun-gateway:lcp-session:v1\x00" + namespace + "\x00" + firstPrefix))
 	return "lcp:v1:" + hex.EncodeToString(sum[:])
 }
 
