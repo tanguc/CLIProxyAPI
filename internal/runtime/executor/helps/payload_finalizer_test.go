@@ -10,7 +10,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	"google.golang.org/protobuf/encoding/protowire"
 )
@@ -21,8 +21,8 @@ func TestPayloadFinalizerDefaultsUseOriginalAndNormalizeBeforeRules(t *testing.T
 		Override: []config.PayloadRule{{Models: []config.PayloadModelRule{{Name: "alias"}}, Params: map[string]any{"tools.0.function.parameters.properties.count.type": "number"}}},
 		Filter:   []config.PayloadFilterRule{{Models: []config.PayloadModelRule{{Name: "alias"}}, Params: []string{"late"}}},
 	}}
-	req := cliproxyexecutor.Request{Model: "alias"}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Headers: http.Header{"X-Test": {"yes"}, "User-Agent": {"codex-cli/0.1"}}}
+	req := tosunexecutor.Request{Model: "alias"}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Headers: http.Header{"X-Test": {"yes"}, "User-Agent": {"codex-cli/0.1"}}}
 	finalize := NewPayloadFinalizer(cfg, "openai", "upstream", "openai", "", []byte(`{"present":"caller"}`), req, opts)
 	body := []byte(`{"missing":"built-in","present":"caller","late":"injected","tools":[{"type":"function","function":{"name":"f","parameters":{"type":"object","properties":{"count":{"type":"integer"}}}}}]}`)
 	out := FinalizePayload(WithPayloadFinalizer(context.Background(), finalize), body)
@@ -91,8 +91,8 @@ func TestPayloadFinalizerMultipartPreservesFiles(t *testing.T) {
 		t.Fatal(errClose)
 	}
 	cfg := &config.Config{Payload: config.PayloadConfig{Override: []config.PayloadRule{{Models: []config.PayloadModelRule{{Name: "original"}}, Params: map[string]any{"model": "configured"}}}}}
-	req := cliproxyexecutor.Request{Model: "original", Payload: buffer.Bytes()}
-	opts := cliproxyexecutor.Options{Headers: http.Header{"Content-Type": {writer.FormDataContentType()}}}
+	req := tosunexecutor.Request{Model: "original", Payload: buffer.Bytes()}
+	opts := tosunexecutor.Options{Headers: http.Header{"Content-Type": {writer.FormDataContentType()}}}
 	body, contentType, errFinalize := ApplyMediaPayloadConfig(cfg, "openai", "original", "openai", req.Payload, writer.FormDataContentType(), req, opts)
 	if errFinalize != nil {
 		t.Fatal(errFinalize)
@@ -140,8 +140,8 @@ func TestFinalizePayloadDocCrossMethodPipeline(t *testing.T) {
 			}},
 		},
 	}
-	req := cliproxyexecutor.Request{Model: "gpt-4o", Payload: original}
-	opts := cliproxyexecutor.Options{}
+	req := tosunexecutor.Request{Model: "gpt-4o", Payload: original}
+	opts := tosunexecutor.Options{}
 	ctx := WithPayloadFinalizer(context.Background(), NewPayloadFinalizer(cfg, "openai", "gpt-4o", "openai", "", original, req, opts))
 
 	doc := ojson.NewDoc([]byte(`{"model":"gpt-4o","temperature":0.7,"extra":true}`))
@@ -281,11 +281,11 @@ func TestFinalizeDocCustomWrapperCalledOnceAndPreservesOriginalFromBody(t *testi
 			}},
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "devin-model",
 		Payload: []byte(`{"max_tokens":2048}`),
 	}
-	opts := cliproxyexecutor.Options{}
+	opts := tosunexecutor.Options{}
 
 	callCount := 0
 	wrapper := PayloadFinalizer(func(body []byte) []byte {
@@ -387,8 +387,8 @@ func TestApplyPayloadConfigDocSequentialDefaultObjectAndNestedField(t *testing.T
 func TestFinalizeDocConcurrentWithNewPayloadFinalizer(t *testing.T) {
 	builtinFinalizerCodePtr.Store(0)
 	cfg := &config.Config{}
-	req := cliproxyexecutor.Request{Model: "gpt-4o", Payload: []byte(`{"model":"gpt-4o"}`)}
-	opts := cliproxyexecutor.Options{}
+	req := tosunexecutor.Request{Model: "gpt-4o", Payload: []byte(`{"model":"gpt-4o"}`)}
+	opts := tosunexecutor.Options{}
 
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {

@@ -25,7 +25,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	"github.com/tanguc/tosun-gateway/v8/internal/watcher/synthesizer"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // Download single auth file by name

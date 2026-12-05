@@ -15,7 +15,7 @@ import (
 	"github.com/gorilla/websocket"
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // compressionFrameRecorder observes the first WebSocket frame after HTTP hijacking.
@@ -84,7 +84,7 @@ func TestWebsocketCompressionRoundTrip(t *testing.T) {
 				}))
 				defer server.Close()
 				wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
-				auth := &cliproxyauth.Auth{ProxyURL: "direct"}
+				auth := &tosunauth.Auth{ProxyURL: "direct"}
 				var conn *websocket.Conn
 				var closer *websocketConnectionCloser
 				var response *http.Response

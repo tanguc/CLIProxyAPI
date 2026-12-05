@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // RegisterPluginForTest registers a plugin directly on the host for testing.

@@ -6,7 +6,7 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestAntigravityCompactionSealAndUnseal(t *testing.T) {
@@ -311,8 +311,8 @@ func TestExpandResponsesCompactionCapsulesAndBuildFromSummary(t *testing.T) {
 
 	capsule := ojson.GetBytes(compactionResp, "output.0.encrypted_content").String()
 	rawReq := []byte(`{"input":[{"type":"compaction","encrypted_content":"foreign"},{"type":"compaction","encrypted_content":"` + capsule + `"},{"type":"compaction_trigger"}]}`)
-	req := cliproxyexecutor.Request{Payload: rawReq}
-	opts := cliproxyexecutor.Options{OriginalRequest: rawReq}
+	req := tosunexecutor.Request{Payload: rawReq}
+	opts := tosunexecutor.Options{OriginalRequest: rawReq}
 	if !HasResponsesCompactionTriggerRequest(req, opts) {
 		t.Fatal("expected HasResponsesCompactionTriggerRequest to be true")
 	}
@@ -349,8 +349,8 @@ func TestExpandRecognizedResponsesCompactionCapsules_PreservesForeign(t *testing
 	}
 
 	rawReq := []byte(`{"input":[{"id":"cmp_ag_compact_1","type":"compaction","encrypted_content":"` + capsule + `"},{"id":"cmp_openai_1","type":"compaction","encrypted_content":"gAAAAABopenai-native"},{"type":"message","role":"user","content":"next"}]}`)
-	req := cliproxyexecutor.Request{Payload: rawReq}
-	opts := cliproxyexecutor.Options{OriginalRequest: rawReq}
+	req := tosunexecutor.Request{Payload: rawReq}
+	opts := tosunexecutor.Options{OriginalRequest: rawReq}
 	if errExpand := ExpandRecognizedResponsesCompactionCapsules(&req, &opts); errExpand != nil {
 		t.Fatalf("ExpandRecognizedResponsesCompactionCapsules failed: %v", errExpand)
 	}
@@ -367,8 +367,8 @@ func TestExpandRecognizedResponsesCompactionCapsules_PreservesForeign(t *testing
 		}
 	}
 
-	badReq := cliproxyexecutor.Request{Payload: []byte(`{"input":[{"id":"cmp_ag_compact_1","type":"compaction","encrypted_content":"cpa-ag-compact-v1:invalid"}]}`)}
-	badOpts := cliproxyexecutor.Options{}
+	badReq := tosunexecutor.Request{Payload: []byte(`{"input":[{"id":"cmp_ag_compact_1","type":"compaction","encrypted_content":"cpa-ag-compact-v1:invalid"}]}`)}
+	badOpts := tosunexecutor.Options{}
 	if errBad := ExpandRecognizedResponsesCompactionCapsules(&badReq, &badOpts); errBad == nil {
 		t.Fatal("expected error for corrupted CPA compaction capsule, got nil")
 	}

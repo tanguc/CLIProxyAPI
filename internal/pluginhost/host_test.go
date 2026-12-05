@@ -19,9 +19,9 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func enabledPluginConfigs(ids ...string) map[string]config.PluginInstanceConfig {
@@ -79,7 +79,7 @@ func TestHostApplyConfig_DisabledGlobalDoesNotResolvePluginsDir(t *testing.T) {
 	disabledCfg, errParseConfig := config.ParseConfigBytes([]byte(`
 plugins:
   enabled: false
-  dir: "~/.cli-proxy-api/plugins"
+  dir: "~/.tosun-gateway/plugins"
 `))
 	if errParseConfig != nil {
 		t.Fatalf("ParseConfigBytes() error = %v", errParseConfig)

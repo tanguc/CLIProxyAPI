@@ -10,7 +10,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -115,8 +115,8 @@ func TestAntigravityDropsTrailingStructuredReasoningTurn(t *testing.T) {
 			executor := NewAntigravityExecutor(&config.Config{RequestRetry: 1})
 			auth := testAntigravityAuth(server.URL)
 			auth.Metadata["project_id"] = "project-1"
-			req := cliproxyexecutor.Request{Model: tt.model, Payload: issue6530Payload(tt.model, tt.stream, tt.prefix, tt.summary, tt.content)}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: tt.model, Payload: issue6530Payload(tt.model, tt.stream, tt.prefix, tt.summary, tt.content)}
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatOpenAIResponse,
 				ResponseFormat: sdktranslator.FormatOpenAIResponse,
 				Stream:         tt.stream,

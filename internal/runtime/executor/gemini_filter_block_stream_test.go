@@ -12,8 +12,8 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -38,7 +38,7 @@ func TestGeminiExecuteStreamFilterBlockWithPromptFeedbackReturnsBadRequest(t *te
 				defer server.Close()
 
 				exec := NewGeminiExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       t.Name(),
 					Provider: "gemini",
 					Attributes: map[string]string{
@@ -62,7 +62,7 @@ func TestGeminiVertexExecuteStreamFilterBlockWithPromptFeedbackReturnsBadRequest
 					defer server.Close()
 
 					ctx := context.Background()
-					auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "vertex"}
+					auth := &tosunauth.Auth{ID: t.Name(), Provider: "vertex"}
 					if authMode == "api_key" {
 						auth.Attributes = map[string]string{
 							"api_key":  "test-key",
@@ -85,7 +85,7 @@ func TestGeminiVertexExecuteStreamFilterBlockWithPromptFeedbackReturnsBadRequest
 						transport := http.DefaultTransport.(*http.Transport).Clone()
 						transport.Proxy = nil
 						t.Cleanup(transport.CloseIdleConnections)
-						ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+						ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 					}
 
 					assertGeminiFilterBlockReturns400(t, NewGeminiVertexExecutor(&config.Config{}), ctx, auth)
@@ -111,13 +111,13 @@ func newGeminiFilterBlockStreamServer(t *testing.T, blockReason string, frameCou
 }
 
 func assertGeminiFilterBlockReturns400(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, ctx context.Context, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, ctx context.Context, auth *tosunauth.Auth) {
 	t.Helper()
-	result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-2.5-flash",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}],"generationConfig":{}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatGemini,
 		OriginalRequest: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
 		Stream:          true,

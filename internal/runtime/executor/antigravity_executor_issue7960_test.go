@@ -12,8 +12,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/signature/signaturetest"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -41,8 +41,8 @@ func TestAntigravitySignatureCacheDoesNotCrossCredentials(t *testing.T) {
 			defer server.Close()
 
 			executor := NewAntigravityExecutor(&config.Config{})
-			auth := func(id, project, token string) *cliproxyauth.Auth {
-				return &cliproxyauth.Auth{
+			auth := func(id, project, token string) *tosunauth.Auth {
+				return &tosunauth.Auth{
 					ID: id,
 					Metadata: map[string]any{
 						"access_token": token,
@@ -52,14 +52,14 @@ func TestAntigravitySignatureCacheDoesNotCrossCredentials(t *testing.T) {
 					Attributes: map[string]string{"base_url": server.URL},
 				}
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         stream,
 			}
-			execute := func(auth *cliproxyauth.Auth, payload []byte) {
+			execute := func(auth *tosunauth.Auth, payload []byte) {
 				t.Helper()
-				req := cliproxyexecutor.Request{Model: model, Payload: payload}
+				req := tosunexecutor.Request{Model: model, Payload: payload}
 				if !stream {
 					if _, errExecute := executor.Execute(t.Context(), auth, req, opts); errExecute != nil {
 						t.Fatalf("Execute() error = %v", errExecute)
@@ -99,8 +99,8 @@ func TestAntigravitySignatureCacheDoesNotCrossCredentials(t *testing.T) {
 }
 
 func TestAntigravitySignatureCacheScopeUsesCredentialIdentity(t *testing.T) {
-	sharedProject := func(refreshToken string) *cliproxyauth.Auth {
-		return &cliproxyauth.Auth{Metadata: map[string]any{
+	sharedProject := func(refreshToken string) *tosunauth.Auth {
+		return &tosunauth.Auth{Metadata: map[string]any{
 			"project_id":    "shared-project",
 			"refresh_token": refreshToken,
 		}}
@@ -111,8 +111,8 @@ func TestAntigravitySignatureCacheScopeUsesCredentialIdentity(t *testing.T) {
 		t.Fatal("credentials in the same project shared a signature cache scope")
 	}
 
-	sameID := func(token string) *cliproxyauth.Auth {
-		return &cliproxyauth.Auth{ID: "same-record", Metadata: map[string]any{
+	sameID := func(token string) *tosunauth.Auth {
+		return &tosunauth.Auth{ID: "same-record", Metadata: map[string]any{
 			"project_id":    "shared-project",
 			"refresh_token": token,
 		}}
@@ -148,7 +148,7 @@ func TestAntigravitySignatureCacheScopeUsesCredentialIdentity(t *testing.T) {
 	if afterRefreshGrant := antigravitySignatureCacheScope(refreshed); afterRefreshGrant != beforeRefresh {
 		t.Fatalf("adopted grant rotation changed scope: before=%q after=%q", beforeRefresh, afterRefreshGrant)
 	}
-	if scope := antigravitySignatureCacheScope(&cliproxyauth.Auth{Metadata: map[string]any{"project_id": "shared-project"}}); scope != "" {
+	if scope := antigravitySignatureCacheScope(&tosunauth.Auth{Metadata: map[string]any{"project_id": "shared-project"}}); scope != "" {
 		t.Fatalf("anonymous credential scope = %q, want empty", scope)
 	}
 }

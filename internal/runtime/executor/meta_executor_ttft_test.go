@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -138,10 +138,10 @@ func TestMetaExecutorTTFT(t *testing.T) {
 						Request:    req,
 					}, nil
 				})
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 				ctx = coreusage.WithRequestedModelAlias(ctx, alias)
 				executor := NewMetaExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{Provider: "meta", Attributes: map[string]string{
+				auth := &tosunauth.Auth{Provider: "meta", Attributes: map[string]string{
 					"api_key": "test-token", "base_url": "http://example.invalid/v1",
 				}}
 				format := tt.format
@@ -155,8 +155,8 @@ func TestMetaExecutorTTFT(t *testing.T) {
 				if format == sdktranslator.FormatClaude {
 					payload = []byte(`{"model":"muse-spark-1.3","max_tokens":64,"messages":[{"role":"user","content":"hello"}]}`)
 				}
-				req := cliproxyexecutor.Request{Model: "muse-spark-1.3", Payload: payload}
-				opts := cliproxyexecutor.Options{SourceFormat: format, Stream: !tt.nonstream}
+				req := tosunexecutor.Request{Model: "muse-spark-1.3", Payload: payload}
+				opts := tosunexecutor.Options{SourceFormat: format, Stream: !tt.nonstream}
 				if tt.nonstream {
 					resp, errExecute := executor.Execute(ctx, auth, req, opts)
 					if errExecute != nil {

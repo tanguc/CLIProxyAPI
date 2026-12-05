@@ -20,13 +20,13 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestXAIWebsocketsEnabledForConfigAPIKey(t *testing.T) {
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"api_key":    "xai-key",
@@ -40,20 +40,20 @@ func TestXAIWebsocketsEnabledForConfigAPIKey(t *testing.T) {
 
 func TestXAIAutoExecutorRequiredUpstreamWebsocketRejectsHTTPFallback(t *testing.T) {
 	exec := NewXAIAutoExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-http-only",
 		Provider: "xai",
 		Attributes: map[string]string{
 			"api_key": "xai-key",
 		},
 	}
-	ctx := cliproxyexecutor.WithRequiredUpstreamWebsocket(
-		cliproxyexecutor.WithDownstreamWebsocket(context.Background()),
+	ctx := tosunexecutor.WithRequiredUpstreamWebsocket(
+		tosunexecutor.WithDownstreamWebsocket(context.Background()),
 	)
-	_, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	_, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "grok-4",
 		Payload: []byte(`{"model":"grok-4","previous_response_id":"resp-1","input":[{"type":"message","id":"msg-2"}]}`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")})
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")})
 	if errExecute == nil {
 		t.Fatal("ExecuteStream() error = nil, want replay-required error")
 	}
@@ -64,7 +64,7 @@ func TestXAIAutoExecutorRequiredUpstreamWebsocketRejectsHTTPFallback(t *testing.
 	if got := ojson.Get(errExecute.Error(), "error.code").String(); got != "upstream_http_replay_required" {
 		t.Fatalf("ExecuteStream() error code = %q, want upstream_http_replay_required", got)
 	}
-	requestScoped, ok := errExecute.(cliproxyexecutor.RequestScopedError)
+	requestScoped, ok := errExecute.(tosunexecutor.RequestScopedError)
 	if !ok || !requestScoped.IsRequestScoped() {
 		t.Fatalf("ExecuteStream() error = %T, want request-scoped replay signal", errExecute)
 	}
@@ -72,12 +72,12 @@ func TestXAIAutoExecutorRequiredUpstreamWebsocketRejectsHTTPFallback(t *testing.
 
 func TestXAIWebsocketsRequiredUpstreamRejectsCompactionHTTPFallback(t *testing.T) {
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	ctx := cliproxyexecutor.WithRequiredUpstreamWebsocket(context.Background())
-	_, errExecute := exec.ExecuteStream(ctx, &cliproxyauth.Auth{}, cliproxyexecutor.Request{
+	ctx := tosunexecutor.WithRequiredUpstreamWebsocket(context.Background())
+	_, errExecute := exec.ExecuteStream(ctx, &tosunauth.Auth{}, tosunexecutor.Request{
 		Model:   "grok-4",
 		Payload: []byte(`{"model":"grok-4","input":[{"type":"compaction_trigger"}]}`),
-	}, cliproxyexecutor.Options{})
-	if !cliproxyexecutor.IsUpstreamWebsocketReplayRequired(errExecute) {
+	}, tosunexecutor.Options{})
+	if !tosunexecutor.IsUpstreamWebsocketReplayRequired(errExecute) {
 		t.Fatalf("ExecuteStream() error = %T %v, want replay-required", errExecute, errExecute)
 	}
 }
@@ -85,29 +85,29 @@ func TestXAIWebsocketsRequiredUpstreamRejectsCompactionHTTPFallback(t *testing.T
 func TestXAIWebsocketMissingRequiredSessionDoesNotMarkUpstreamAttempt(t *testing.T) {
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-required-session",
 		Provider: "xai",
 		Attributes: map[string]string{
 			"api_key": "xai-key",
 		},
 	}
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(
-		cliproxyexecutor.WithRequiredUpstreamWebsocket(context.Background()),
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(
+		tosunexecutor.WithRequiredUpstreamWebsocket(context.Background()),
 	)
-	_, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	_, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "grok-4",
 		Payload: []byte(`{"model":"grok-4","previous_response_id":"resp-1","input":[{"type":"message","role":"user","content":"hello"}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAIResponse,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "missing-xai-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "missing-xai-session",
 		},
 	})
-	if !cliproxyexecutor.IsUpstreamWebsocketReplayRequired(errExecute) {
+	if !tosunexecutor.IsUpstreamWebsocketReplayRequired(errExecute) {
 		t.Fatalf("ExecuteStream() error = %T %v, want replay-required", errExecute, errExecute)
 	}
-	if cliproxyexecutor.UpstreamAttempted(ctx) {
+	if tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("missing retained websocket connection was marked as an upstream attempt")
 	}
 }
@@ -126,8 +126,8 @@ func TestXAIWebsocketSuccessfulHandshakeDoesNotMarkRequestAttempt(t *testing.T) 
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
-	conn, closer, resp, errDial := exec.dialXAIWebsocket(ctx, &cliproxyauth.Auth{}, strings.Replace(server.URL, "http", "ws", 1), http.Header{})
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
+	conn, closer, resp, errDial := exec.dialXAIWebsocket(ctx, &tosunauth.Auth{}, strings.Replace(server.URL, "http", "ws", 1), http.Header{})
 	if errDial != nil || conn == nil {
 		t.Fatalf("dialXAIWebsocket() = (%p, %v), want successful connection", conn, errDial)
 	}
@@ -135,7 +135,7 @@ func TestXAIWebsocketSuccessfulHandshakeDoesNotMarkRequestAttempt(t *testing.T) 
 		defer func() { _ = resp.Body.Close() }()
 	}
 	defer func() { _ = closer.Close() }()
-	if cliproxyexecutor.UpstreamAttempted(ctx) {
+	if tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("successful handshake was marked before an upstream request was sent")
 	}
 }
@@ -223,7 +223,7 @@ func TestXAIWebsocketsExecuteStreamMapsMessageTooBigClose(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -231,11 +231,11 @@ func TestXAIWebsocketsExecuteStreamMapsMessageTooBigClose(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.5",
 		Payload: []byte(`{"model":"grok-4.5","input":[{"type":"message","role":"user","content":"hello"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
@@ -303,7 +303,7 @@ func TestXAIWebsocketsExecuteStreamSendsResponseCreateWithPreviousResponseID(t *
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -312,26 +312,26 @@ func TestXAIWebsocketsExecuteStreamSendsResponseCreateWithPreviousResponseID(t *
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"previous_response_id":"resp-prev","instructions":"system prompt","input":[{"type":"message","role":"user","content":"hello"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "execution-session-1",
+			tosunexecutor.ExecutionSessionMetadataKey: "execution-session-1",
 		},
 	}
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(
-		cliproxyexecutor.WithDownstreamWebsocket(context.Background()),
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(
+		tosunexecutor.WithDownstreamWebsocket(context.Background()),
 	)
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
 		t.Fatalf("ExecuteStream() error = %v", err)
 	}
-	if !cliproxyexecutor.UpstreamAttempted(ctx) {
+	if !tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("websocket write did not mark an upstream attempt")
 	}
 
@@ -407,7 +407,7 @@ func TestXAIWebsocketsExecuteStreamRestoresNamespaceToolCalls(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -415,7 +415,7 @@ func TestXAIWebsocketsExecuteStreamRestoresNamespaceToolCalls(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "grok-4.3",
 		Payload: []byte(`{
 			"model":"grok-4.3",
@@ -429,12 +429,12 @@ func TestXAIWebsocketsExecuteStreamRestoresNamespaceToolCalls(t *testing.T) {
 			]
 		}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -521,7 +521,7 @@ func TestXAIWebsocketsExecuteStreamRestoresAliasedWebSearch(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -529,7 +529,7 @@ func TestXAIWebsocketsExecuteStreamRestoresAliasedWebSearch(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "grok-4.6",
 		Payload: []byte(`{
 			"model":"grok-4.6",
@@ -537,12 +537,12 @@ func TestXAIWebsocketsExecuteStreamRestoresAliasedWebSearch(t *testing.T) {
 			"tools":[{"type":"function","name":"web_search","parameters":{"type":"object"}}]
 		}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -614,7 +614,7 @@ func TestXAIWebsocketsExecuteStreamDoesNotRestoreNamespacedClientfnWebSearch(t *
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -622,7 +622,7 @@ func TestXAIWebsocketsExecuteStreamDoesNotRestoreNamespacedClientfnWebSearch(t *
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "grok-4.6",
 		Payload: []byte(`{
 			"model":"grok-4.6",
@@ -633,12 +633,12 @@ func TestXAIWebsocketsExecuteStreamDoesNotRestoreNamespacedClientfnWebSearch(t *
 			]
 		}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -719,7 +719,7 @@ func TestXAIWebsocketsExecuteStreamPreservesClientSameNameToolsWithXSearch(t *te
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -727,7 +727,7 @@ func TestXAIWebsocketsExecuteStreamPreservesClientSameNameToolsWithXSearch(t *te
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "grok-4.5",
 		Payload: []byte(`{
 			"model":"grok-4.5",
@@ -741,12 +741,12 @@ func TestXAIWebsocketsExecuteStreamPreservesClientSameNameToolsWithXSearch(t *te
 			]
 		}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -851,7 +851,7 @@ func TestXAIWebsocketsExecuteStreamPreservesNormalizedCustomSameNameToolWithXSea
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -859,7 +859,7 @@ func TestXAIWebsocketsExecuteStreamPreservesNormalizedCustomSameNameToolWithXSea
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "grok-4.5",
 		Payload: []byte(`{
 			"model":"grok-4.5",
@@ -870,12 +870,12 @@ func TestXAIWebsocketsExecuteStreamPreservesNormalizedCustomSameNameToolWithXSea
 			]
 		}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -993,7 +993,7 @@ func TestXAIWebsocketsExecuteStreamNormalizesReasoningTextEvents(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":   server.URL,
@@ -1002,10 +1002,10 @@ func TestXAIWebsocketsExecuteStreamNormalizesReasoningTextEvents(t *testing.T) {
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
 
-	result, err := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, err := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","input":"hello"}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatCodex,
 		Stream:         true,
@@ -1079,7 +1079,7 @@ func TestXAIWebsocketsExecuteStreamRewritesRepeatedResponseIDForDownstream(t *te
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-id-map",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -1088,21 +1088,21 @@ func TestXAIWebsocketsExecuteStreamRewritesRepeatedResponseIDForDownstream(t *te
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-id-map-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-id-map-session",
 		},
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	runRequest := func(previousID string) (string, string, string) {
 		body := []byte(`{"model":"grok-4.3","input":[{"type":"message","role":"user","content":"hello"}]}`)
 		if previousID != "" {
 			body = []byte(fmt.Sprintf(`{"model":"grok-4.3","previous_response_id":%q,"input":[{"type":"function_call_output","call_id":"call-1","output":"ok"}]}`, previousID))
 		}
-		result, err := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
+		result, err := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
 		if err != nil {
 			t.Fatalf("ExecuteStream() error = %v", err)
 		}
@@ -1203,7 +1203,7 @@ func TestXAIWebsocketsExecuteStreamRewritesRepeatedResponseIDWithoutPreviousResp
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-id-map-no-prev",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -1212,18 +1212,18 @@ func TestXAIWebsocketsExecuteStreamRewritesRepeatedResponseIDWithoutPreviousResp
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-id-map-no-prev-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-id-map-no-prev-session",
 		},
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	runRequest := func(content string) (string, string) {
 		body := []byte(fmt.Sprintf(`{"model":"grok-4.3","input":[{"type":"message","role":"user","content":%q}]}`, content))
-		result, err := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
+		result, err := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
 		if err != nil {
 			t.Fatalf("ExecuteStream() error = %v", err)
 		}
@@ -1318,8 +1318,8 @@ func TestXAIWebsocketsExecuteStreamReplaysTranscriptWhenAuthChanges(t *testing.T
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
 	defer exec.CloseExecutionSession("xai-auth-switch-session")
 
-	newAuth := func(id string, token string, baseURL string) *cliproxyauth.Auth {
-		return &cliproxyauth.Auth{
+	newAuth := func(id string, token string, baseURL string) *tosunauth.Auth {
+		return &tosunauth.Auth{
 			ID:       id,
 			Provider: "xai",
 			Attributes: map[string]string{
@@ -1329,17 +1329,17 @@ func TestXAIWebsocketsExecuteStreamReplaysTranscriptWhenAuthChanges(t *testing.T
 			Metadata: map[string]any{"access_token": token},
 		}
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-auth-switch-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-auth-switch-session",
 		},
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
-	runRequest := func(auth *cliproxyauth.Auth, body []byte) []byte {
-		result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
+	runRequest := func(auth *tosunauth.Auth, body []byte) []byte {
+		result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4.3", Payload: body}, opts)
 		if errExecute != nil {
 			t.Fatalf("ExecuteStream() error = %v", errExecute)
 		}
@@ -1370,7 +1370,7 @@ func TestXAIWebsocketsExecuteStreamReplaysTranscriptWhenAuthChanges(t *testing.T
 
 	secondBody := []byte(fmt.Sprintf(`{"model":"grok-4.3","previous_response_id":%q,"input":[{"type":"message","id":"user-2","role":"user","content":"hero"}]}`, firstResponseID))
 	beforeFailure := getXAIWebsocketIDState(exec.idStore, "xai-auth-switch-session").snapshotTranscriptInput()
-	if _, errExecute := exec.ExecuteStream(ctx, newAuth("auth-b", "token-b", rejectedServer.URL), cliproxyexecutor.Request{Model: "grok-4.3", Payload: secondBody}, opts); errExecute == nil {
+	if _, errExecute := exec.ExecuteStream(ctx, newAuth("auth-b", "token-b", rejectedServer.URL), tosunexecutor.Request{Model: "grok-4.3", Payload: secondBody}, opts); errExecute == nil {
 		t.Fatal("expected auth B websocket handshake to fail")
 	}
 	if after := getXAIWebsocketIDState(exec.idStore, "xai-auth-switch-session").snapshotTranscriptInput(); !bytes.Equal(beforeFailure, after) {
@@ -1466,7 +1466,7 @@ func TestXAIWebsocketsExecuteStreamCompactionTriggerUsesHTTPCompactWithRecordedC
 	exec := NewXAIWebsocketsExecutor(&config.Config{Payload: config.PayloadConfig{Replace: []config.PayloadReplaceRule{{Models: []config.PayloadModelRule{{Name: "*"}}, Target: config.PayloadReplaceTarget{Role: "user", All: true}, Replacements: []config.PayloadReplacement{{"hero": "hero!"}}}}}})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-compaction",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -1475,16 +1475,16 @@ func TestXAIWebsocketsExecuteStreamCompactionTriggerUsesHTTPCompactWithRecordedC
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-compaction-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-compaction-session",
 		},
 	}
 
-	result, err := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	result, err := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"input":[{"type":"message","id":"msg-1","role":"user","content":"hero"}]}`),
 	}, opts)
@@ -1513,7 +1513,7 @@ func TestXAIWebsocketsExecuteStreamCompactionTriggerUsesHTTPCompactWithRecordedC
 		t.Fatal("timed out waiting for upstream websocket payload")
 	}
 
-	compactResult, err := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	compactResult, err := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"previous_response_id":"resp-real-xai-1","input":[{"type":"compaction_trigger"}]}`),
 	}, opts)
@@ -1551,7 +1551,7 @@ func TestXAIWebsocketsExecuteStreamCompactionTriggerUsesHTTPCompactWithRecordedC
 		t.Fatal("timed out waiting for compact HTTP payload")
 	}
 
-	nextResult, err := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	nextResult, err := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"previous_response_id":"resp_compact","input":[{"type":"message","id":"msg-2","role":"user","content":"hero"}]}`),
 	}, opts)
@@ -1597,7 +1597,7 @@ func TestXAIWebsocketsExecuteStreamCompactionTriggerUsesHTTPCompactWithRecordedC
 		doc := ojson.NewDocString(`{"input":[{"type":"message","role":"user","content":"hero"}]}`)
 		_ = doc.Set("type", frame.kind)
 		_ = doc.Set("generate", frame.generate)
-		result, errFrame := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(t.Context()), auth, cliproxyexecutor.Request{Model: "grok-4.3", Payload: doc.Bytes()}, opts)
+		result, errFrame := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(t.Context()), auth, tosunexecutor.Request{Model: "grok-4.3", Payload: doc.Bytes()}, opts)
 		if errFrame != nil {
 			t.Fatal(errFrame)
 		}
@@ -1797,7 +1797,7 @@ func TestXAIWebsocketsExecuteStreamCompletesGenerateFalseWarmup(t *testing.T) {
 	defer close(releaseServer)
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-warmup",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -1806,15 +1806,15 @@ func TestXAIWebsocketsExecuteStreamCompletesGenerateFalseWarmup(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","generate":false,"input":[{"type":"message","role":"user","content":"warm up"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -1868,7 +1868,7 @@ func TestXAIWebsocketsExecuteStreamHandshakeFreeUsageExhaustedSetsRetryAfter(t *
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-free-usage",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -1877,21 +1877,21 @@ func TestXAIWebsocketsExecuteStreamHandshakeFreeUsageExhaustedSetsRetryAfter(t *
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","input":"hello"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
 
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
 	_, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err == nil {
 		t.Fatal("ExecuteStream() error = nil, want handshake rejection")
 	}
-	if !cliproxyexecutor.UpstreamAttempted(ctx) {
+	if !tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("429 websocket handshake was not marked as an upstream attempt")
 	}
 	status, ok := err.(interface{ StatusCode() int })
@@ -2019,7 +2019,7 @@ func TestXAIWebsocketsExecuteStreamStopsOnBareErrorPayload(t *testing.T) {
 	defer close(releaseServer)
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-error",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2028,15 +2028,15 @@ func TestXAIWebsocketsExecuteStreamStopsOnBareErrorPayload(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","input":"hello"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
-	ctx := cliproxyexecutor.WithDownstreamWebsocket(context.Background())
+	ctx := tosunexecutor.WithDownstreamWebsocket(context.Background())
 
 	result, err := exec.ExecuteStream(ctx, auth, req, opts)
 	if err != nil {
@@ -2081,7 +2081,7 @@ func TestXAIWebsocketsCompactionTriggerFreshSessionFallback(t *testing.T) {
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-compaction-fresh",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2092,15 +2092,15 @@ func TestXAIWebsocketsCompactionTriggerFreshSessionFallback(t *testing.T) {
 	}
 
 	// 1. Fresh session with payload input containing history + compaction_trigger (and a previous_response_id that should be dropped)
-	optsInput := cliproxyexecutor.Options{
+	optsInput := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-input-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-input-session",
 		},
 	}
-	compactResult, err := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	compactResult, err := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"previous_response_id":"resp-should-be-dropped","input":[{"type":"message","id":"msg-fresh-1","role":"user","content":"hello"},{"type":"compaction_trigger"}]}`),
 	}, optsInput)
@@ -2132,15 +2132,15 @@ func TestXAIWebsocketsCompactionTriggerFreshSessionFallback(t *testing.T) {
 	}
 
 	// 2. Fresh session with previous_response_id and trigger-only input
-	optsPrev := cliproxyexecutor.Options{
+	optsPrev := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-prev-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-prev-session",
 		},
 	}
-	compactResultPrev, err := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	compactResultPrev, err := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"previous_response_id":"resp-prev-123","input":[{"type":"compaction_trigger"}]}`),
 	}, optsPrev)
@@ -2165,15 +2165,15 @@ func TestXAIWebsocketsCompactionTriggerFreshSessionFallback(t *testing.T) {
 	}
 
 	// 3. Fresh session with only compaction_trigger (no messages, no previous_response_id) returns 400
-	optsEmpty := cliproxyexecutor.Options{
+	optsEmpty := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-empty-session",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-compaction-fresh-empty-session",
 		},
 	}
-	_, errEmpty := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, cliproxyexecutor.Request{
+	_, errEmpty := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","stream":true,"input":[{"type":"compaction_trigger"}]}`),
 	}, optsEmpty)
@@ -2377,7 +2377,7 @@ func TestXAIWebsockets_KeepalivePingDuringUpload_WithSession(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-xai-session-ping",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2385,16 +2385,16 @@ func TestXAIWebsockets_KeepalivePingDuringUpload_WithSession(t *testing.T) {
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4",
 		Payload: []byte(`{"model":"grok-4","input":[{"type":"message","role":"user","content":"ping test"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "xai-session-ping-test",
+			tosunexecutor.ExecutionSessionMetadataKey: "xai-session-ping-test",
 		},
 	}
 
@@ -2492,7 +2492,7 @@ func TestXAIWebsockets_KeepalivePingDuringUpload_Sessionless(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-xai-sessionless-ping",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2500,11 +2500,11 @@ func TestXAIWebsockets_KeepalivePingDuringUpload_Sessionless(t *testing.T) {
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4",
 		Payload: []byte(`{"model":"grok-4","input":[{"type":"message","role":"user","content":"ping test sessionless"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
@@ -2592,12 +2592,12 @@ func TestXAIWebsocketApplyPatchTransport(t *testing.T) {
 				}
 				exec := NewXAIWebsocketsExecutor(cfg)
 				exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-				auth := &cliproxyauth.Auth{ID: "patch-ws", Provider: "xai", Attributes: map[string]string{"base_url": server.URL, "api_key": "test", "websockets": "true"}}
+				auth := &tosunauth.Auth{ID: "patch-ws", Provider: "xai", Attributes: map[string]string{"base_url": server.URL, "api_key": "test", "websockets": "true"}}
 				ctx := t.Context()
 				if downstreamWS {
-					ctx = cliproxyexecutor.WithDownstreamWebsocket(ctx)
+					ctx = tosunexecutor.WithDownstreamWebsocket(ctx)
 				}
-				result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(`{"input":[],"tools":` + tools + `}`)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+				result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(`{"input":[],"tools":` + tools + `}`)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 				if errExecute != nil {
 					t.Fatal(errExecute)
 				}
@@ -2664,7 +2664,7 @@ func TestXAIWebsocketApplyPatchIncompleteEOF(t *testing.T) {
 	defer server.Close()
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-	result, errExecute := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(t.Context()), &cliproxyauth.Auth{Provider: "xai", Attributes: map[string]string{"base_url": server.URL, "api_key": "test", "websockets": "true"}}, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(`{"input":[],"tools":[{"type":"custom","name":"apply_patch"}]}`)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+	result, errExecute := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(t.Context()), &tosunauth.Auth{Provider: "xai", Attributes: map[string]string{"base_url": server.URL, "api_key": "test", "websockets": "true"}}, tosunexecutor.Request{Model: "grok-4", Payload: []byte(`{"input":[],"tools":[{"type":"custom","name":"apply_patch"}]}`)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if errExecute != nil {
 		t.Fatal(errExecute)
 	}
@@ -2684,7 +2684,7 @@ func TestXAIWebsocketApplyPatchIncompleteEOF(t *testing.T) {
 
 func TestApplyXAIWebsocketHeaders_UserAgent(t *testing.T) {
 	t.Run("defaults to Grok workspace User-Agent when downstream User-Agent is absent", func(t *testing.T) {
-		headers := applyXAIWebsocketHeaders(context.Background(), nil, &cliproxyauth.Auth{Provider: "xai"}, "token", "sess-1")
+		headers := applyXAIWebsocketHeaders(context.Background(), nil, &tosunauth.Auth{Provider: "xai"}, "token", "sess-1")
 		if got, want := headers.Get("User-Agent"), "xai-grok-workspace/"+xaiClientVersion(); got != want {
 			t.Fatalf("User-Agent = %q, want %q", got, want)
 		}
@@ -2692,7 +2692,7 @@ func TestApplyXAIWebsocketHeaders_UserAgent(t *testing.T) {
 
 	t.Run("forwards downstream User-Agent when provided", func(t *testing.T) {
 		clientHeaders := http.Header{"User-Agent": []string{"ws-downstream-client/1.0"}}
-		headers := applyXAIWebsocketHeaders(context.Background(), nil, &cliproxyauth.Auth{Provider: "xai"}, "token", "sess-1", clientHeaders)
+		headers := applyXAIWebsocketHeaders(context.Background(), nil, &tosunauth.Auth{Provider: "xai"}, "token", "sess-1", clientHeaders)
 		if got := headers.Get("User-Agent"); got != "ws-downstream-client/1.0" {
 			t.Fatalf("User-Agent = %q, want ws-downstream-client/1.0", got)
 		}
@@ -2700,7 +2700,7 @@ func TestApplyXAIWebsocketHeaders_UserAgent(t *testing.T) {
 
 	t.Run("custom header:User-Agent overrides downstream User-Agent", func(t *testing.T) {
 		clientHeaders := http.Header{"User-Agent": []string{"ws-downstream-client/1.0"}}
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			Provider: "xai",
 			Attributes: map[string]string{
 				"header:User-Agent": "ws-custom-ua/2.0",
@@ -2749,7 +2749,7 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 	ctx := context.WithValue(context.Background(), "gin", ginCtx)
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-ws-reconnect",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2761,14 +2761,14 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 	_, errExec := exec.ExecuteStream(
 		ctx,
 		auth,
-		cliproxyexecutor.Request{
+		tosunexecutor.Request{
 			Model:   "grok-4",
 			Payload: []byte(`{"model":"grok-4","input":[{"type":"message","role":"user","content":"reconnect"}]}`),
 		},
-		cliproxyexecutor.Options{
+		tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAIResponse,
 			Metadata: map[string]any{
-				cliproxyexecutor.ExecutionSessionMetadataKey: "sess-xai-reconnect",
+				tosunexecutor.ExecutionSessionMetadataKey: "sess-xai-reconnect",
 			},
 		},
 	)
@@ -2837,7 +2837,7 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 		subExec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 		_, errSub := subExec.ExecuteStream(
 			subCtx,
-			&cliproxyauth.Auth{
+			&tosunauth.Auth{
 				ID:       "xai-ws-transport",
 				Provider: "xai",
 				Attributes: map[string]string{
@@ -2846,14 +2846,14 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 					"websockets": "true",
 				},
 			},
-			cliproxyexecutor.Request{
+			tosunexecutor.Request{
 				Model:   "grok-4",
 				Payload: []byte(`{"model":"grok-4","input":[{"type":"message","role":"user","content":"reconnect"}]}`),
 			},
-			cliproxyexecutor.Options{
+			tosunexecutor.Options{
 				SourceFormat: sdktranslator.FormatOpenAIResponse,
 				Metadata: map[string]any{
-					cliproxyexecutor.ExecutionSessionMetadataKey: "sess-xai-transport",
+					tosunexecutor.ExecutionSessionMetadataKey: "sess-xai-transport",
 				},
 			},
 		)
@@ -2910,7 +2910,7 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 				initExec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 				_, errInit := initExec.ExecuteStream(
 					initCtx,
-					&cliproxyauth.Auth{
+					&tosunauth.Auth{
 						ID:       "xai-ws-init",
 						Provider: "xai",
 						Attributes: map[string]string{
@@ -2919,11 +2919,11 @@ func TestXAIWebsocketReconnectUpgradeRejectionRecordedWhenRequestLogDisabled(t *
 							"websockets": "true",
 						},
 					},
-					cliproxyexecutor.Request{
+					tosunexecutor.Request{
 						Model:   "grok-4",
 						Payload: []byte(`{"model":"grok-4","input":[{"type":"message","role":"user","content":"init"}]}`),
 					},
-					cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse},
+					tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse},
 				)
 				if errInit == nil {
 					t.Fatal("expected initial handshake failure")
@@ -2973,7 +2973,7 @@ func TestXAIWebsocketIDStateEvictsEphemeralSessionOnStreamCompletion(t *testing.
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-ephemeral",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -2982,15 +2982,15 @@ func TestXAIWebsocketIDStateEvictsEphemeralSessionOnStreamCompletion(t *testing.
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","prompt_cache_key":"ephemeral-cache-key","input":[{"type":"message","role":"user","content":"hello"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
-	result, errStream := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, req, opts)
+	result, errStream := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, req, opts)
 	if errStream != nil {
 		t.Fatalf("ExecuteStream() error = %v", errStream)
 	}
@@ -3018,7 +3018,7 @@ func TestXAIWebsocketIDStateEvictsEphemeralSessionOnEarlyError(t *testing.T) {
 	exec := NewXAIWebsocketsExecutor(&config.Config{})
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	exec.idStore = &xaiWebsocketIDStateStore{sessions: make(map[string]*xaiWebsocketIDState)}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-ephemeral-err",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -3027,15 +3027,15 @@ func TestXAIWebsocketIDStateEvictsEphemeralSessionOnEarlyError(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-4.3",
 		Payload: []byte(`{"model":"grok-4.3","prompt_cache_key":"ephemeral-error-key","input":[{"type":"message","role":"user","content":"hello"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
-	if _, errStream := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth, req, opts); errStream == nil {
+	if _, errStream := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth, req, opts); errStream == nil {
 		t.Fatal("ExecuteStream() error = nil, want handshake failure")
 	}
 
@@ -3054,7 +3054,7 @@ func TestXAIWebsocketIDStateCloseAllExecutionSessionsClearsStore(t *testing.T) {
 
 	state := getXAIWebsocketIDState(exec.idStore, "persistent-session-1")
 	state.mapDownstreamToUpstream("resp-1", "resp-1")
-	exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
+	exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
 
 	exec.idStore.mu.Lock()
 	remaining := len(exec.idStore.sessions)
@@ -3261,8 +3261,8 @@ func TestXAIWebsocketIDStateConcurrentEphemeralAndPersistentNoRace(t *testing.T)
 			return now
 		},
 	}
-	defer exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
-	auth := &cliproxyauth.Auth{
+	defer exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-concurrent",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -3278,15 +3278,15 @@ func TestXAIWebsocketIDStateConcurrentEphemeralAndPersistentNoRace(t *testing.T)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "grok-4.3",
 				Payload: []byte(`{"model":"grok-4.3","prompt_cache_key":"shared-ephemeral-key","input":[{"type":"message","role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatOpenAIResponse,
 				ResponseFormat: sdktranslator.FormatOpenAIResponse,
 			}
-			result, errStream := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), req, opts)
+			result, errStream := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), req, opts)
 			if errStream != nil {
 				t.Errorf("ephemeral ExecuteStream() error = %v", errStream)
 				return
@@ -3305,16 +3305,16 @@ func TestXAIWebsocketIDStateConcurrentEphemeralAndPersistentNoRace(t *testing.T)
 		wg.Add(1)
 		go func(sid string, closeAfter bool) {
 			defer wg.Done()
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "grok-4.3",
 				Payload: []byte(`{"model":"grok-4.3","input":[{"type":"message","role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatOpenAIResponse,
 				ResponseFormat: sdktranslator.FormatOpenAIResponse,
-				Metadata:       map[string]any{cliproxyexecutor.ExecutionSessionMetadataKey: sid},
+				Metadata:       map[string]any{tosunexecutor.ExecutionSessionMetadataKey: sid},
 			}
-			result, errStream := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), req, opts)
+			result, errStream := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), req, opts)
 			if errStream != nil {
 				t.Errorf("persistent ExecuteStream(%s) error = %v", sid, errStream)
 				return
@@ -3408,9 +3408,9 @@ func TestXAIWebsocketIDStateRetainsExplicitReqMetadataSessionAcrossEphemeralTurn
 			return now
 		},
 	}
-	defer exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
+	defer exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "xai-auth-req-meta",
 		Provider: "xai",
 		Attributes: map[string]string{
@@ -3420,15 +3420,15 @@ func TestXAIWebsocketIDStateRetainsExplicitReqMetadataSessionAcrossEphemeralTurn
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
 	reqMetadata := map[string]any{
-		cliproxyexecutor.ExecutionSessionMetadataKey: "req-meta-logical-session",
+		tosunexecutor.ExecutionSessionMetadataKey: "req-meta-logical-session",
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	}
 
 	// Turn 1: ephemeral upstream websocket connection, explicit session ID only in req.Metadata.
-	turn1, errTurn1 := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), cliproxyexecutor.Request{
+	turn1, errTurn1 := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), tosunexecutor.Request{
 		Model:    "grok-4.3",
 		Payload:  []byte(`{"model":"grok-4.3","input":[{"type":"message","role":"user","content":"remember-me"}]}`),
 		Metadata: reqMetadata,
@@ -3443,7 +3443,7 @@ func TestXAIWebsocketIDStateRetainsExplicitReqMetadataSessionAcrossEphemeralTurn
 	}
 
 	// Turn 2: compaction_trigger with no inline history or previous_response_id must reuse recorded state.
-	turn2, errTurn2 := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), cliproxyexecutor.Request{
+	turn2, errTurn2 := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(context.Background()), auth.Clone(), tosunexecutor.Request{
 		Model:    "grok-4.3",
 		Payload:  []byte(`{"model":"grok-4.3","stream":true,"input":[{"type":"compaction_trigger"}]}`),
 		Metadata: reqMetadata,
@@ -3498,7 +3498,7 @@ func TestXAIWebsocketIDStateCloseAllAtomicWithConcurrentAcquire(t *testing.T) {
 			return now
 		},
 	}
-	defer exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
+	defer exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
 
 	// Seed an existing persistent session.
 	_, oldState := exec.acquireSessionAndIDState("old-session")
@@ -3521,7 +3521,7 @@ func TestXAIWebsocketIDStateCloseAllAtomicWithConcurrentAcquire(t *testing.T) {
 	go func() {
 		defer close(closeDone)
 		close(closeStarted)
-		exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
+		exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
 	}()
 	<-closeStarted
 
@@ -3567,7 +3567,7 @@ func TestXAIWebsocketIDStateCloseAllAtomicWithConcurrentAcquire(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			exec.CloseExecutionSession(cliproxyauth.CloseAllExecutionSessionsID)
+			exec.CloseExecutionSession(tosunauth.CloseAllExecutionSessionsID)
 		}()
 		close(start)
 		wg.Wait()

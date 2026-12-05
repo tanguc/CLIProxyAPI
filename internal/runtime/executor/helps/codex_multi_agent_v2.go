@@ -14,7 +14,7 @@ import (
 	geminiclaude "github.com/tanguc/tosun-gateway/v8/internal/translator/gemini/claude"
 	interactionsclaude "github.com/tanguc/tosun-gateway/v8/internal/translator/interactions/claude"
 	openaiclaude "github.com/tanguc/tosun-gateway/v8/internal/translator/openai/claude"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -276,7 +276,7 @@ func OptimizeCodexMultiAgentV2RequestDoc(doc *ojson.Doc, ctx context.Context, he
 // request optimization and uses the execution attempt's resolved compatibility
 // flag to convert agent_message items into portable message/user input,
 // proactively stripping author, recipient, and internal passthrough metadata.
-func OptimizeCodexMultiAgentV2RequestForAuth(ctx context.Context, headers http.Header, payload []byte, cfg *config.Config, auth *cliproxyauth.Auth, isCompat bool) ([]byte, bool) {
+func OptimizeCodexMultiAgentV2RequestForAuth(ctx context.Context, headers http.Header, payload []byte, cfg *config.Config, auth *tosunauth.Auth, isCompat bool) ([]byte, bool) {
 	if len(payload) == 0 {
 		return payload, false
 	}
@@ -288,11 +288,11 @@ func OptimizeCodexMultiAgentV2RequestForAuth(ctx context.Context, headers http.H
 // OptimizeCodexMultiAgentV2RequestForAuthDoc applies the standard Codex MultiAgentV2
 // request optimization in place on doc and reports whether the collaboration namespace
 // was renamed for upstream use.
-func OptimizeCodexMultiAgentV2RequestForAuthDoc(doc *ojson.Doc, ctx context.Context, headers http.Header, cfg *config.Config, auth *cliproxyauth.Auth, isCompat bool) bool {
+func OptimizeCodexMultiAgentV2RequestForAuthDoc(doc *ojson.Doc, ctx context.Context, headers http.Header, cfg *config.Config, auth *tosunauth.Auth, isCompat bool) bool {
 	if doc == nil || doc.Len() == 0 {
 		return false
 	}
-	if auth != nil && auth.AuthKind() == cliproxyauth.AuthKindAPIKey {
+	if auth != nil && auth.AuthKind() == tosunauth.AuthKindAPIKey {
 		cfg = cfg.ForAPIKey()
 	}
 	multiagentv2.RewriteCodexOrphanDelegationInputForConfigDoc(doc, ctx, headers, cfg)

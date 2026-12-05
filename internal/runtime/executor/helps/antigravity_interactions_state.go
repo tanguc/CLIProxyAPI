@@ -10,9 +10,9 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 )
 
 var antigravityInteractionsSessions = cache.NewInteractionsSessionCache()
@@ -37,7 +37,7 @@ func interactionsDigest(value any) string {
 
 // PrepareAntigravityInteractions restores only a matching tool-result suffix.
 // Explicit continuation always wins, including an explicitly empty field.
-func PrepareAntigravityInteractions(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, model string, body []byte) (*AntigravityInteractionsState, []byte) {
+func PrepareAntigravityInteractions(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, model string, body []byte) (*AntigravityInteractionsState, []byte) {
 	doc := ojson.NewDoc(body)
 	state, mutated := prepareAntigravityInteractionsDoc(auth, req, opts, model, doc)
 	if !mutated {
@@ -47,19 +47,19 @@ func PrepareAntigravityInteractions(auth *cliproxyauth.Auth, req cliproxyexecuto
 }
 
 // PrepareAntigravityInteractionsDoc restores only a matching tool-result suffix in place on doc.
-func PrepareAntigravityInteractionsDoc(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, model string, doc *ojson.Doc) *AntigravityInteractionsState {
+func PrepareAntigravityInteractionsDoc(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, model string, doc *ojson.Doc) *AntigravityInteractionsState {
 	state, _ := prepareAntigravityInteractionsDoc(auth, req, opts, model, doc)
 	return state
 }
 
-func prepareAntigravityInteractionsDoc(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, model string, doc *ojson.Doc) (*AntigravityInteractionsState, bool) {
+func prepareAntigravityInteractionsDoc(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, model string, doc *ojson.Doc) (*AntigravityInteractionsState, bool) {
 	state := &AntigravityInteractionsState{}
 	if doc == nil || doc.Len() == 0 || !strings.HasPrefix(strings.ToLower(model), "antigravity") || auth == nil {
 		return state, false
 	}
-	caller, _ := opts.Metadata[cliproxyexecutor.CallerScopeMetadataKey].(string)
+	caller, _ := opts.Metadata[tosunexecutor.CallerScopeMetadataKey].(string)
 	if caller == "" {
-		caller, _ = req.Metadata[cliproxyexecutor.CallerScopeMetadataKey].(string)
+		caller, _ = req.Metadata[tosunexecutor.CallerScopeMetadataKey].(string)
 	}
 	if caller == "" {
 		caller = opts.Headers.Get("Authorization")

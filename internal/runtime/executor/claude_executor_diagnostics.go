@@ -9,7 +9,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type claudeDiagnosticsRequestState struct {
@@ -18,12 +18,12 @@ type claudeDiagnosticsRequestState struct {
 	promptID string
 }
 
-func injectClaudeDiagnostics(body []byte, auth *cliproxyauth.Auth, sessionID string) ([]byte, claudeDiagnosticsRequestState) {
+func injectClaudeDiagnostics(body []byte, auth *tosunauth.Auth, sessionID string) ([]byte, claudeDiagnosticsRequestState) {
 	key, sequence, previousMessageID, _, promptID := helps.BeginClaudeContinuity(claudeDiagnosticsCredentialIdentity(auth), sessionID, false, "")
 	return injectClaudeDiagnosticsWithState(body, key, sequence, previousMessageID, promptID)
 }
 
-func injectClaudeDiagnosticsDoc(doc *ojson.Doc, auth *cliproxyauth.Auth, sessionID string) claudeDiagnosticsRequestState {
+func injectClaudeDiagnosticsDoc(doc *ojson.Doc, auth *tosunauth.Auth, sessionID string) claudeDiagnosticsRequestState {
 	key, sequence, previousMessageID, _, promptID := helps.BeginClaudeContinuity(claudeDiagnosticsCredentialIdentity(auth), sessionID, false, "")
 	return injectClaudeDiagnosticsWithStateDoc(doc, key, sequence, previousMessageID, promptID)
 }
@@ -92,7 +92,7 @@ func commitClaudeDiagnostics(state claudeDiagnosticsRequestState, messageID stri
 	commitClaudeContinuity(state, messageID, "")
 }
 
-func claudeDiagnosticsCredentialIdentity(auth *cliproxyauth.Auth) string {
+func claudeDiagnosticsCredentialIdentity(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}

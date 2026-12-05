@@ -22,8 +22,8 @@ import (
 	internalsignature "github.com/tanguc/tosun-gateway/v8/internal/signature"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -108,7 +108,7 @@ func antigravityFormatCarriesNativeThoughtSignatures(format sdktranslator.Format
 	}
 }
 
-func antigravityRequestIsSymmetricForReasoningReplay(opts cliproxyexecutor.Options) bool {
+func antigravityRequestIsSymmetricForReasoningReplay(opts tosunexecutor.Options) bool {
 	source := strings.TrimSpace(opts.SourceFormat.String())
 	if source == "" {
 		return false
@@ -116,7 +116,7 @@ func antigravityRequestIsSymmetricForReasoningReplay(opts cliproxyexecutor.Optio
 	if !antigravityFormatCarriesNativeThoughtSignatures(opts.SourceFormat) {
 		return false
 	}
-	return antigravityFormatCarriesNativeThoughtSignatures(cliproxyexecutor.ResponseFormatOrSource(opts))
+	return antigravityFormatCarriesNativeThoughtSignatures(tosunexecutor.ResponseFormatOrSource(opts))
 }
 
 func antigravityReasoningReplayScopeFromPayload(modelName string, payload []byte) antigravityReasoningReplayScope {
@@ -147,7 +147,7 @@ func antigravityReasoningReplayScopeFromDoc(modelName string, doc *ojson.Doc) an
 	}
 }
 
-func antigravityReasoningReplayScopeFromRequest(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, payload []byte) antigravityReasoningReplayScope {
+func antigravityReasoningReplayScopeFromRequest(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, payload []byte) antigravityReasoningReplayScope {
 	if antigravityRequestIsSymmetricForReasoningReplay(opts) && !antigravityPayloadHasClaudeToolProvenanceID(payload) {
 		return antigravityReasoningReplayScope{}
 	}
@@ -170,9 +170,9 @@ func antigravityReasoningReplayScopeFromRequest(ctx context.Context, modelName s
 	scope.openAIChat = opts.SourceFormat.String() == "openai"
 	// Only trusted execution metadata can namespace the ledger. Never read a
 	// caller identity from request JSON or downstream credential headers here.
-	callerScope := metadataString(opts.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
+	callerScope := metadataString(opts.Metadata, tosunexecutor.CallerScopeMetadataKey)
 	if callerScope == "" {
-		callerScope = metadataString(req.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
+		callerScope = metadataString(req.Metadata, tosunexecutor.CallerScopeMetadataKey)
 	}
 	if callerScope == "" {
 		callerScope = session.CallerScope(helps.APIKeyFromContext(ctx))
@@ -184,7 +184,7 @@ func antigravityReasoningReplayScopeFromRequest(ctx context.Context, modelName s
 	return scope
 }
 
-func antigravityReasoningReplayScopeFromRequestDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) antigravityReasoningReplayScope {
+func antigravityReasoningReplayScopeFromRequestDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) antigravityReasoningReplayScope {
 	if antigravityRequestIsSymmetricForReasoningReplay(opts) && !antigravityDocHasClaudeToolProvenanceID(doc) {
 		return antigravityReasoningReplayScope{}
 	}
@@ -202,9 +202,9 @@ func antigravityReasoningReplayScopeFromRequestDoc(ctx context.Context, modelNam
 		}
 	}
 	scope.openAIChat = opts.SourceFormat.String() == "openai"
-	callerScope := metadataString(opts.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
+	callerScope := metadataString(opts.Metadata, tosunexecutor.CallerScopeMetadataKey)
 	if callerScope == "" {
-		callerScope = metadataString(req.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
+		callerScope = metadataString(req.Metadata, tosunexecutor.CallerScopeMetadataKey)
 	}
 	if callerScope == "" {
 		callerScope = session.CallerScope(helps.APIKeyFromContext(ctx))
@@ -237,7 +237,7 @@ func antigravitySessionHeaderValue(headers http.Header, names ...string) string 
 	return ""
 }
 
-func antigravityReasoningReplayClientSessionKey(ctx context.Context, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func antigravityReasoningReplayClientSessionKey(ctx context.Context, req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	payloads := antigravityReplayRawPayloads(opts.OriginalRequest, req.Payload)
 	for _, raw := range payloads {
 		if scope, ok := helps.ClaudeCodeExecutionScope(ctx, raw, opts.Headers); ok {
@@ -298,10 +298,10 @@ func antigravityReasoningReplayClientSessionKey(ctx context.Context, req cliprox
 			return key
 		}
 	}
-	if value := metadataString(opts.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(opts.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
-	if value := metadataString(req.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(req.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
 	if strings.HasPrefix(resolvedID, "execution:") || strings.HasPrefix(resolvedID, "pck:") {
@@ -344,7 +344,7 @@ func antigravityReplayRawPayloads(originalReq, reqPayload []byte) [][]byte {
 
 func antigravityCanonicalSessionMetadata(metadataSets ...map[string]any) string {
 	for _, metadata := range metadataSets {
-		if value := metadataString(metadata, cliproxyexecutor.CanonicalSessionIDMetadataKey); value != "" {
+		if value := metadataString(metadata, tosunexecutor.CanonicalSessionIDMetadataKey); value != "" {
 			return value
 		}
 	}
@@ -514,10 +514,10 @@ var antigravityReplayForkIndicatorPaths = []string{
 	"extra_body.previousSessionId", "extra_body.previous_session_id",
 }
 
-func antigravityReplayHasForkIndicator(req cliproxyexecutor.Request, opts cliproxyexecutor.Options, payload []byte, doc *ojson.Doc) bool {
+func antigravityReplayHasForkIndicator(req tosunexecutor.Request, opts tosunexecutor.Options, payload []byte, doc *ojson.Doc) bool {
 	for _, metadata := range []map[string]any{opts.Metadata, req.Metadata} {
 		if metadata != nil {
-			if isFork, _ := metadata[cliproxyexecutor.IsForkMetadataKey].(bool); isFork {
+			if isFork, _ := metadata[tosunexecutor.IsForkMetadataKey].(bool); isFork {
 				return true
 			}
 		}
@@ -711,7 +711,7 @@ func logAntigravityReasoningReplayDegraded(scope antigravityReasoningReplayScope
 		stage, antigravityReplayLogKey(scope.sessionKey), err)
 }
 
-func prepareAntigravityGeminiReasoningReplayPayload(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, payload []byte) ([]byte, antigravityReasoningReplayScope, error) {
+func prepareAntigravityGeminiReasoningReplayPayload(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, payload []byte) ([]byte, antigravityReasoningReplayScope, error) {
 	if !antigravityUsesReasoningReplayCache(modelName) {
 		return payload, antigravityReasoningReplayScope{}, nil
 	}
@@ -755,7 +755,7 @@ func antigravityStreamChunksHaveTerminalCommitEvent(chunks [][]byte) bool {
 	return false
 }
 
-func isGeminiCountTokensAction(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) bool {
+func isGeminiCountTokensAction(req tosunexecutor.Request, opts tosunexecutor.Options) bool {
 	if req.Metadata != nil {
 		if action, _ := req.Metadata["action"].(string); strings.EqualFold(strings.TrimSpace(action), "countTokens") {
 			return true
@@ -769,16 +769,16 @@ func isGeminiCountTokensAction(req cliproxyexecutor.Request, opts cliproxyexecut
 	return false
 }
 
-func prepareGeminiTopLevelReasoningReplayPayloadDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, []byte, bool, error) {
+func prepareGeminiTopLevelReasoningReplayPayloadDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, []byte, bool, error) {
 	return prepareGeminiTopLevelReasoningReplayPayloadDocWithMode(ctx, modelName, req, opts, doc, !isGeminiCountTokensAction(req, opts))
 }
 
-func prepareGeminiTopLevelCountTokensReasoningReplayPayloadDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (bool, error) {
+func prepareGeminiTopLevelCountTokensReasoningReplayPayloadDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (bool, error) {
 	_, _, changed, err := prepareGeminiTopLevelReasoningReplayPayloadDocWithMode(ctx, modelName, req, opts, doc, false)
 	return changed, err
 }
 
-func prepareGeminiTopLevelReasoningReplayPayloadDocWithMode(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc, reserveOnMiss bool) (antigravityReasoningReplayScope, []byte, bool, error) {
+func prepareGeminiTopLevelReasoningReplayPayloadDocWithMode(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc, reserveOnMiss bool) (antigravityReasoningReplayScope, []byte, bool, error) {
 	if doc == nil || !antigravityUsesReasoningReplayCache(modelName) {
 		return antigravityReasoningReplayScope{}, nil, false, nil
 	}
@@ -819,16 +819,16 @@ func prepareGeminiTopLevelReasoningReplayPayloadDocWithMode(ctx context.Context,
 	return scope, replayRequestPayload, changed, nil
 }
 
-func prepareAntigravityGeminiReasoningReplayPayloadDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, bool, error) {
+func prepareAntigravityGeminiReasoningReplayPayloadDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, bool, error) {
 	return prepareAntigravityGeminiReasoningReplayPayloadDocWithOptions(ctx, modelName, req, opts, doc, true, !isGeminiCountTokensAction(req, opts))
 }
 
-func prepareAntigravityGeminiCountTokensReasoningReplayPayloadDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (bool, error) {
+func prepareAntigravityGeminiCountTokensReasoningReplayPayloadDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (bool, error) {
 	_, changed, err := prepareAntigravityGeminiReasoningReplayPayloadDocWithOptions(ctx, modelName, req, opts, doc, true, false)
 	return changed, err
 }
 
-func prepareAntigravityGeminiReasoningReplayPayloadDocWithOptions(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc, normalizeFunctionResponseRoles, reserveOnMiss bool) (antigravityReasoningReplayScope, bool, error) {
+func prepareAntigravityGeminiReasoningReplayPayloadDocWithOptions(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc, normalizeFunctionResponseRoles, reserveOnMiss bool) (antigravityReasoningReplayScope, bool, error) {
 	if doc == nil || !antigravityUsesReasoningReplayCache(modelName) {
 		return antigravityReasoningReplayScope{}, false, nil
 	}
@@ -912,7 +912,7 @@ func clearAntigravityReasoningReplayOnInvalidSignature(ctx context.Context, scop
 	return errDelete
 }
 
-func applyAntigravityReasoningReplayCache(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, payload []byte) ([]byte, antigravityReasoningReplayScope, bool, error) {
+func applyAntigravityReasoningReplayCache(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, payload []byte) ([]byte, antigravityReasoningReplayScope, bool, error) {
 	doc := ojson.NewDoc(payload)
 	scope, changed, err := applyAntigravityReasoningReplayCacheDoc(ctx, modelName, req, opts, doc)
 	if err != nil || !changed {
@@ -921,11 +921,11 @@ func applyAntigravityReasoningReplayCache(ctx context.Context, modelName string,
 	return doc.Bytes(), scope, true, nil
 }
 
-func applyAntigravityReasoningReplayCacheDoc(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, bool, error) {
+func applyAntigravityReasoningReplayCacheDoc(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (antigravityReasoningReplayScope, bool, error) {
 	return applyAntigravityReasoningReplayCacheDocWithMode(ctx, modelName, req, opts, doc, true)
 }
 
-func applyAntigravityReasoningReplayCacheDocWithMode(ctx context.Context, modelName string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc, reserveOnMiss bool) (antigravityReasoningReplayScope, bool, error) {
+func applyAntigravityReasoningReplayCacheDocWithMode(ctx context.Context, modelName string, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc, reserveOnMiss bool) (antigravityReasoningReplayScope, bool, error) {
 	if doc == nil {
 		return antigravityReasoningReplayScope{}, false, nil
 	}

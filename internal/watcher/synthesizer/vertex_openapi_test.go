@@ -8,8 +8,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestSynthesizeVertexOpenAPICredentialSettings(t *testing.T) {
@@ -70,7 +70,7 @@ func TestSynthesizeVertexOpenAPIModelSettingsPreservedWithoutMetadata(t *testing
 					if auth.Attributes["vertex_model_openapi"] == "" {
 						t.Fatal("model OpenAPI settings were not preserved in attributes")
 					}
-					opts := cliproxyexecutor.Options{Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: requested}}
+					opts := tosunexecutor.Options{Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: requested}}
 					if got := helps.ShouldExecuteVertexOpenAPIForRequest(nil, auth, name, opts); got != enabled {
 						t.Fatalf("attribute-only model setting = %v, want %v", got, enabled)
 					}

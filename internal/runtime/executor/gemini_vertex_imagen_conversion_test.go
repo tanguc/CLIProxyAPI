@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -64,7 +64,7 @@ func TestGeminiVertexImagenPathsUsePredictProtocol(t *testing.T) {
 			defer server.Close()
 
 			ctx := context.Background()
-			auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "vertex"}
+			auth := &tosunauth.Auth{ID: t.Name(), Provider: "vertex"}
 			if tt.authMode == "api_key" {
 				auth.Attributes = map[string]string{"api_key": "test-key", "base_url": server.URL}
 			} else {
@@ -84,12 +84,12 @@ func TestGeminiVertexImagenPathsUsePredictProtocol(t *testing.T) {
 				transport := http.DefaultTransport.(*http.Transport).Clone()
 				transport.Proxy = nil
 				t.Cleanup(transport.CloseIdleConnections)
-				ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+				ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 			}
 
 			exec := NewGeminiVertexExecutor(&config.Config{})
-			req := cliproxyexecutor.Request{Model: "imagen-3.0-generate-002", Payload: []byte(tt.requestBody)}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "imagen-3.0-generate-002", Payload: []byte(tt.requestBody)}
+			opts := tosunexecutor.Options{
 				Stream:          tt.stream,
 				SourceFormat:    tt.sourceFormat,
 				ResponseFormat:  tt.sourceFormat,
@@ -161,9 +161,9 @@ func TestGeminiVertexImagenPayloadRulesRemainFinal(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiVertexExecutor(cfg)
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "vertex", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
-	req := cliproxyexecutor.Request{Model: "imagen-3.0-generate-002", Payload: []byte(requestBody)}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini, ResponseFormat: sdktranslator.FormatGemini, OriginalRequest: []byte(requestBody)}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: "vertex", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+	req := tosunexecutor.Request{Model: "imagen-3.0-generate-002", Payload: []byte(requestBody)}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini, ResponseFormat: sdktranslator.FormatGemini, OriginalRequest: []byte(requestBody)}
 	if _, errExecute := exec.Execute(context.Background(), auth, req, opts); errExecute != nil {
 		t.Fatal(errExecute)
 	}

@@ -14,9 +14,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -87,16 +87,16 @@ func TestGeminiExecutorExecuteCapsMaxOutputTokensBeforeUpstream(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-pro-preview",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}],"generationConfig":{"maxOutputTokens":500000}}`),
 	}
 
-	if _, err := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
+	if _, err := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
 	if upstreamMaxOutputTokens != 65536 {
@@ -118,11 +118,11 @@ func TestGeminiExecutorExecutePrependsLeadingUser(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model: "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[` +
 			`{"role":"model","parts":[{"functionCall":{"name":"lookup","args":{"key":"value"}}}]},` +
@@ -130,7 +130,7 @@ func TestGeminiExecutorExecutePrependsLeadingUser(t *testing.T) {
 			`]}`),
 	}
 
-	if _, errExecute := executor.Execute(context.Background(), auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
+	if _, errExecute := executor.Execute(context.Background(), auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
 	contents := ojson.GetBytes(upstreamBody, "contents").Array()
@@ -156,14 +156,14 @@ func TestGeminiExecutorExecutePrependsLeadingUserForIssue4959ResponsesHistory(t 
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	if _, errExecute := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	if _, errExecute := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3.7-flash",
 		Payload: issue4959ResponsesModelFirstPayload(),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}); errExecute != nil {
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}); errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
 	assertIssue4959LeadingUserContents(t, ojson.GetBytes(upstreamBody, "contents").Array())
@@ -183,11 +183,11 @@ func TestGeminiExecutorExecuteAppendsTrailingUserForTrailingModelTurn(t *testing
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model: "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[` +
 			`{"role":"user","parts":[{"text":"hello"}]},` +
@@ -195,7 +195,7 @@ func TestGeminiExecutorExecuteAppendsTrailingUserForTrailingModelTurn(t *testing
 			`]}`),
 	}
 
-	if _, errExecute := executor.Execute(context.Background(), auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
+	if _, errExecute := executor.Execute(context.Background(), auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
 	contents := ojson.GetBytes(upstreamBody, "contents").Array()
@@ -221,20 +221,20 @@ func TestGeminiExecutorCountTokensPrependsLeadingUser(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model:   "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[{"role":"model","parts":[{"text":"prior output"}]}]}`),
 	}
 
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
-	if _, errCount := executor.CountTokens(ctx, auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errCount != nil {
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
+	if _, errCount := executor.CountTokens(ctx, auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errCount != nil {
 		t.Fatalf("CountTokens() error = %v", errCount)
 	}
-	if !cliproxyexecutor.UpstreamAttempted(ctx) {
+	if !tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("CountTokens() did not mark the HTTP request as an upstream attempt")
 	}
 	contents := ojson.GetBytes(upstreamBody, "contents").Array()
@@ -249,7 +249,7 @@ func TestGeminiExecutorCountTokensPrependsLeadingUser(t *testing.T) {
 	}
 
 	request.Metadata = map[string]any{"action": "countTokens"}
-	if _, errExecute := executor.Execute(context.Background(), auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
+	if _, errExecute := executor.Execute(context.Background(), auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
 		t.Fatalf("Execute(countTokens) error = %v", errExecute)
 	}
 	contents = ojson.GetBytes(upstreamBody, "contents").Array()
@@ -275,11 +275,11 @@ func TestGeminiExecutorAppliesPayloadRulesAfterLeadingUserNormalization(t *testi
 		Models: []config.PayloadModelRule{{Name: "gemini-3.7-flash", Protocol: "gemini"}},
 		Params: map[string]any{"contents.0.parts.0.text": "payload override"},
 	}}}})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "test-key",
 		"base_url": server.URL,
 	}}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model: "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[` +
 			`{"role":"model","parts":[{"text":"prior output"}]},` +
@@ -287,7 +287,7 @@ func TestGeminiExecutorAppliesPayloadRulesAfterLeadingUserNormalization(t *testi
 			`]}`),
 	}
 
-	if _, errExecute := executor.Execute(context.Background(), auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
+	if _, errExecute := executor.Execute(context.Background(), auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
 	contents := ojson.GetBytes(upstreamBody, "contents").Array()
@@ -320,19 +320,19 @@ func TestGeminiExecutorInteractionsWithGeminiAPIKeyUsesGeminiEndpoint(t *testing
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.5-flash",
 		Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi"}`),
 	}
 
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -371,19 +371,19 @@ func TestGeminiExecutorNativeInteractionsUsesInteractionsEndpoint(t *testing.T) 
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "agents/test-agent",
 		Payload: []byte(`{"agent":"agents/test-agent","input":"hi"}`),
 	}
 
-	resp, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	resp, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -420,14 +420,14 @@ func TestGeminiExecutorNativeInteractionsTranslatesOpenAIResponsesRequest(t *tes
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"model":"gemini-3.1-flash-lite",
@@ -437,7 +437,7 @@ func TestGeminiExecutorNativeInteractionsTranslatesOpenAIResponsesRequest(t *tes
 		}`),
 	}
 
-	resp, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	resp, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	})
@@ -493,14 +493,14 @@ func TestGeminiExecutorNativeInteractionsPayloadRulesUseResponsesFromProtocol(t 
 			},
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"model":"gemini-3.1-flash-lite",
@@ -508,7 +508,7 @@ func TestGeminiExecutorNativeInteractionsPayloadRulesUseResponsesFromProtocol(t 
 		}`),
 	}
 
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	})
@@ -540,14 +540,14 @@ func TestGeminiExecutorNativeInteractionsTranslatesOpenAIChatRequest(t *testing.
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"model":"gemini-3.1-flash-lite",
@@ -558,7 +558,7 @@ func TestGeminiExecutorNativeInteractionsTranslatesOpenAIChatRequest(t *testing.
 		}`),
 	}
 
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, cliproxyexecutor.Options{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAI,
 		ResponseFormat: sdktranslator.FormatOpenAI,
 	})
@@ -625,14 +625,14 @@ func TestGeminiExecutorNativeInteractionsPayloadDefaultsUseTranslatedOpenAIChatS
 			},
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"model":"gemini-3.1-flash-lite",
@@ -641,7 +641,7 @@ func TestGeminiExecutorNativeInteractionsPayloadDefaultsUseTranslatedOpenAIChatS
 		}`),
 	}
 
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAI,
 		ResponseFormat: sdktranslator.FormatOpenAI,
 	})
@@ -677,14 +677,14 @@ func TestGeminiExecutorNativeInteractionsTranslatesGeminiStreamResponse(t *testi
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"contents":[{"role":"user","parts":[{"text":"今天北京的天气怎么样？"}]}],
@@ -692,7 +692,7 @@ func TestGeminiExecutorNativeInteractionsTranslatesGeminiStreamResponse(t *testi
 		}`),
 	}
 
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, cliproxyexecutor.Options{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 	})
@@ -794,14 +794,14 @@ func TestGeminiExecutorNativeInteractionsTranslatesClaudeRequest(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.1-flash-lite",
 		Payload: []byte(`{
 			"model":"gemini-3.1-flash-lite",
@@ -811,7 +811,7 @@ func TestGeminiExecutorNativeInteractionsTranslatesClaudeRequest(t *testing.T) {
 		}`),
 	}
 
-	resp, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	resp, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	})
@@ -852,14 +852,14 @@ func TestGeminiExecutorNativeInteractionsStripsClaudeToolIDsBeforeUpstream(t *te
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.6-flash",
 		Payload: []byte(`{
 			"model":"gemini-3.6-flash",
@@ -871,7 +871,7 @@ func TestGeminiExecutorNativeInteractionsStripsClaudeToolIDsBeforeUpstream(t *te
 		}`),
 	}
 
-	if _, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	if _, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	}); errExecute != nil {
@@ -951,15 +951,15 @@ func TestGeminiExecutorNativeInteractionsStripsPassthroughInputIDsBeforeUpstream
 			defer server.Close()
 
 			exec := NewGeminiInteractionsExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider: "gemini-interactions",
 				Attributes: map[string]string{
 					"api_key":  "test-key",
 					"base_url": server.URL,
 				},
 			}
-			req := cliproxyexecutor.Request{Model: "gemini-3.6-flash", Payload: payload}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "gemini-3.6-flash", Payload: payload}
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatInteractions,
 				ResponseFormat: sdktranslator.FormatInteractions,
 			}
@@ -1024,18 +1024,18 @@ func TestGeminiExecutorNativeInteractionsAppliesThinkingSuffix(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite(high)",
 		Payload: []byte(`{"model":"gemini-3.1-flash-lite(high)","generation_config":{"max_output_tokens":32},"input":"hi"}`),
 	}
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -1073,18 +1073,18 @@ func TestGeminiExecutorNativeInteractionsPreservesThinkingProtocolFields(t *test
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite",
 		Payload: []byte(`{"model":"gemini-3.1-flash-lite","generation_config":{"tool_choice":"auto","thinking_level":"high","thinking_summaries":"auto"},"input":"hi"}`),
 	}
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -1115,7 +1115,7 @@ func TestGeminiExecutorNativeInteractionsPreservesApiRevision(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
@@ -1123,11 +1123,11 @@ func TestGeminiExecutorNativeInteractionsPreservesApiRevision(t *testing.T) {
 		},
 	}
 	auth.Attributes["header:Api-Revision"] = "2026-06-01"
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "agents/test-agent",
 		Payload: []byte(`{"agent":"agents/test-agent","input":"hi"}`),
 	}
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -1149,18 +1149,18 @@ func TestGeminiExecutorNativeInteractionsUsesRequestApiRevision(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "agents/test-agent",
 		Payload: []byte(`{"agent":"agents/test-agent","input":"hi"}`),
 	}
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Headers:        http.Header{"Api-Revision": []string{"2026-06-01"}},
@@ -1183,16 +1183,16 @@ func TestGeminiExecutorNativeInteractionsRequestApiRevisionDoesNotOverrideAuthHe
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":             "test-key",
 		"base_url":            server.URL,
 		"header:Api-Revision": "2026-06-01",
 	}, Provider: "gemini-interactions"}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "agents/test-agent",
 		Payload: []byte(`{"agent":"agents/test-agent","input":"hi"}`),
 	}
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Headers:        http.Header{"Api-Revision": []string{"2026-07-01"}},
@@ -1214,18 +1214,18 @@ func TestGeminiExecutorNativeInteractionsStreamParsesUsage(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.5-flash",
 		Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi","stream":true}`),
 	}
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, cliproxyexecutor.Options{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})
@@ -1277,19 +1277,19 @@ func TestGeminiExecutorNativeInteractionsClaudeStreamPreservesToolSignature(t *t
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite",
 		Payload: []byte(`{"model":"gemini-3.1-flash-lite","stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"hi"}]}]}`),
 	}
 
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, cliproxyexecutor.Options{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	})
@@ -1344,19 +1344,19 @@ func TestGeminiExecutorNativeInteractionsResponsesStreamEmitsDone(t *testing.T) 
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite",
 		Payload: []byte(`{"model":"gemini-3.1-flash-lite","stream":true,"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"hi"}]}]}`),
 	}
 
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, cliproxyexecutor.Options{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 	})
@@ -1393,7 +1393,7 @@ func TestGeminiExecutor_PrepareRequest_EmptyAPIKey_OmitsAuthHeaders(t *testing.T
 	req.Header.Set("Authorization", "Bearer preexisting-bearer")
 	req.Header.Set("x-goog-api-key", "preexisting-key")
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini",
 		Attributes: map[string]string{
 			"auth_kind":           "apikey",
@@ -1452,12 +1452,12 @@ func assertMalformedFunctionCallFailedUsage(t *testing.T, records <-chan usage.R
 }
 
 type malformedFunctionCallResultHook struct {
-	cliproxyauth.NoopHook
+	tosunauth.NoopHook
 	authID  string
-	results chan cliproxyauth.Result
+	results chan tosunauth.Result
 }
 
-func (h *malformedFunctionCallResultHook) OnResult(_ context.Context, result cliproxyauth.Result) {
+func (h *malformedFunctionCallResultHook) OnResult(_ context.Context, result tosunauth.Result) {
 	if h == nil || result.AuthID != h.authID {
 		return
 	}
@@ -1467,9 +1467,9 @@ func (h *malformedFunctionCallResultHook) OnResult(_ context.Context, result cli
 	}
 }
 
-func assertMalformedFunctionCallConductorResultUncooled(t *testing.T, manager *cliproxyauth.Manager, authID, model string, results <-chan cliproxyauth.Result) {
+func assertMalformedFunctionCallConductorResultUncooled(t *testing.T, manager *tosunauth.Manager, authID, model string, results <-chan tosunauth.Result) {
 	t.Helper()
-	var res cliproxyauth.Result
+	var res tosunauth.Result
 	select {
 	case res = <-results:
 	case <-time.After(3 * time.Second):
@@ -1481,8 +1481,8 @@ func assertMalformedFunctionCallConductorResultUncooled(t *testing.T, manager *c
 	if res.Error.HTTPStatus != http.StatusBadGateway {
 		t.Fatalf("conductor result HTTPStatus = %d, want 502; err=%+v", res.Error.HTTPStatus, res.Error)
 	}
-	if res.Error.Code != cliproxyauth.ErrorCodeTransientTransport {
-		t.Fatalf("conductor result Code = %q, want %q", res.Error.Code, cliproxyauth.ErrorCodeTransientTransport)
+	if res.Error.Code != tosunauth.ErrorCodeTransientTransport {
+		t.Fatalf("conductor result Code = %q, want %q", res.Error.Code, tosunauth.ErrorCodeTransientTransport)
 	}
 	updated, okAuth := manager.GetByID(authID)
 	if !okAuth || updated == nil {
@@ -1513,7 +1513,7 @@ func TestGeminiExecutorClaudeMalformedFunctionCallReturnsRetryableError(t *testi
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "gemini",
 		Attributes: map[string]string{
@@ -1527,11 +1527,11 @@ func TestGeminiExecutorClaudeMalformedFunctionCallReturnsRetryableError(t *testi
 		usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 	})
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: []byte(`{"model":"gemini-4-argon","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	}
@@ -1589,10 +1589,10 @@ func TestGeminiExecutorClaudeMalformedFunctionCallSplitUsageAndConductorFailure(
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "gemini",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
@@ -1604,8 +1604,8 @@ func TestGeminiExecutorClaudeMalformedFunctionCallSplitUsageAndConductorFailure(
 		usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 	})
 
-	resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan cliproxyauth.Result, 1)}
-	manager := cliproxyauth.NewManager(nil, nil, resultHook)
+	resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan tosunauth.Result, 1)}
+	manager := tosunauth.NewManager(nil, nil, resultHook)
 	manager.RegisterExecutor(exec)
 	if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 		t.Fatalf("Register() error = %v", errRegister)
@@ -1615,11 +1615,11 @@ func TestGeminiExecutorClaudeMalformedFunctionCallSplitUsageAndConductorFailure(
 		registry.GetGlobalRegistry().UnregisterClient(auth.ID)
 	})
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: []byte(`{"model":"gemini-4-argon","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 		Stream:         true,
@@ -1655,10 +1655,10 @@ func TestGeminiExecutorClaudeMalformedFunctionCallCancelAfterErrorPreservesUsage
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "gemini",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
@@ -1670,8 +1670,8 @@ func TestGeminiExecutorClaudeMalformedFunctionCallCancelAfterErrorPreservesUsage
 		usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 	})
 
-	resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan cliproxyauth.Result, 1)}
-	manager := cliproxyauth.NewManager(nil, nil, resultHook)
+	resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan tosunauth.Result, 1)}
+	manager := tosunauth.NewManager(nil, nil, resultHook)
 	manager.RegisterExecutor(exec)
 	if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 		t.Fatalf("Register() error = %v", errRegister)
@@ -1683,11 +1683,11 @@ func TestGeminiExecutorClaudeMalformedFunctionCallCancelAfterErrorPreservesUsage
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: []byte(`{"model":"gemini-4-argon","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 		Stream:         true,
@@ -1751,7 +1751,7 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 			defer server.Close()
 
 			exec := NewGeminiExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       t.Name(),
 				Provider: "gemini",
 				Attributes: map[string]string{
@@ -1765,11 +1765,11 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 				usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 			})
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: tc.requestPayload,
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   tc.format,
 				ResponseFormat: tc.format,
 			}
@@ -1837,7 +1837,7 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 		defer server.Close()
 
 		exec := NewGeminiExecutor(&config.Config{})
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       t.Name(),
 			Provider: "gemini",
 			Attributes: map[string]string{
@@ -1845,11 +1845,11 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 				"base_url": server.URL,
 			},
 		}
-		req := cliproxyexecutor.Request{
+		req := tosunexecutor.Request{
 			Model:   "gemini-4-argon-high",
 			Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
 		}
-		opts := cliproxyexecutor.Options{
+		opts := tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		}
@@ -1882,7 +1882,7 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 		defer server.Close()
 
 		exec := NewGeminiExecutor(&config.Config{})
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       t.Name(),
 			Provider: "gemini",
 			Attributes: map[string]string{
@@ -1890,11 +1890,11 @@ func TestGeminiExecutorPromptFeedbackBlockWithoutCandidatesReturnsError(t *testi
 				"base_url": server.URL,
 			},
 		}
-		req := cliproxyexecutor.Request{
+		req := tosunexecutor.Request{
 			Model:   "gemini-4-argon-high",
 			Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"quote notice"}]}]}`),
 		}
-		opts := cliproxyexecutor.Options{
+		opts := tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		}
@@ -1954,11 +1954,11 @@ func TestGeminiAndVertexOpenAIStreamTruncationReturnsError(t *testing.T) {
 					usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 				})
 
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "gemini-2.5-flash",
 					Payload: fc.payload,
 				}
-				streamRes, errStream := exec.ExecuteStream(ctx, auth, req, cliproxyexecutor.Options{
+				streamRes, errStream := exec.ExecuteStream(ctx, auth, req, tosunexecutor.Options{
 					SourceFormat:   fc.format,
 					ResponseFormat: fc.format,
 					Stream:         true,
@@ -2003,14 +2003,14 @@ func TestGeminiExecutorNativeInteractionsFromGeminiIssue7544(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"api_key":  "test-key",
 			"base_url": server.URL,
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-nano-banana-2.1",
 		Payload: []byte(`{
 			"contents":[{"role":"user","parts":[{"text":"Minimalist editorial weather card"}]}],
@@ -2022,7 +2022,7 @@ func TestGeminiExecutorNativeInteractionsFromGeminiIssue7544(t *testing.T) {
 			"tools":[{"googleSearch":{"searchTypes":{"webSearch":{},"imageSearch":{}}}}]
 		}`),
 	}
-	if _, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	if _, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 	}); errExecute != nil {

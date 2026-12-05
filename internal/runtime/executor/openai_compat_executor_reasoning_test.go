@@ -12,8 +12,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/modelconfig"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -69,15 +69,15 @@ func TestOpenAICompatExecutorClampsChatThinkingBudget(t *testing.T) {
 					support.Levels = append(support.Levels, "max")
 				}
 				executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-				auth := &cliproxyauth.Auth{Provider: "openai-compatibility", Attributes: map[string]string{"base_url": server.URL + "/v1"}}
-				req := cliproxyexecutor.Request{
+				auth := &tosunauth.Auth{Provider: "openai-compatibility", Attributes: map[string]string{"base_url": server.URL + "/v1"}}
+				req := tosunexecutor.Request{
 					Model:   model + tt.suffix,
 					Payload: []byte(tt.body),
 					Metadata: map[string]any{
-						"cliproxy.resolved_api_key_model_info": modelconfig.ResolveModelInfo(model, "openai-compatibility", support),
+						"tosun.resolved_api_key_model_info": modelconfig.ResolveModelInfo(model, "openai-compatibility", support),
 					},
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: tt.from, Stream: stream}
+				opts := tosunexecutor.Options{SourceFormat: tt.from, Stream: stream}
 				if stream {
 					result, errStream := executor.ExecuteStream(t.Context(), auth, req, opts)
 					if errStream != nil {
@@ -115,21 +115,21 @@ func TestOpenAICompatExecutorUsesCompatibleClaudeTranslation(t *testing.T) {
 	defer server.Close()
 
 	executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url": server.URL,
 			"api_key":  "test-key",
 		},
 	}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model:   "deepseek-v4-flash",
 		Payload: []byte(`{"model":"deepseek-v4-flash","messages":[{"role":"assistant","content":[{"type":"thinking","thinking":"prior reasoning","signature":""},{"type":"tool_use","id":"call_1","name":"Read","input":{}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":"ok"}]}]}`),
 		Metadata: map[string]any{
-			"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: true},
+			"tosun.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: true},
 		},
 	}
-	options := cliproxyexecutor.Options{
+	options := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatOpenAI,
 	}
@@ -226,18 +226,18 @@ func TestOpenAICompatExecutorAddsPlaceholderReasoningForToolCallsWithoutThinking
 				t.Cleanup(server.Close)
 
 				executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{Payload: tt.payloadCfg})
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					Provider: "openai-compatibility",
 					Attributes: map[string]string{
 						"base_url": server.URL,
 						"api_key":  "test-key",
 					},
 				}
-				request := cliproxyexecutor.Request{
+				request := tosunexecutor.Request{
 					Model:   tt.reqModel,
 					Payload: []byte(tt.reqPayload),
 					Metadata: map[string]any{
-						"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{
+						"tosun.resolved_api_key_model_info": &registry.ModelInfo{
 							IsCompat: true,
 							Thinking: &registry.ThinkingSupport{
 								Levels:      []string{"none", "low", "medium", "high"},
@@ -246,7 +246,7 @@ func TestOpenAICompatExecutorAddsPlaceholderReasoningForToolCallsWithoutThinking
 						},
 					},
 				}
-				options := cliproxyexecutor.Options{
+				options := tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatClaude,
 					ResponseFormat: sdktranslator.FormatOpenAI,
 					Stream:         stream,
@@ -325,18 +325,18 @@ func TestOpenAICompatExecutorClaudeStandaloneEffortFinalPayload(t *testing.T) {
 				t.Cleanup(server.Close)
 
 				executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{Payload: tt.payload})
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					Provider: "openai-compatibility",
 					Attributes: map[string]string{
 						"base_url": server.URL,
 						"api_key":  "test-key",
 					},
 				}
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "custom-openai",
 					Payload: []byte(`{"model":"custom-openai","max_tokens":16,"output_config":{"effort":"high"},"messages":[{"role":"user","content":"hi"}]}`),
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
 				if stream {
 					result, errStream := executor.ExecuteStream(context.Background(), auth, req, opts)
 					if errStream != nil {

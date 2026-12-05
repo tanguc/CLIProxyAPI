@@ -9,7 +9,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/constant"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	"github.com/tanguc/tosun-gateway/v8/internal/watcher/diff"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // ConfigSynthesizer generates Auth entries from configuration API keys.

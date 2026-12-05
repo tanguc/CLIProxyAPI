@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -234,11 +234,11 @@ type CopilotTurn struct {
 }
 
 // Both parent links and private replay data use the same account/caller/session namespace.
-func copilotSessionScope(authID string, opts cliproxyexecutor.Options) (uuid.UUID, bool) {
-	caller := metadataString(opts.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
-	sessionID := metadataString(opts.Metadata, cliproxyexecutor.CanonicalSessionIDMetadataKey)
+func copilotSessionScope(authID string, opts tosunexecutor.Options) (uuid.UUID, bool) {
+	caller := metadataString(opts.Metadata, tosunexecutor.CallerScopeMetadataKey)
+	sessionID := metadataString(opts.Metadata, tosunexecutor.CanonicalSessionIDMetadataKey)
 	if sessionID == "" {
-		sessionID = metadataString(opts.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey)
+		sessionID = metadataString(opts.Metadata, tosunexecutor.ExecutionSessionMetadataKey)
 	}
 	scope := uuid.NewSHA1(uuid.NameSpaceURL, []byte(authID+"\x00"+caller+"\x00"+sessionID))
 	if sessionID != "" {
@@ -250,7 +250,7 @@ func copilotSessionScope(authID string, opts cliproxyexecutor.Options) (uuid.UUI
 	return scope, false
 }
 
-func (c *CopilotTurnLinks) Resolve(authID string, input CopilotTurnInput, opts cliproxyexecutor.Options, format translator.Format, body ojson.Result) CopilotTurn {
+func (c *CopilotTurnLinks) Resolve(authID string, input CopilotTurnInput, opts tosunexecutor.Options, format translator.Format, body ojson.Result) CopilotTurn {
 	scope, stable := copilotSessionScope(authID, opts)
 	if input.Initiator == "agent" {
 		path := "messages"

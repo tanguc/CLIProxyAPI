@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/misc"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // CodexAuthenticator implements the OAuth login flow for Codex accounts.
@@ -37,7 +37,7 @@ func (a *CodexAuthenticator) RefreshLead() *time.Duration {
 
 func (a *CodexAuthenticator) Login(ctx context.Context, cfg *config.Config, opts *LoginOptions) (*coreauth.Auth, error) {
 	if cfg == nil {
-		return nil, fmt.Errorf("cliproxy auth: configuration is required")
+		return nil, fmt.Errorf("tosun auth: configuration is required")
 	}
 	if ctx == nil {
 		ctx = context.Background()

@@ -10,7 +10,7 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type codexSearchSIWCTransport func(*http.Request) (*http.Response, error)
@@ -87,7 +87,7 @@ func TestCodexAlphaSearchSIWCWithRealExecutor(t *testing.T) {
 			}
 
 			var upstreamRequests []*http.Request
-			ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexSearchSIWCTransport(func(req *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexSearchSIWCTransport(func(req *http.Request) (*http.Response, error) {
 				upstreamRequests = append(upstreamRequests, req.Clone(req.Context()))
 				return &http.Response{
 					StatusCode: http.StatusOK,

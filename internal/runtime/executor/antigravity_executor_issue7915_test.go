@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -48,10 +48,10 @@ func TestAntigravityIssue7915ClaudeNonStreamPreservesFilterErrorAcrossTerminalFr
 			auth := newIssue7753AntigravityAuth("issue7915-filter-terminal-"+tc.name, server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-			resp, errExecute := exec.executeClaudeNonStream(context.Background(), auth, cliproxyexecutor.Request{
+			resp, errExecute := exec.executeClaudeNonStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatClaude,
 			})

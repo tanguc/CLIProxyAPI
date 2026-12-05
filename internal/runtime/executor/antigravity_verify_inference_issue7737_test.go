@@ -13,14 +13,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type issue7737StaticRTProvider struct {
 	rt http.RoundTripper
 }
 
-func (p issue7737StaticRTProvider) RoundTripperFor(*cliproxyauth.Auth) http.RoundTripper {
+func (p issue7737StaticRTProvider) RoundTripperFor(*tosunauth.Auth) http.RoundTripper {
 	return p.rt
 }
 
@@ -92,17 +92,17 @@ func TestAntigravityVerifyInferenceEndToEnd_Issue7737(t *testing.T) {
 
 	cfg := &config.Config{}
 	exec := NewAntigravityExecutor(cfg)
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetRoundTripperProvider(issue7737StaticRTProvider{rt: transport})
 	manager.RegisterExecutor(exec)
 
-	ctx := cliproxyauth.WithSkipPersist(context.Background())
+	ctx := tosunauth.WithSkipPersist(context.Background())
 	authID := "ag-e2e-verify-7737-" + uuid.NewString()
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       authID,
 		FileName: authID + ".json",
 		Provider: "antigravity",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Metadata: map[string]any{
 			"type":          "antigravity",
 			"email":         "ag-verify-7737@example.com",
@@ -224,17 +224,17 @@ func TestAntigravityVerifyInferencePrepare401RefreshesAndSucceeds_Issue7737(t *t
 
 	cfg := &config.Config{}
 	exec := NewAntigravityExecutor(cfg)
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetRoundTripperProvider(issue7737StaticRTProvider{rt: transport})
 	manager.RegisterExecutor(exec)
 
-	ctx := cliproxyauth.WithSkipPersist(context.Background())
+	ctx := tosunauth.WithSkipPersist(context.Background())
 	authID := "ag-e2e-prepare-401-" + uuid.NewString()
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       authID,
 		FileName: authID + ".json",
 		Provider: "antigravity",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Metadata: map[string]any{
 			"type":          "antigravity",
 			"email":         "ag-prep401@example.com",

@@ -16,7 +16,7 @@ import (
 
 	codexauth "github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestCodexUnknownRefreshSurvivesForcedRefreshAndFileAlias(t *testing.T) {
@@ -37,9 +37,9 @@ func TestCodexUnknownRefreshSurvivesForcedRefreshAndFileAlias(t *testing.T) {
 	})
 	t.Cleanup(func() { http.DefaultTransport = original })
 	for _, filename := range []string{path, alias} {
-		manager := cliproxyauth.NewManager(nil, nil, nil)
+		manager := tosunauth.NewManager(nil, nil, nil)
 		manager.RegisterExecutor(NewCodexExecutor(&config.Config{}))
-		auth := &cliproxyauth.Auth{ID: filename, FileName: filename, Provider: "codex", Status: cliproxyauth.StatusActive, Attributes: map[string]string{cliproxyauth.AttributePath: filename}, Metadata: map[string]any{"access_token": "valid", "refresh_token": "alias-grant", "expired": "2099-01-01T00:00:00Z"}}
+		auth := &tosunauth.Auth{ID: filename, FileName: filename, Provider: "codex", Status: tosunauth.StatusActive, Attributes: map[string]string{tosunauth.AttributePath: filename}, Metadata: map[string]any{"access_token": "valid", "refresh_token": "alias-grant", "expired": "2099-01-01T00:00:00Z"}}
 		if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 			t.Fatal(errRegister)
 		}
@@ -106,14 +106,14 @@ func TestCodexExecutorPreSendRefreshFailureRecoversOnLaterAttempt(t *testing.T) 
 	t.Cleanup(func() { http.DefaultTransport = originalTransport })
 
 	cfg := &config.Config{AuthDir: dir}
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(NewCodexExecutor(cfg))
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:         "codex.json",
 		FileName:   "codex.json",
 		Provider:   "codex",
-		Status:     cliproxyauth.StatusActive,
-		Attributes: map[string]string{cliproxyauth.AttributePath: path},
+		Status:     tosunauth.StatusActive,
+		Attributes: map[string]string{tosunauth.AttributePath: path},
 		Metadata: map[string]any{
 			"type":          "codex",
 			"access_token":  "valid-access",

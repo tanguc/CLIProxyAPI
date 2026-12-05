@@ -9,8 +9,8 @@ import (
 
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
 	"github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -110,7 +110,7 @@ func TestApplyPatchCanceledEOFStillRecordsFailure(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	reporter := NewUsageReporter(ctx, "task6-canceled-eof", "m", nil)
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	if !EndApplyPatchStream(ctx, param, reporter, out, errors.New("clean failure")) {
 		t.Fatal("EOF failure was discarded")
 	}

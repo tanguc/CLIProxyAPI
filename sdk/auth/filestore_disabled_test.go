@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/json"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type testTokenStorage struct {
@@ -37,7 +37,7 @@ func TestFileTokenStore_Save_DisabledPersistsFlagForTokenStorage(t *testing.T) {
 	store.SetBaseDir(baseDir)
 	storage := &testTokenStorage{}
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "disabled.json",
 		Provider: "test",
 		FileName: "disabled.json",
@@ -69,7 +69,7 @@ func TestFileTokenStore_Save_DisabledLoginCreatesCanonicalFile(t *testing.T) {
 	store := NewFileTokenStore()
 	store.SetBaseDir(baseDir)
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "canonical-disabled.json",
 		Provider: "test",
 		FileName: "canonical-disabled.json",
@@ -78,7 +78,7 @@ func TestFileTokenStore_Save_DisabledLoginCreatesCanonicalFile(t *testing.T) {
 		Metadata: map[string]any{"type": "test"},
 	}
 
-	ctx := cliproxyauth.WithAuthCreationIntent(context.Background())
+	ctx := tosunauth.WithAuthCreationIntent(context.Background())
 	savedPath, err := store.Save(ctx, auth)
 	if err != nil {
 		t.Fatalf("Save() error = %v", err)
@@ -105,7 +105,7 @@ func TestFileTokenStore_Save_DisabledStorageBackedRuntimeDoesNotRecreateMissingF
 	store := NewFileTokenStore()
 	store.SetBaseDir(baseDir)
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "removed-disabled.json",
 		Provider: "test",
 		FileName: "removed-disabled.json",

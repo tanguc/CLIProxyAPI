@@ -13,7 +13,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type journalRoundTripper func(*http.Request) (*http.Response, error)

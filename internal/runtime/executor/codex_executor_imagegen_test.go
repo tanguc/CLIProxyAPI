@@ -13,8 +13,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -32,7 +32,7 @@ func TestCodexExecutorExecuteResponsesLiteHeaderDoesNotInjectImageGenerationTool
 	defer server.Close()
 
 	executor := NewCodexExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"api_key":   "test",
@@ -43,10 +43,10 @@ func TestCodexExecutorExecuteResponsesLiteHeaderDoesNotInjectImageGenerationTool
 	headers := make(http.Header)
 	headers.Set("X-OpenAI-Internal-Codex-Responses-Lite", "true")
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gpt-5.6-sol",
 		Payload: []byte(`{"model":"gpt-5.6-sol","input":"hello"}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Headers:      headers,
 	})
@@ -76,7 +76,7 @@ func TestCodexExecutorExecuteStreamResponsesLiteHeaderForcesParallelToolCallsFal
 	defer server.Close()
 
 	executor := NewCodexExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"api_key":   "test",
@@ -87,10 +87,10 @@ func TestCodexExecutorExecuteStreamResponsesLiteHeaderForcesParallelToolCallsFal
 	headers := make(http.Header)
 	headers.Set(codexResponsesLiteHeader, "true")
 
-	result, errExecute := executor.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExecute := executor.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gpt-5.6-luna",
 		Payload: []byte(`{"model":"gpt-5.6-luna","input":"hello"}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Headers:      headers,
 	})
@@ -293,7 +293,7 @@ func TestEnsureImageGenerationTool_GPT53CodexSparkDoesNotInjectTool(t *testing.T
 
 func TestEnsureImageGenerationTool_FreeCodexAuthDoesNotInjectTool(t *testing.T) {
 	body := []byte(`{"model":"gpt-5.4","input":"draw a cat"}`)
-	freeAuth := &cliproxyauth.Auth{
+	freeAuth := &tosunauth.Auth{
 		Provider:   "codex",
 		Attributes: map[string]string{"plan_type": "free"},
 	}
@@ -498,7 +498,7 @@ func TestCodexExecutorStandardResponsesInjectsImageGenerationWithoutReasoningAnd
 					model:       "gpt-6-astra",
 					sourceFmt:   sdktranslator.FormatOpenAIResponse,
 					payload:     `{"model":"gpt-6-astra","input":"hello"}`,
-					reqMetadata: map[string]any{cliproxyexecutor.ExecutionSessionMetadataKey: "sess-prompt-cache-7384"},
+					reqMetadata: map[string]any{tosunexecutor.ExecutionSessionMetadataKey: "sess-prompt-cache-7384"},
 					cfg: config.Config{
 						Payload: config.PayloadConfig{
 							Override: []config.PayloadRule{
@@ -738,7 +738,7 @@ func TestCodexExecutorStandardResponsesInjectsImageGenerationWithoutReasoningAnd
 					defer server.Close()
 
 					cfg := tc.cfg
-					var exec cliproxyauth.ProviderExecutor = NewCodexExecutor(&cfg)
+					var exec tosunauth.ProviderExecutor = NewCodexExecutor(&cfg)
 					if transport == "websocket" {
 						exec = NewCodexWebsocketsExecutor(&cfg)
 					}
@@ -759,7 +759,7 @@ func TestCodexExecutorStandardResponsesInjectsImageGenerationWithoutReasoningAnd
 					for k, v := range tc.authAttrs {
 						attrs[k] = v
 					}
-					auth := &cliproxyauth.Auth{
+					auth := &tosunauth.Auth{
 						ID:         t.Name(),
 						Provider:   "codex",
 						Attributes: attrs,
@@ -768,7 +768,7 @@ func TestCodexExecutorStandardResponsesInjectsImageGenerationWithoutReasoningAnd
 							"account_id":   "acct-1",
 						},
 					}
-					req := cliproxyexecutor.Request{
+					req := tosunexecutor.Request{
 						Model:    tc.model,
 						Payload:  []byte(tc.payload),
 						Metadata: tc.reqMetadata,
@@ -783,18 +783,18 @@ func TestCodexExecutorStandardResponsesInjectsImageGenerationWithoutReasoningAnd
 							}
 						}
 					}
-					opts := cliproxyexecutor.Options{
+					opts := tosunexecutor.Options{
 						SourceFormat: tc.sourceFmt,
 						Stream:       stream,
 						Headers:      headers,
 						Metadata: map[string]any{
-							cliproxyexecutor.FinalizedResponseFormatCallbackMetadataKey: func(string) { finalized++ },
+							tosunexecutor.FinalizedResponseFormatCallbackMetadataKey: func(string) { finalized++ },
 						},
 					}
 					evalsBefore := helps.PayloadConfigEvaluationCount()
 					var errExec error
 					if stream {
-						var res *cliproxyexecutor.StreamResult
+						var res *tosunexecutor.StreamResult
 						res, errExec = exec.ExecuteStream(context.Background(), auth, req, opts)
 						if res != nil {
 							for chunk := range res.Chunks {
@@ -891,11 +891,11 @@ func TestCodexExecutorHostedImageGenerationSIWCAndAPIKeyPreserveUpstreamModelAnd
 					defer server.Close()
 
 					cfg := &config.Config{}
-					var exec cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+					var exec tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 					if transport == "websocket" {
 						exec = NewCodexWebsocketsExecutor(cfg)
 					}
-					auth := &cliproxyauth.Auth{
+					auth := &tosunauth.Auth{
 						ID:       t.Name(),
 						Provider: "codex",
 						Attributes: map[string]string{
@@ -918,11 +918,11 @@ func TestCodexExecutorHostedImageGenerationSIWCAndAPIKeyPreserveUpstreamModelAnd
 					}
 
 					payload := []byte(`{"model":"gpt-6-astra","reasoning":{"effort":"medium"},"input":"画一只小猫咪。","stream":true,"tools":[{"type":"image_generation","output_format":"png","complexity":"high"}],"tool_choice":{"type":"image_generation"}}`)
-					req := cliproxyexecutor.Request{
+					req := tosunexecutor.Request{
 						Model:   "gpt-6-astra",
 						Payload: payload,
 					}
-					opts := cliproxyexecutor.Options{
+					opts := tosunexecutor.Options{
 						SourceFormat: sdktranslator.FormatOpenAIResponse,
 						Stream:       stream,
 						Headers:      http.Header{"User-Agent": []string{"curl/8.7.1"}},
@@ -1007,11 +1007,11 @@ func TestCodexExecutorHostedImageGenerationPassthroughPreservesModelAndToolParam
 						DisableImageGeneration: config.DisableImageGenerationPassthrough,
 					},
 				}
-				var exec cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+				var exec tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 				if transport == "websocket" {
 					exec = NewCodexWebsocketsExecutor(cfg)
 				}
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       t.Name(),
 					Provider: "codex",
 					Attributes: map[string]string{
@@ -1024,11 +1024,11 @@ func TestCodexExecutorHostedImageGenerationPassthroughPreservesModelAndToolParam
 					},
 				}
 				payload := []byte(`{"model":"gpt-6-astra","reasoning":{"effort":"max"},"input":"画一只小猫咪。","stream":true,"tools":[{"type":"image_generation","output_format":"png","complexity":"high"}],"tool_choice":{"type":"image_generation"}}`)
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "gpt-6-astra",
 					Payload: payload,
 				}
-				opts := cliproxyexecutor.Options{
+				opts := tosunexecutor.Options{
 					SourceFormat: sdktranslator.FormatOpenAIResponse,
 					Stream:       stream,
 				}
@@ -1114,11 +1114,11 @@ func TestCodexExecutorOptionalImageGenerationPreservesChatModelAndGuidesOnAutoTr
 				defer server.Close()
 
 				cfg := &config.Config{}
-				var exec cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+				var exec tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 				if transport == "websocket" {
 					exec = NewCodexWebsocketsExecutor(cfg)
 				}
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       t.Name(),
 					Provider: "codex",
 					Attributes: map[string]string{
@@ -1130,11 +1130,11 @@ func TestCodexExecutorOptionalImageGenerationPreservesChatModelAndGuidesOnAutoTr
 						"account_id":   "acct-1",
 					},
 				}
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "gpt-6-astra",
 					Payload: []byte(`{"model":"gpt-6-astra","reasoning":{"effort":"medium"},"input":"Hello","stream":true,"tools":[{"type":"image_generation","output_format":"png","complexity":"high"}],"tool_choice":"auto"}`),
 				}
-				opts := cliproxyexecutor.Options{
+				opts := tosunexecutor.Options{
 					SourceFormat: sdktranslator.FormatOpenAIResponse,
 					Stream:       stream,
 				}

@@ -11,7 +11,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityProjectDiscoveryConnectionTrace(t *testing.T) {
@@ -27,10 +27,10 @@ func TestAntigravityProjectDiscoveryConnectionTrace(t *testing.T) {
 		logger.ReplaceHooks(oldHooks)
 		logger.SetOutput(oldOutput)
 	})
-	auth := &cliproxyauth.Auth{Index: "discovery-index"}
+	auth := &tosunauth.Auth{Index: "discovery-index"}
 	requests := 0
 	ctx := logging.WithRequestID(context.Background(), "discovery-request-id")
-	ctx = context.WithValue(ctx, "cliproxy.roundtripper", roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	ctx = context.WithValue(ctx, "tosun.roundtripper", roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		requests++
 		trace := httptrace.ContextClientTrace(req.Context())
 		if trace == nil || trace.GotConn == nil {

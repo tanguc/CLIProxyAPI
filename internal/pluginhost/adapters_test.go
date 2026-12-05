@@ -17,11 +17,11 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 

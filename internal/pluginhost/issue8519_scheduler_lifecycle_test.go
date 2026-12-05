@@ -17,10 +17,10 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	log "github.com/sirupsen/logrus"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func schedulerAndManagementTestPlugin(name string) pluginapi.Plugin {
@@ -946,7 +946,7 @@ func TestManagerExecuteHotReloadFromSingleTierToAcrossPriorities(t *testing.T) {
 
 	execErrCh := make(chan error, 1)
 	go func() {
-		_, errExec := manager.Execute(context.Background(), []string{"codex"}, cliproxyexecutor.Request{}, cliproxyexecutor.Options{})
+		_, errExec := manager.Execute(context.Background(), []string{"codex"}, tosunexecutor.Request{}, tosunexecutor.Options{})
 		execErrCh <- errExec
 	}()
 

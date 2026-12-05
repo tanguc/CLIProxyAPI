@@ -13,8 +13,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -32,7 +32,7 @@ func TestCustomMagicHeaders_OpenAICompat(t *testing.T) {
 			Name: "compat",
 		}},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -44,11 +44,11 @@ func TestCustomMagicHeaders_OpenAICompat(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-4o",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"Abc":              []string{"session-abc-value"},
@@ -92,21 +92,21 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 	executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{
 		OpenAICompatibility: []config.OpenAICompatibility{{Name: "compat"}},
 	})
-	baseAuth := &cliproxyauth.Auth{
+	baseAuth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url": server.URL,
 			"api_key":  "test-key",
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-4o",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
 
 	t.Run("Execute defaults to cli-proxy-openai-compat when downstream User-Agent is absent", func(t *testing.T) {
 		gotUserAgent = ""
-		_, err := executor.Execute(context.Background(), baseAuth, req, cliproxyexecutor.Options{
+		_, err := executor.Execute(context.Background(), baseAuth, req, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
 		})
 		if err != nil {
@@ -119,7 +119,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 
 	t.Run("Execute forwards downstream User-Agent when present", func(t *testing.T) {
 		gotUserAgent = ""
-		_, err := executor.Execute(context.Background(), baseAuth, req, cliproxyexecutor.Options{
+		_, err := executor.Execute(context.Background(), baseAuth, req, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
 			Headers:      http.Header{"User-Agent": []string{"downstream-compat-client/1.0"}},
 		})
@@ -133,7 +133,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 
 	t.Run("ExecuteStream forwards downstream User-Agent when present", func(t *testing.T) {
 		gotUserAgent = ""
-		streamRes, err := executor.ExecuteStream(context.Background(), baseAuth, req, cliproxyexecutor.Options{
+		streamRes, err := executor.ExecuteStream(context.Background(), baseAuth, req, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
 			Stream:       true,
 			Headers:      http.Header{"User-Agent": []string{"downstream-stream-client/1.0"}},
@@ -149,12 +149,12 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 	})
 
 	t.Run("Execute images and ExecuteStream images forward downstream User-Agent", func(t *testing.T) {
-		imageReq := cliproxyexecutor.Request{
+		imageReq := tosunexecutor.Request{
 			Model:   "gpt-image-1",
 			Payload: []byte(`{"model":"gpt-image-1","prompt":"draw a cat"}`),
 		}
 		gotUserAgent = ""
-		_, err := executor.Execute(context.Background(), baseAuth, imageReq, cliproxyexecutor.Options{
+		_, err := executor.Execute(context.Background(), baseAuth, imageReq, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString(openAICompatImageHandlerType),
 			Headers:      http.Header{"User-Agent": []string{"downstream-image-client/1.0"}},
 		})
@@ -166,7 +166,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 		}
 
 		gotUserAgent = ""
-		streamRes, err := executor.ExecuteStream(context.Background(), baseAuth, imageReq, cliproxyexecutor.Options{
+		streamRes, err := executor.ExecuteStream(context.Background(), baseAuth, imageReq, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString(openAICompatImageHandlerType),
 			Stream:       true,
 			Headers:      http.Header{"User-Agent": []string{"downstream-image-stream-client/1.0"}},
@@ -183,7 +183,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 
 	t.Run("configured header:User-Agent overrides downstream User-Agent", func(t *testing.T) {
 		gotUserAgent = ""
-		overrideAuth := &cliproxyauth.Auth{
+		overrideAuth := &tosunauth.Auth{
 			Provider: "openai-compatibility",
 			Attributes: map[string]string{
 				"base_url":          server.URL,
@@ -191,7 +191,7 @@ func TestOpenAICompatExecutor_UserAgentPassthroughAndDefault(t *testing.T) {
 				"header:User-Agent": "configured-compat-ua/3.0",
 			},
 		}
-		_, err := executor.Execute(context.Background(), overrideAuth, req, cliproxyexecutor.Options{
+		_, err := executor.Execute(context.Background(), overrideAuth, req, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
 			Headers:      http.Header{"User-Agent": []string{"downstream-compat-client/1.0"}},
 		})
@@ -214,7 +214,7 @@ func TestCustomMagicHeaders_Gemini(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -225,11 +225,11 @@ func TestCustomMagicHeaders_Gemini(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-2.5-flash",
 		Payload: []byte(`{"contents":[{"parts":[{"text":"hi"}]}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatGemini,
 		Headers: http.Header{
 			"Abc": []string{"gemini-session-abc"},
@@ -262,7 +262,7 @@ func TestCustomMagicHeaders_GeminiInteractions(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -273,11 +273,11 @@ func TestCustomMagicHeaders_GeminiInteractions(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"Abc": []string{"interactions-session-123"},
@@ -310,7 +310,7 @@ func TestCustomMagicHeaders_GeminiVertex(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiVertexExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "vertex",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -320,11 +320,11 @@ func TestCustomMagicHeaders_GeminiVertex(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-2.5-flash",
 		Payload: []byte(`{"contents":[{"parts":[{"text":"hi"}]}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatGemini,
 		Headers: http.Header{
 			"Abc": []string{"vertex-session-123"},
@@ -354,7 +354,7 @@ func TestCustomMagicHeaders_XAI(t *testing.T) {
 	defer server.Close()
 
 	executor := NewXAIExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -364,11 +364,11 @@ func TestCustomMagicHeaders_XAI(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-2",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"ABC": []string{"xai-session-value"},
@@ -398,7 +398,7 @@ func TestCustomMagicHeaders_Claude(t *testing.T) {
 	defer server.Close()
 
 	executor := NewClaudeExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "claude",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -408,11 +408,11 @@ func TestCustomMagicHeaders_Claude(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "claude-3-7-sonnet-20250219",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers: http.Header{
 			"Abc": []string{"claude-session-value"},
@@ -446,7 +446,7 @@ func TestCustomMagicHeaders_OpenAICompat_Stream(t *testing.T) {
 			Name: "compat",
 		}},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -458,11 +458,11 @@ func TestCustomMagicHeaders_OpenAICompat_Stream(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-4o",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Stream:       true,
 		Headers: http.Header{
@@ -507,7 +507,7 @@ func TestCustomMagicHeaders_Codex(t *testing.T) {
 			DisableCodexCloaking: true,
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url":                        server.URL,
@@ -517,11 +517,11 @@ func TestCustomMagicHeaders_Codex(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-5-codex",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatCodex,
 		Headers: http.Header{
 			"Abc": []string{"codex-session-value"},
@@ -555,7 +555,7 @@ func TestCustomMagicHeaders_CPASessionID_OpenAICompat(t *testing.T) {
 			Name: "compat",
 		}},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url":             server.URL,
@@ -566,11 +566,11 @@ func TestCustomMagicHeaders_CPASessionID_OpenAICompat(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-4o",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"Session-Id": []string{"codex-thread-abc"},
@@ -604,7 +604,7 @@ func TestCustomMagicHeaders_CPASessionID_Gemini(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini",
 		Attributes: map[string]string{
 			"base_url":         server.URL,
@@ -613,11 +613,11 @@ func TestCustomMagicHeaders_CPASessionID_Gemini(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-2.5-flash",
 		Payload: []byte(`{"contents":[{"parts":[{"text":"hi"}]}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatGemini,
 		Headers: http.Header{
 			"X-Session-ID": []string{"gemini-session-123"},
@@ -645,7 +645,7 @@ func TestCustomMagicHeaders_CPASessionID_GeminiInteractions(t *testing.T) {
 	defer server.Close()
 
 	executor := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
 			"base_url":         server.URL,
@@ -654,11 +654,11 @@ func TestCustomMagicHeaders_CPASessionID_GeminiInteractions(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-flash-lite",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"X-Session-Affinity": []string{"interactions-sess-456"},
@@ -686,7 +686,7 @@ func TestCustomMagicHeaders_CPASessionID_Claude(t *testing.T) {
 	defer server.Close()
 
 	executor := NewClaudeExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "claude",
 		Attributes: map[string]string{
 			"base_url":         server.URL,
@@ -695,11 +695,11 @@ func TestCustomMagicHeaders_CPASessionID_Claude(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "claude-3-7-sonnet-20250219",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers: http.Header{
 			"X-Claude-Code-Session-Id": []string{"claude-sess-789"},
@@ -732,7 +732,7 @@ func TestCustomMagicHeaders_CPASessionID_Codex(t *testing.T) {
 			DisableCodexCloaking: true,
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url":         server.URL,
@@ -741,11 +741,11 @@ func TestCustomMagicHeaders_CPASessionID_Codex(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-5-codex",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatCodex,
 		Headers: http.Header{
 			"Session-Id": []string{"codex-sess-uuid"},
@@ -773,7 +773,7 @@ func TestCustomMagicHeaders_CPASessionID_XAI(t *testing.T) {
 	defer server.Close()
 
 	executor := NewXAIExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":         server.URL,
@@ -782,11 +782,11 @@ func TestCustomMagicHeaders_CPASessionID_XAI(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "grok-2",
 		Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Headers: http.Header{
 			"X-Session-ID": []string{"xai-sess-111"},
@@ -829,7 +829,7 @@ func TestCustomMagicHeaders_CPASessionID_SessionAffinityOnAndOff(t *testing.T) {
 			}
 
 			executor := NewOpenAICompatExecutor("openai-compatibility", cfg)
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       "auth-compat-1",
 				Provider: "openai-compatibility",
 				Attributes: map[string]string{
@@ -839,11 +839,11 @@ func TestCustomMagicHeaders_CPASessionID_SessionAffinityOnAndOff(t *testing.T) {
 				},
 			}
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gpt-4o",
 				Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat: sdktranslator.FormatOpenAI,
 				Headers: http.Header{
 					"X-Session-ID": []string{"aff-test-sess-99"},
@@ -949,7 +949,7 @@ func TestCustomMagicHeaders_CPASessionID_AIStudio(t *testing.T) {
 	}()
 
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       authID,
 		Provider: "aistudio",
 		Attributes: map[string]string{
@@ -960,11 +960,11 @@ func TestCustomMagicHeaders_CPASessionID_AIStudio(t *testing.T) {
 		},
 	}
 
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-2.5-flash",
 		Payload: []byte(`{"contents":[{"parts":[{"text":"hi"}]}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatGemini,
 		Headers: http.Header{
 			"X-Session-ID": []string{"aistudio-sess-456"},

@@ -12,9 +12,9 @@ import (
 
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,7 +53,7 @@ func TestIssue7536_AntigravitySignatureOnlyZeroOutputWithoutFinishReasonFails502
 				}))
 				defer server.Close()
 
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       "ag-7536-" + variant.name + "-" + format.String(),
 					Provider: "antigravity",
 					Metadata: map[string]any{
@@ -70,11 +70,11 @@ func TestIssue7536_AntigravitySignatureOnlyZeroOutputWithoutFinishReasonFails502
 				})
 
 				exec := NewAntigravityExecutor(&config.Config{})
-				streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+				streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 					Model:    "gemini-4-hydrogen",
 					Payload:  issue7513RequestPayload(format, "gemini-4-hydrogen", true),
 					Metadata: map[string]any{"session_id": "sess-7536"},
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   format,
 					ResponseFormat: format,
 					Stream:         true,
@@ -132,7 +132,7 @@ func TestIssue7536_AntigravityLeadingSignatureOnlyFollowedByVisibleContentSuccee
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "ag-7536-follow-ok",
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -143,10 +143,10 @@ func TestIssue7536_AntigravityLeadingSignatureOnlyFollowedByVisibleContentSuccee
 		Attributes: map[string]string{"base_url": server.URL},
 	}
 	exec := NewAntigravityExecutor(&config.Config{})
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatOpenAI, "gemini-4-hydrogen", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAI,
 		ResponseFormat: sdktranslator.FormatOpenAI,
 		Stream:         true,

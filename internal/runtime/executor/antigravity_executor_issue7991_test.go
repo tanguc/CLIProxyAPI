@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/ojson"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -74,11 +74,11 @@ func TestAntigravityIssue7991ExecuteClaudeNonStreamRejectsHTTP200WithoutSSEJSON(
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 			markAntigravityCreditsPermanentlyDisabled(auth)
 
-			ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-			resp, errExecute := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+			ctx := tosunauth.WithAntigravityCredits(context.Background())
+			resp, errExecute := exec.Execute(ctx, auth, tosunexecutor.Request{
 				Model:   tc.model,
 				Payload: issue7513RequestPayload(tc.format, tc.model, false),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   tc.format,
 				ResponseFormat: tc.format,
 			})
@@ -104,8 +104,8 @@ func TestAntigravityIssue7991ExecuteClaudeNonStreamRejectsHTTP200WithoutSSEJSON(
 			if !errors.As(errExecute, &statusError) || statusError.StatusCode() != http.StatusBadGateway {
 				t.Fatalf("Execute() error = %v (%T), want 502 status error", errExecute, errExecute)
 			}
-			if statusError.ErrorCode() != cliproxyauth.ErrorCodeTransientTransport {
-				t.Fatalf("Execute() error code = %q, want %q", statusError.ErrorCode(), cliproxyauth.ErrorCodeTransientTransport)
+			if statusError.ErrorCode() != tosunauth.ErrorCodeTransientTransport {
+				t.Fatalf("Execute() error code = %q, want %q", statusError.ErrorCode(), tosunauth.ErrorCodeTransientTransport)
 			}
 			if tc.format == sdktranslator.FormatClaude {
 				errMsg := errExecute.Error()
@@ -136,11 +136,11 @@ func TestAntigravityIssue7991ExecuteClaudeNonStreamPreservesValidSSEWithoutFinis
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 	markAntigravityCreditsPermanentlyDisabled(auth)
 
-	ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-	resp, errExecute := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+	ctx := tosunauth.WithAntigravityCredits(context.Background())
+	resp, errExecute := exec.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "claude-sonnet-4-6", false),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	})

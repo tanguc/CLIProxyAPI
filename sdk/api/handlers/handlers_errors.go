@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"golang.org/x/net/context"
 )
 

@@ -10,7 +10,7 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/google/uuid"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -30,7 +30,7 @@ type copilotReplayEntry struct {
 	argumentsAmbiguous atomic.Bool
 }
 
-func copilotReplaySeed(authID string, opts cliproxyexecutor.Options, model string) uuid.UUID {
+func copilotReplaySeed(authID string, opts tosunexecutor.Options, model string) uuid.UUID {
 	scope, stable := copilotSessionScope(authID, opts)
 	if !stable || authID == "" || model == "" {
 		return uuid.Nil
@@ -149,7 +149,7 @@ func (c *CopilotTurnLinks) chatPrefix(seed uuid.UUID, messages ojson.Result, res
 	return prefix, restored
 }
 
-func (c *CopilotTurnLinks) RestoreChatReplay(doc *ojson.Doc, authID string, opts cliproxyexecutor.Options, input CopilotTurnInput) bool {
+func (c *CopilotTurnLinks) RestoreChatReplay(doc *ojson.Doc, authID string, opts tosunexecutor.Options, input CopilotTurnInput) bool {
 	_, restored := c.chatPrefix(copilotReplaySeed(authID, opts, doc.Get("model").String()), doc.Get("messages"), doc, input.chatIssuedIDs, opts.SourceFormat == translator.FormatClaude)
 	return restored
 }
@@ -171,7 +171,7 @@ type copilotReplayChoice struct {
 
 type copilotReplayCall struct{ id, name, args, sig strings.Builder }
 
-func (c *CopilotTurnLinks) NewChatCapture(authID string, opts cliproxyexecutor.Options, wire ojson.Result) *CopilotChatCapture {
+func (c *CopilotTurnLinks) NewChatCapture(authID string, opts tosunexecutor.Options, wire ojson.Result) *CopilotChatCapture {
 	prefix, _ := c.chatPrefix(copilotReplaySeed(authID, opts, wire.Get("model").String()), wire.Get("messages"), nil, nil, false)
 	if prefix == uuid.Nil {
 		return nil

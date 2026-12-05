@@ -12,9 +12,9 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/httptransport"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -132,10 +132,10 @@ func TestExecutorAttemptDecoratorObservesTranslatedPayloadAndStatusWithoutReques
 		})
 	})
 
-	resp, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+	resp, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "gpt-4o-mini",
 		Payload: []byte(`{"model":"gpt-4o-mini","messages":[{"role":"user","content":"hello"}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 	})
 	if errExec != nil {

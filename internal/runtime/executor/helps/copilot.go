@@ -9,13 +9,13 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 // ApplyCopilotThinking uses the selected account's capabilities, never a global
 // model entry that could belong to another Copilot account.
-func ApplyCopilotThinking(translators *translator.Registry, doc *ojson.Doc, route copilot.Route, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, stream, updatesChanged bool) error {
+func ApplyCopilotThinking(translators *translator.Registry, doc *ojson.Doc, route copilot.Route, req tosunexecutor.Request, opts tosunexecutor.Options, stream, updatesChanged bool) error {
 	from, to := opts.SourceFormat.String(), route.Format.String()
 	summary := translatedRequestSummaryConfigDoc(translators, doc, req.Payload, opts.OriginalRequest, req.Model, from, to)
 	if route.Format == translator.FormatClaude && (!doc.Get("max_tokens").Exists() || !copilotHasOutputLimit(ojson.ParseBytes(req.Payload), opts.SourceFormat)) {

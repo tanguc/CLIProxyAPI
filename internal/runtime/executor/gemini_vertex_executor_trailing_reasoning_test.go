@@ -13,8 +13,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -51,7 +51,7 @@ func issue6630VertexContents(t *testing.T, cfg *config.Config, authMode string, 
 	defer server.Close()
 
 	ctx := context.Background()
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "vertex"}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: "vertex"}
 	if authMode == "api_key" {
 		auth.Attributes = map[string]string{"api_key": "test-key", "base_url": server.URL}
 	} else {
@@ -67,12 +67,12 @@ func issue6630VertexContents(t *testing.T, cfg *config.Config, authMode string, 
 		transport := http.DefaultTransport.(*http.Transport).Clone()
 		transport.Proxy = nil
 		t.Cleanup(transport.CloseIdleConnections)
-		ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+		ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 	}
 
 	payload := []byte(fmt.Sprintf(`{"model":"gemini-4-argon","input":[%s],"stream":%t,"store":false}`, input, stream))
-	req := cliproxyexecutor.Request{Model: "gemini-4-argon", Payload: payload}
-	opts := cliproxyexecutor.Options{
+	req := tosunexecutor.Request{Model: "gemini-4-argon", Payload: payload}
+	opts := tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: payload,

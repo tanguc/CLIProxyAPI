@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/home"
 	"github.com/tanguc/tosun-gateway/v8/internal/signature/signaturetest"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func startAntigravityMockHomeRefreshServer(t *testing.T, reply func(command, key string) []byte) config.HomeConfig {
@@ -158,7 +158,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 	future := time.Now().Add(time.Hour).Format(time.RFC3339)
 
 	t.Run("same refresh token preserves scope across Refresh and ensureAccessTokenWithOptions and repeated rotations", func(t *testing.T) {
-		preAuth := &cliproxyauth.Auth{
+		preAuth := &tosunauth.Auth{
 			ID:       "ag-home-sig",
 			Provider: "antigravity",
 			Index:    "idx-1",
@@ -192,7 +192,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 		}
 
 		// Verify MergeRefreshedAuth preserves the rebound grant metadata.
-		merged := cliproxyauth.MergeRefreshedAuth(preAuth, preAuth, refreshed)
+		merged := tosunauth.MergeRefreshedAuth(preAuth, preAuth, refreshed)
 		if gotScope := antigravitySignatureCacheScope(merged); gotScope != scopeBefore {
 			t.Fatalf("MergeRefreshedAuth() changed antigravitySignatureCacheScope: before=%q after=%q", scopeBefore, gotScope)
 		}
@@ -219,7 +219,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 	})
 
 	t.Run("sanitized home response omitting refresh_token preserves scope for same email or account_id", func(t *testing.T) {
-		preAuth := &cliproxyauth.Auth{
+		preAuth := &tosunauth.Auth{
 			ID:       "ag-home-sanitized",
 			Provider: "antigravity",
 			Index:    "idx-2",
@@ -249,7 +249,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 			t.Fatalf("sanitized ensureAccessTokenWithOptions() changed antigravitySignatureCacheScope: before=%q after=%q", scopeBefore, gotScope)
 		}
 
-		preAccountID := &cliproxyauth.Auth{
+		preAccountID := &tosunauth.Auth{
 			ID:       "ag-home-sanitized-acct",
 			Provider: "antigravity",
 			Index:    "idx-2b",
@@ -272,7 +272,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 	})
 
 	t.Run("shared project_id without account identity does not leak cached signature across replacement", func(t *testing.T) {
-		accountA := &cliproxyauth.Auth{
+		accountA := &tosunauth.Auth{
 			ID:       "ag-home-shared-proj",
 			Provider: "antigravity",
 			Index:    "idx-shared",
@@ -320,7 +320,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 	})
 
 	t.Run("different refresh_token or account metadata does not carry over grant", func(t *testing.T) {
-		preAuth := &cliproxyauth.Auth{
+		preAuth := &tosunauth.Auth{
 			ID:       "ag-home-replaced",
 			Provider: "antigravity",
 			Index:    "idx-3",
@@ -356,7 +356,7 @@ func TestAntigravityHomeRefreshPreservesSignatureCacheScope(t *testing.T) {
 	})
 
 	t.Run("home authoritative bound grant on refreshed auth is preserved without overwriting", func(t *testing.T) {
-		preAuth := &cliproxyauth.Auth{
+		preAuth := &tosunauth.Auth{
 			ID:       "ag-home-authoritative",
 			Provider: "antigravity",
 			Index:    "idx-4",
@@ -388,33 +388,33 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 	scopeA := strings.Repeat("a", 64)
 	scopeB := strings.Repeat("b", 64)
 
-	dispatch1 := &cliproxyauth.Auth{
+	dispatch1 := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-1",
 			"project_id":   "proj-dispatch",
 		},
 	}
-	dispatch2 := &cliproxyauth.Auth{
+	dispatch2 := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-2",
 			"project_id":   "proj-dispatch",
 		},
 	}
-	replaced := &cliproxyauth.Auth{
+	replaced := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-3",
@@ -439,11 +439,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 	cache.ClearSignatureCache("")
 	t.Cleanup(func() { cache.ClearSignatureCache("") })
 	homeGrant := antigravityCredentialScope("home-grant:", scopeA)
-	newHomeDispatch := &cliproxyauth.Auth{
+	newHomeDispatch := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-1",
@@ -452,11 +452,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 			antigravitySignatureGrantBindingMetadataKey: antigravityCredentialScope("grant:", "\x00at-dispatch-1"),
 		},
 	}
-	newHomeRotated := &cliproxyauth.Auth{
+	newHomeRotated := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-2",
@@ -465,11 +465,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 			antigravitySignatureGrantBindingMetadataKey: antigravityCredentialScope("grant:", "\x00at-dispatch-2"),
 		},
 	}
-	oldHomeWithStaleDBBinding := &cliproxyauth.Auth{
+	oldHomeWithStaleDBBinding := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeA,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-dispatch-2",
@@ -507,11 +507,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 	// Both new and old Home read the exact same post-refresh DB row where the enum scope
 	// changed from scopeA (rt-1) to scopeB (rt-2), while the DB retains homeGrant (from rt-1)
 	// plus cpa_signature_cache_grant_home_binding bound to scopeB.
-	newHomeAfterRTRotation := &cliproxyauth.Auth{
+	newHomeAfterRTRotation := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-rt-rotated",
@@ -520,11 +520,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 			antigravitySignatureGrantBindingMetadataKey: antigravityCredentialScope("grant:", "\x00at-rt-rotated"),
 		},
 	}
-	oldHomeAfterRTRotation := &cliproxyauth.Auth{
+	oldHomeAfterRTRotation := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeB,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-rt-rotated",
@@ -558,11 +558,11 @@ func TestAntigravityHomeDispatchEnumScopeStabilizesSignatureCacheScope(t *testin
 
 	// Stale home_binding from scopeB must fail closed when the credential is replaced (scopeC).
 	scopeC := strings.Repeat("c", 64)
-	replacedWithStaleHomeBinding := &cliproxyauth.Auth{
+	replacedWithStaleHomeBinding := &tosunauth.Auth{
 		ID:       "ag-home-dispatch",
 		Provider: "antigravity",
 		Attributes: map[string]string{
-			cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scopeC,
+			tosunauth.AntigravityModelEnumHomeScopeAttribute: scopeC,
 		},
 		Metadata: map[string]any{
 			"access_token": "at-replaced",

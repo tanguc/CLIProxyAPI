@@ -16,8 +16,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -119,17 +119,17 @@ func TestCodexSIWCRecoveryPreservesRequestPartition(t *testing.T) {
 			if !recovered.RequiresSignIn || recovered.RefreshError == nil {
 				t.Fatal("the unresolved or rejected SIWC grant lost its recovery requirement")
 			}
-			request := cliproxyexecutor.Request{Model: model, Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}
+			request := tosunexecutor.Request{Model: model, Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}
 			assertSIWCBlocked := func() {
 				t.Helper()
-				_, errExecute := manager.Execute(context.Background(), []string{"codex"}, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+				_, errExecute := manager.Execute(context.Background(), []string{"codex"}, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 				var authErr *coreauth.Error
 				if !errors.As(errExecute, &authErr) || authErr.Code != "auth_unavailable" {
 					t.Fatalf("unusable SIWC credential reached execution: %v", errExecute)
 				}
 			}
 			assertSIWCBlocked()
-			_, errNative := manager.Execute(context.Background(), []string{"codex"}, request, cliproxyexecutor.Options{
+			_, errNative := manager.Execute(context.Background(), []string{"codex"}, request, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FormatOpenAIResponse,
 				Headers:      http.Header{"User-Agent": {"codex_cli_rs/1.0.0"}},
 			})

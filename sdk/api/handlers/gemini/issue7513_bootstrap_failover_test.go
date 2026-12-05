@@ -15,8 +15,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestIssue7513_GeminiStreamRotatesFromAntigravityZeroOutputToHealthyVertex(t *testing.T) {

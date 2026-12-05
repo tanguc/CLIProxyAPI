@@ -23,10 +23,10 @@ import (
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // lossFixture runs the real handler, manager and Codex executor against a scripted upstream.

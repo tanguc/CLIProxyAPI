@@ -14,9 +14,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/redisqueue"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	tr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -81,7 +81,7 @@ func TestCopilotHomeExecutionWithoutLocalModel(t *testing.T) {
 	}
 
 	cfg := &config.Config{Home: config.HomeConfig{Enabled: true}}
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetConfig(cfg)
 	manager.PublishHomeDispatch(copilotHomeDispatcher{}, executionregistry.New(), 1)
 	manager.RegisterExecutor(NewCopilotExecutor(cfg))
@@ -123,7 +123,7 @@ func TestCopilotHomeExecutionWithoutLocalModel(t *testing.T) {
 				executionModel = "copilot/" + model
 			}
 			calls := 0
-			ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(t.Context(), "tosun.roundtripper", roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				calls++
 				if req.URL.String() != "https://api.enterprise.githubcopilot.com/responses" ||
 					req.Header.Get("Authorization") != "Bearer mock-short-token" {
@@ -147,19 +147,19 @@ func TestCopilotHomeExecutionWithoutLocalModel(t *testing.T) {
 				return &http.Response{StatusCode: test.status, Header: make(http.Header), Request: req, Body: io.NopCloser(strings.NewReader(body))}, nil
 			}))
 			intercepted := false
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat: tr.FormatOpenAIResponse, Stream: test.stream,
-				RequestAfterAuthInterceptor: func(_ context.Context, req cliproxyexecutor.RequestAfterAuthInterceptRequest) cliproxyexecutor.RequestAfterAuthInterceptResponse {
+				RequestAfterAuthInterceptor: func(_ context.Context, req tosunexecutor.RequestAfterAuthInterceptRequest) tosunexecutor.RequestAfterAuthInterceptResponse {
 					intercepted = true
 					plan, ok := req.Metadata[copilotRouteKey].(copilotAttemptRoute)
 					if !ok || plan.route.Info == nil || plan.route.Info.ContextLength != 32768 ||
 						req.ToFormat != tr.FormatOpenAIResponse || req.Model != executionModel {
 						t.Error("route planner did not see the Home model information before interception")
 					}
-					return cliproxyexecutor.RequestAfterAuthInterceptResponse{}
+					return tosunexecutor.RequestAfterAuthInterceptResponse{}
 				},
 			}
-			req := cliproxyexecutor.Request{Model: "copilot/home-alias", Payload: []byte(`{"input":"Hello"}`)}
+			req := tosunexecutor.Request{Model: "copilot/home-alias", Payload: []byte(`{"input":"Hello"}`)}
 			providers := []string{"copilot"}
 			switch {
 			case test.countPayload != "":

@@ -13,8 +13,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/watcher/synthesizer"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // pauseAuthSnapshot suspends a real scan after reading files, before publishing them.

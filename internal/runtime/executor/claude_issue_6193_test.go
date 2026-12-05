@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // TestIssue6193_Sonnet55ToolChangeBeta verifies that Sonnet 5.5 receives the
@@ -71,7 +71,7 @@ func TestIssue6193_Sonnet55ToolChangeBeta(t *testing.T) {
 		]
 	}`)
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "test-oauth",
 		Metadata: map[string]any{"access_token": "sk-ant-oat-issue-6193"},
 	}

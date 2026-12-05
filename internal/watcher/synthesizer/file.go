@@ -16,8 +16,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	kimiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/kimi"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // FileSynthesizer generates Auth entries from OAuth JSON files.

@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -31,7 +31,7 @@ func TestMetaExecutor_SynthesizesUnstreamedRefusalAcrossFormats(t *testing.T) {
 	defer server.Close()
 
 	exec := NewMetaExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "meta",
 		Attributes: map[string]string{
 			"api_key":  "meta-token",
@@ -71,10 +71,10 @@ func TestMetaExecutor_SynthesizesUnstreamedRefusalAcrossFormats(t *testing.T) {
 
 	for _, tc := range formats {
 		t.Run("stream/"+tc.format, func(t *testing.T) {
-			res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			res, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "muse-ember-1.0",
 				Payload: []byte(tc.payload),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString(tc.format),
 				Stream:       true,
 			})
@@ -122,10 +122,10 @@ func TestMetaExecutor_SynthesizesUnstreamedRefusalAcrossFormats(t *testing.T) {
 		})
 
 		t.Run("nonstream/"+tc.format, func(t *testing.T) {
-			resp, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+			resp, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 				Model:   "muse-ember-1.0",
 				Payload: []byte(tc.payload),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString(tc.format),
 			})
 			if errExec != nil {
@@ -164,7 +164,7 @@ func TestMetaExecutor_AlreadyStreamedRefusalNotDuplicated(t *testing.T) {
 	defer server.Close()
 
 	exec := NewMetaExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "meta",
 		Attributes: map[string]string{
 			"api_key":  "meta-token",
@@ -185,10 +185,10 @@ func TestMetaExecutor_AlreadyStreamedRefusalNotDuplicated(t *testing.T) {
 			default:
 				payload = `{"model":"muse-ember-1.0","input":"hello"}`
 			}
-			res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			res, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "muse-ember-1.0",
 				Payload: []byte(payload),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString(format),
 				Stream:       true,
 			})
@@ -229,7 +229,7 @@ func TestMetaExecutor_SynthesizesUnstreamedIncompleteRefusalAcrossFormats(t *tes
 	defer server.Close()
 
 	exec := NewMetaExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "meta",
 		Attributes: map[string]string{
 			"api_key":  "meta-token",
@@ -250,10 +250,10 @@ func TestMetaExecutor_SynthesizesUnstreamedIncompleteRefusalAcrossFormats(t *tes
 			default:
 				payload = `{"model":"muse-ember-1.0","input":"hello"}`
 			}
-			res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			res, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "muse-ember-1.0",
 				Payload: []byte(payload),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString(format),
 				Stream:       true,
 			})

@@ -253,9 +253,9 @@ func pluginRegistration() registration {
 		Metadata: pluginapi.Metadata{
 			Name:             pluginName,
 			Version:          "0.1.0",
-			Author:           "router-for-me",
+			Author:           "tanguc",
 			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
-			Logo:             "https://raw.githubusercontent.com/router-for-me/CLIProxyAPI/main/docs/logo.png",
+			Logo:             "https://raw.githubusercontent.com/tanguc/tosun-gateway/main/docs/logo.png",
 			ConfigFields:     []pluginapi.ConfigField{},
 		},
 		Capabilities: registrationCapabilities{

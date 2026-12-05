@@ -10,7 +10,7 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	homekv "github.com/tanguc/tosun-gateway/v8/internal/home"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type fakeClaudeDeviceProfileKVClient struct {
@@ -115,7 +115,7 @@ func claudeDeviceHeaders(userAgent string) http.Header {
 
 func TestResolveClaudeDeviceProfileLocalUsesBaselineForInvalidSignals(t *testing.T) {
 	ResetClaudeDeviceProfileCache()
-	auth := &cliproxyauth.Auth{ID: "auth-invalid-signals"}
+	auth := &tosunauth.Auth{ID: "auth-invalid-signals"}
 	headers := claudeDeviceHeaders("claude-cli/999.0.0 (external, cli)")
 	headers.Set("X-Stainless-Package-Version", "999.0.0")
 	headers.Set("X-Stainless-Runtime-Version", "v999.0.0")
@@ -129,7 +129,7 @@ func TestResolveClaudeDeviceProfileLocalUsesBaselineForInvalidSignals(t *testing
 
 func TestResolveClaudeDeviceProfileLocalKeepsExactMeasuredSoftwareBaseline(t *testing.T) {
 	ResetClaudeDeviceProfileCache()
-	auth := &cliproxyauth.Auth{ID: "auth-newer-patch-signals"}
+	auth := &tosunauth.Auth{ID: "auth-newer-patch-signals"}
 	headers := claudeDeviceHeaders("claude-cli/2.1.322 (external, cli)")
 
 	profile := resolveClaudeDeviceProfileLocal(auth, "api-key", headers, nil)
@@ -222,7 +222,7 @@ func TestApplyClaudeLegacyDeviceHeadersKeepNewerVersionsUsesConfiguredBaseline(t
 
 func TestResolveClaudeDeviceProfileRequiredHomeReadWithoutCandidate(t *testing.T) {
 	client := newFakeClaudeDeviceProfileKVClient()
-	auth := &cliproxyauth.Auth{ID: "auth-1"}
+	auth := &tosunauth.Auth{ID: "auth-1"}
 	key := claudeDeviceProfileKVKey(auth, "api-key", ClaudeDeviceProfile{})
 	client.values[key] = mustClaudeDeviceProfileJSON(t, claudeDeviceProfileKVValue{
 		UserAgent:      "claude-cli/2.2.0 (external, cli)",
@@ -250,7 +250,7 @@ func TestResolveClaudeDeviceProfileRequiredHomeReadWithoutCandidate(t *testing.T
 
 func TestResolveClaudeDeviceProfileRequiredHomeCandidateLocksRereadsAndWrites(t *testing.T) {
 	client := newFakeClaudeDeviceProfileKVClient()
-	auth := &cliproxyauth.Auth{ID: "auth-1"}
+	auth := &tosunauth.Auth{ID: "auth-1"}
 	useFakeClaudeDeviceProfileKVClient(t, client, true, nil)
 
 	profile, errProfile := ResolveClaudeDeviceProfileRequired(context.Background(), auth, "api-key", claudeDeviceHeaders(defaultClaudeFingerprintUserAgent), nil)
@@ -273,7 +273,7 @@ func TestResolveClaudeDeviceProfileRequiredHomeCandidateLocksRereadsAndWrites(t 
 
 func TestResolveClaudeDeviceProfileRequiredHomeSeparatesVSCodeAgentSDKFromCLI(t *testing.T) {
 	client := newFakeClaudeDeviceProfileKVClient()
-	auth := &cliproxyauth.Auth{ID: "auth-home-subclient-isolation"}
+	auth := &tosunauth.Auth{ID: "auth-home-subclient-isolation"}
 	useFakeClaudeDeviceProfileKVClient(t, client, true, nil)
 
 	cliProfile, errCLI := ResolveClaudeDeviceProfileRequired(context.Background(), auth, "api-key", claudeDeviceHeaders(defaultClaudeFingerprintUserAgent), nil)
@@ -310,7 +310,7 @@ func TestResolveClaudeDeviceProfileRequiredHomeSeparatesVSCodeAgentSDKFromCLI(t 
 
 func TestResolveClaudeDeviceProfileRequiredHomeNormalizesUnmeasuredCachedProfile(t *testing.T) {
 	client := newFakeClaudeDeviceProfileKVClient()
-	auth := &cliproxyauth.Auth{ID: "auth-1"}
+	auth := &tosunauth.Auth{ID: "auth-1"}
 	key := claudeDeviceProfileKVKey(auth, "api-key", ClaudeDeviceProfile{})
 	client.values[key] = mustClaudeDeviceProfileJSON(t, claudeDeviceProfileKVValue{
 		UserAgent:      "claude-cli/2.4.0 (external, cli)",
@@ -350,7 +350,7 @@ func TestResolveClaudeDeviceProfileRequiredHomeFailures(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			useFakeClaudeDeviceProfileKVClient(t, tc.client, true, nil)
-			if _, errProfile := ResolveClaudeDeviceProfileRequired(context.Background(), &cliproxyauth.Auth{ID: "auth-1"}, "api-key", tc.headers, nil); errProfile == nil {
+			if _, errProfile := ResolveClaudeDeviceProfileRequired(context.Background(), &tosunauth.Auth{ID: "auth-1"}, "api-key", tc.headers, nil); errProfile == nil {
 				t.Fatalf("ResolveClaudeDeviceProfileRequired() error = nil, want error")
 			}
 		})
@@ -361,7 +361,7 @@ func TestResolveClaudeDeviceProfilePreservesConfirmedClientAtBaselineVersion(t *
 	ResetClaudeDeviceProfileCache()
 	client := newFakeClaudeDeviceProfileKVClient()
 	useFakeClaudeDeviceProfileKVClient(t, client, false, nil)
-	auth := &cliproxyauth.Auth{ID: "auth-baseline-entrypoint"}
+	auth := &tosunauth.Auth{ID: "auth-baseline-entrypoint"}
 	headers := claudeDeviceHeaders("claude-cli/2.1.321 (external, cli)")
 	headers.Set("X-Stainless-Package-Version", "0.128.0")
 	headers.Set("X-Stainless-Runtime-Version", "v26.12.1")
@@ -382,7 +382,7 @@ func TestResolveClaudeDeviceProfileSeparatesVSCodeAgentSDKFromCLI(t *testing.T) 
 	ResetClaudeDeviceProfileCache()
 	client := newFakeClaudeDeviceProfileKVClient()
 	useFakeClaudeDeviceProfileKVClient(t, client, false, nil)
-	auth := &cliproxyauth.Auth{ID: "auth-subclient-isolation"}
+	auth := &tosunauth.Auth{ID: "auth-subclient-isolation"}
 
 	cliHeaders := claudeDeviceHeaders("claude-cli/2.1.321 (external, cli)")
 	cliHeaders.Set("X-Stainless-Package-Version", "0.128.0")
@@ -462,7 +462,7 @@ func TestResolveClaudeDeviceProfileRequiredNonHomeKeepsLocalCache(t *testing.T) 
 	ResetClaudeDeviceProfileCache()
 	client := newFakeClaudeDeviceProfileKVClient()
 	useFakeClaudeDeviceProfileKVClient(t, client, false, nil)
-	auth := &cliproxyauth.Auth{ID: "auth-1"}
+	auth := &tosunauth.Auth{ID: "auth-1"}
 	cfg := &config.Config{}
 
 	first, errFirst := ResolveClaudeDeviceProfileRequired(context.Background(), auth, "api-key", claudeDeviceHeaders(defaultClaudeFingerprintUserAgent), cfg)

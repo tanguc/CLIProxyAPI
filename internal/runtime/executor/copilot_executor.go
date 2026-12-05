@@ -17,8 +17,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -47,7 +47,7 @@ type copilotAttemptRoute struct {
 	expiresAt time.Time
 }
 
-func (e *CopilotExecutor) PlanRequestRoute(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) cliproxyexecutor.Options {
+func (e *CopilotExecutor) PlanRequestRoute(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) tosunexecutor.Options {
 	if auth == nil {
 		return opts
 	}
@@ -59,10 +59,10 @@ func (e *CopilotExecutor) PlanRequestRoute(auth *cliproxyauth.Auth, req cliproxy
 	return opts
 }
 
-func (e *CopilotExecutor) resolveRoute(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, now time.Time) copilotAttemptRoute {
+func (e *CopilotExecutor) resolveRoute(auth *tosunauth.Auth, req tosunexecutor.Request, now time.Time) copilotAttemptRoute {
 	model := strings.TrimPrefix(thinking.ParseSuffix(req.Model).ModelName, copilot.ModelPrefix)
 	if e.cfg != nil && e.cfg.Home.Enabled {
-		info, _ := cliproxyauth.ResolvedModelInfo(req)
+		info, _ := tosunauth.ResolvedModelInfo(req)
 		route, _ := copilot.HomeRoute(model, info)
 		return copilotAttemptRoute{route: route}
 	}
@@ -71,12 +71,12 @@ func (e *CopilotExecutor) resolveRoute(auth *cliproxyauth.Auth, req cliproxyexec
 	return copilotAttemptRoute{catalog: catalog, route: route, expiresAt: catalog.ExpiresAt()}
 }
 
-func (*CopilotExecutor) RequestToFormat(_ cliproxyexecutor.Request, opts cliproxyexecutor.Options) sdktranslator.Format {
+func (*CopilotExecutor) RequestToFormat(_ tosunexecutor.Request, opts tosunexecutor.Options) sdktranslator.Format {
 	plan, _ := opts.Metadata[copilotRouteKey].(copilotAttemptRoute)
 	return plan.route.Format
 }
 
-func (e *CopilotExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) (*cliproxyauth.Auth, error) {
+func (e *CopilotExecutor) Refresh(ctx context.Context, auth *tosunauth.Auth) (*tosunauth.Auth, error) {
 	if auth == nil {
 		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing auth record"}
 	}
@@ -111,7 +111,7 @@ func (e *CopilotExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) 
 }
 
 // HttpRequest only sends the inference credential to the account's trusted origin.
-func (e *CopilotExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request) (*http.Response, error) {
+func (e *CopilotExecutor) HttpRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request) (*http.Response, error) {
 	authorizedReq, errPrepare := e.prepareAuthorizedRequest(ctx, auth, req)
 	if errPrepare != nil {
 		return nil, errPrepare
@@ -119,7 +119,7 @@ func (e *CopilotExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Au
 	return e.doHTTPRequest(authorizedReq.Context(), auth, authorizedReq, nil)
 }
 
-func (e *CopilotExecutor) prepareAuthorizedRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request) (*http.Request, error) {
+func (e *CopilotExecutor) prepareAuthorizedRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request) (*http.Request, error) {
 	if req == nil || req.URL == nil || auth == nil {
 		return nil, fmt.Errorf("copilot: missing request or auth record")
 	}
@@ -144,7 +144,7 @@ func (e *CopilotExecutor) prepareAuthorizedRequest(ctx context.Context, auth *cl
 	return req, nil
 }
 
-func (e *CopilotExecutor) doHTTPRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request, reporter *helps.UsageReporter) (*http.Response, error) {
+func (e *CopilotExecutor) doHTTPRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request, reporter *helps.UsageReporter) (*http.Response, error) {
 	client := *helps.NewProxyAwareHTTPClient(ctx, e.cfg, auth, 0)
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	if reporter != nil {
@@ -164,7 +164,7 @@ type copilotPreparedRequest struct {
 	original, body      []byte
 }
 
-func (e *CopilotExecutor) prepare(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, stream, countOnly bool) (copilotPreparedRequest, error) {
+func (e *CopilotExecutor) prepare(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, stream, countOnly bool) (copilotPreparedRequest, error) {
 	if auth == nil {
 		return copilotPreparedRequest{}, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing auth record"}
 	}
@@ -185,7 +185,7 @@ func (e *CopilotExecutor) prepare(ctx context.Context, auth *cliproxyauth.Auth, 
 	}
 	baseModel := route.Info.ID
 	from, to := opts.SourceFormat, route.Format
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 	requestTranslators := helps.CopilotTranslationRegistry(from, to)
 	responseTranslators := helps.CopilotTranslationRegistry(responseFormat, to)
 	hasResponse := responseTranslators.HasNonStreamResponseTransformer
@@ -277,7 +277,7 @@ func (e *CopilotExecutor) prepare(ctx context.Context, auth *cliproxyauth.Auth, 
 	return copilotPreparedRequest{responseTranslators: responseTranslators, route: route, input: input, original: original, body: doc.Bytes(), messagesCapture: messagesCapture, responsesCapture: responsesCapture}, nil
 }
 
-func (e *CopilotExecutor) send(ctx context.Context, auth *cliproxyauth.Auth, opts cliproxyexecutor.Options, prepared *copilotPreparedRequest, reporter *helps.UsageReporter) (*http.Response, error) {
+func (e *CopilotExecutor) send(ctx context.Context, auth *tosunauth.Auth, opts tosunexecutor.Options, prepared *copilotPreparedRequest, reporter *helps.UsageReporter) (*http.Response, error) {
 	base, _ := auth.Metadata["base_url"].(string)
 	if !copilot.TrustedAPIFor(base, copilot.HostOf(auth.Metadata)) {
 		return nil, statusErr{code: http.StatusUnauthorized, msg: "copilot: missing trusted API endpoint"}
@@ -290,10 +290,10 @@ func (e *CopilotExecutor) send(ctx context.Context, auth *cliproxyauth.Auth, opt
 	httpReq.Header.Set("Content-Type", "application/json")
 	input := prepared.input
 	wire := ojson.ParseBytes(prepared.body)
-	if prepared.route.Format == sdktranslator.FormatOpenAI && cliproxyexecutor.ResponseFormatOrSource(opts) != sdktranslator.FormatOpenAI {
+	if prepared.route.Format == sdktranslator.FormatOpenAI && tosunexecutor.ResponseFormatOrSource(opts) != sdktranslator.FormatOpenAI {
 		prepared.capture = e.turns.NewChatCapture(auth.ID, opts, wire)
 	}
-	if prepared.route.Format == sdktranslator.FormatOpenAIResponse && cliproxyexecutor.ResponseFormatOrSource(opts) == sdktranslator.FormatOpenAI {
+	if prepared.route.Format == sdktranslator.FormatOpenAIResponse && tosunexecutor.ResponseFormatOrSource(opts) == sdktranslator.FormatOpenAI {
 		prepared.responsesCapture = e.turns.NewResponsesCapture(auth.ID, opts, wire)
 	}
 	prepared.turn = e.turns.Resolve(auth.ID, input, opts, prepared.route.Format, wire)
@@ -348,10 +348,10 @@ func closeCopilotResponse(body io.Closer) {
 	}
 }
 
-func (e *CopilotExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *CopilotExecutor) CountTokens(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	prepared, err := e.prepare(ctx, auth, req, opts, false, true)
 	if err != nil {
-		return cliproxyexecutor.Response{}, err
+		return tosunexecutor.Response{}, err
 	}
 	var count int64
 	if prepared.route.Format == sdktranslator.FormatClaude {
@@ -359,7 +359,7 @@ func (e *CopilotExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Au
 	} else {
 		enc, errTokenizer := helps.TokenizerForModel(prepared.route.Info.ID)
 		if errTokenizer != nil {
-			return cliproxyexecutor.Response{}, errTokenizer
+			return tosunexecutor.Response{}, errTokenizer
 		}
 		if prepared.route.Format == sdktranslator.FormatOpenAIResponse {
 			count, err = countCodexInputTokens(enc, prepared.body)
@@ -368,10 +368,10 @@ func (e *CopilotExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Au
 		}
 	}
 	if err != nil {
-		return cliproxyexecutor.Response{}, err
+		return tosunexecutor.Response{}, err
 	}
 	var payload []byte
-	switch cliproxyexecutor.ResponseFormatOrSource(opts) {
+	switch tosunexecutor.ResponseFormatOrSource(opts) {
 	case sdktranslator.FormatGemini:
 		payload = common.GeminiTokenCountJSON(count)
 	case sdktranslator.FormatClaude, sdktranslator.FormatOpenAIResponse:
@@ -379,5 +379,5 @@ func (e *CopilotExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Au
 	default:
 		payload = helps.BuildOpenAIUsageJSON(count)
 	}
-	return cliproxyexecutor.Response{Payload: payload, Headers: http.Header{"X-Cpa-Token-Count": {"estimated"}}}, nil
+	return tosunexecutor.Response{Payload: payload, Headers: http.Header{"X-Cpa-Token-Count": {"estimated"}}}, nil
 }

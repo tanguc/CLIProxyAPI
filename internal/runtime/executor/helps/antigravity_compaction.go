@@ -16,7 +16,7 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 const (
@@ -116,12 +116,12 @@ func HasResponsesCompactionItem(payload []byte) bool {
 }
 
 // HasResponsesCompactionTriggerRequest reports whether req.Payload or opts.OriginalRequest contains a compaction_trigger item.
-func HasResponsesCompactionTriggerRequest(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) bool {
+func HasResponsesCompactionTriggerRequest(req tosunexecutor.Request, opts tosunexecutor.Options) bool {
 	return HasResponsesCompactionTrigger(req.Payload) || HasResponsesCompactionTrigger(opts.OriginalRequest)
 }
 
 // ResponsesCompactionSourcePayload selects the source payload containing the compaction trigger or request history.
-func ResponsesCompactionSourcePayload(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) []byte {
+func ResponsesCompactionSourcePayload(req tosunexecutor.Request, opts tosunexecutor.Options) []byte {
 	payload := req.Payload
 	if !HasResponsesCompactionTrigger(payload) && HasResponsesCompactionTrigger(opts.OriginalRequest) {
 		payload = opts.OriginalRequest
@@ -170,7 +170,7 @@ func DropForeignResponsesCompactionItemsDoc(doc *ojson.Doc, provider string) boo
 }
 
 // ExpandResponsesCompactionCapsules drops foreign compaction items and expands recognized CPA compaction capsules in req and opts.
-func ExpandResponsesCompactionCapsules(req *cliproxyexecutor.Request, opts *cliproxyexecutor.Options, provider string) error {
+func ExpandResponsesCompactionCapsules(req *tosunexecutor.Request, opts *tosunexecutor.Options, provider string) error {
 	sameOriginal := req != nil && opts != nil && len(opts.OriginalRequest) > 0 && bytes.Equal(req.Payload, opts.OriginalRequest)
 	if req != nil && len(req.Payload) > 0 {
 		doc := ojson.NewDoc(req.Payload)
@@ -202,7 +202,7 @@ func ExpandResponsesCompactionCapsules(req *cliproxyexecutor.Request, opts *clip
 }
 
 // ExpandRecognizedResponsesCompactionCapsules expands recognized CPA compaction capsules in req and opts while preserving foreign compaction items.
-func ExpandRecognizedResponsesCompactionCapsules(req *cliproxyexecutor.Request, opts *cliproxyexecutor.Options) error {
+func ExpandRecognizedResponsesCompactionCapsules(req *tosunexecutor.Request, opts *tosunexecutor.Options) error {
 	sameOriginal := req != nil && opts != nil && len(opts.OriginalRequest) > 0 && bytes.Equal(req.Payload, opts.OriginalRequest)
 	if req != nil && HasRecognizedResponsesCompactionItem(req.Payload) {
 		expanded, errExpand := ExpandRecognizedAntigravityCompactionCapsules(req.Payload)
@@ -287,7 +287,7 @@ func PrepareAntigravityCompactionSummaryPayloadDoc(doc *ojson.Doc, modelName str
 	_ = doc.Set("stream", false)
 }
 
-// deriveAntigravityCompactionKey derives an AES-256 key from the fixed CLIProxyAPI secret.
+// deriveAntigravityCompactionKey derives an AES-256 key from the fixed tosun-gateway secret.
 func deriveAntigravityCompactionKey() []byte {
 	h := sha256.Sum256([]byte(fixedCompactionKeySecret))
 	return h[:]

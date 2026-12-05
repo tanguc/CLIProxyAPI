@@ -8,7 +8,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 var benchmarkSanitizeOpenAIResponsesReasoningOutput []byte
@@ -514,14 +514,14 @@ func TestSanitizeOpenAIResponsesReasoningEncryptedContent_StripsRouterSuffixOnNo
 	t.Cleanup(internalcache.ClearCodexReasoningReplayCache)
 	const sessionKey = "execution:test-channel-switch"
 	internalcache.CacheCodexReasoningReplayItem("o4-mini", sessionKey, []byte(`{"type":"reasoning","summary":[],"encrypted_content":"`+gptRouted+`"}`))
-	replayReq := cliproxyexecutor.Request{
+	replayReq := tosunexecutor.Request{
 		Model:   "o4-mini",
 		Payload: []byte(`{"model":"o4-mini","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"next"}]}]}`),
 	}
-	replayOpts := cliproxyexecutor.Options{
+	replayOpts := tosunexecutor.Options{
 		SourceFormat: "claude",
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "test-channel-switch",
+			tosunexecutor.ExecutionSessionMetadataKey: "test-channel-switch",
 		},
 	}
 	injected, _, errReplay := applyCodexReasoningReplayCacheRequired(context.Background(), "claude", replayReq, replayOpts, replayReq.Payload)

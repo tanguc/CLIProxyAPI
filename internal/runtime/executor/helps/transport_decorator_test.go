@@ -11,10 +11,10 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/httptransport"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type observingTransport struct {

@@ -9,8 +9,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/google/uuid"
 	internallogging "github.com/tanguc/tosun-gateway/v8/internal/logging"
-	coresession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	coresession "github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func init() {

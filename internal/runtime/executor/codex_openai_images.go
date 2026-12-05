@@ -23,8 +23,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -59,7 +59,7 @@ type codexImageCallResult struct {
 	Quality       string
 }
 
-func isCodexOpenAIImageRequest(opts cliproxyexecutor.Options) bool {
+func isCodexOpenAIImageRequest(opts tosunexecutor.Options) bool {
 	if !strings.EqualFold(strings.TrimSpace(opts.SourceFormat.String()), codexOpenAIImageSourceFormat) {
 		return false
 	}
@@ -81,8 +81,8 @@ func (e *CodexExecutor) resolveGPTImage2BaseModel() string {
 	return resolveCodexGPTImage2BaseModel(e.cfg)
 }
 
-func (e *CodexExecutor) executeOpenAIImage(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (resp cliproxyexecutor.Response, err error) {
-	ctx = cliproxyauth.WithCodexClientRequest(ctx, true)
+func (e *CodexExecutor) executeOpenAIImage(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (resp tosunexecutor.Response, err error) {
+	ctx = tosunauth.WithCodexClientRequest(ctx, true)
 	apiKey, baseURL := codexCredsForRequest(ctx, auth)
 	if errSIWC := ensureCodexSIWCCredentialsForRequest(ctx, auth, apiKey); errSIWC != nil {
 		return resp, errSIWC
@@ -183,7 +183,7 @@ func (e *CodexExecutor) executeOpenAIImage(ctx context.Context, auth *cliproxyau
 			if errOutput != nil {
 				return resp, errOutput
 			}
-			return cliproxyexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}, nil
+			return tosunexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}, nil
 		}
 	}
 
@@ -191,8 +191,8 @@ func (e *CodexExecutor) executeOpenAIImage(ctx context.Context, auth *cliproxyau
 	return resp, err
 }
 
-func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (_ *cliproxyexecutor.StreamResult, err error) {
-	ctx = cliproxyauth.WithCodexClientRequest(ctx, true)
+func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (_ *tosunexecutor.StreamResult, err error) {
+	ctx = tosunauth.WithCodexClientRequest(ctx, true)
 	apiKey, baseURL := codexCredsForRequest(ctx, auth)
 	if errSIWC := ensureCodexSIWCCredentialsForRequest(ctx, auth, apiKey); errSIWC != nil {
 		return nil, errSIWC
@@ -259,7 +259,7 @@ func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *clip
 		return nil, err
 	}
 
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	go func() {
 		defer close(out)
 		defer func() {
@@ -270,7 +270,7 @@ func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *clip
 
 		sendPayload := func(payload []byte) bool {
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Payload: payload}:
+			case out <- tosunexecutor.StreamChunk{Payload: payload}:
 				return true
 			case <-ctx.Done():
 				return false
@@ -278,7 +278,7 @@ func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *clip
 		}
 		sendError := func(errSend error) bool {
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: errSend}:
+			case out <- tosunexecutor.StreamChunk{Err: errSend}:
 				return true
 			case <-ctx.Done():
 				return false
@@ -340,11 +340,11 @@ func (e *CodexExecutor) executeOpenAIImageStream(ctx context.Context, auth *clip
 			sendError(errScan)
 		}
 	}()
-	return &cliproxyexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
 }
 
-func (e *CodexExecutor) executeDirectOpenAIImage(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, endpointPath string) (resp cliproxyexecutor.Response, err error) {
-	ctx = cliproxyauth.WithCodexClientRequest(ctx, true)
+func (e *CodexExecutor) executeDirectOpenAIImage(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, endpointPath string) (resp tosunexecutor.Response, err error) {
+	ctx = tosunauth.WithCodexClientRequest(ctx, true)
 	body, contentType, model, errPrepare := e.prepareDirectOpenAIImageBody(auth, req, opts, false)
 	if errPrepare != nil {
 		return resp, errPrepare
@@ -413,11 +413,11 @@ func (e *CodexExecutor) executeDirectOpenAIImage(ctx context.Context, auth *clip
 
 	reporter.Publish(ctx, helps.ParseOpenAIImageUsage(body, data, contentType))
 	reporter.EnsurePublished(ctx)
-	return cliproxyexecutor.Response{Payload: data, Headers: httpResp.Header.Clone()}, nil
+	return tosunexecutor.Response{Payload: data, Headers: httpResp.Header.Clone()}, nil
 }
 
-func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, endpointPath string) (_ *cliproxyexecutor.StreamResult, err error) {
-	ctx = cliproxyauth.WithCodexClientRequest(ctx, true)
+func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, endpointPath string) (_ *tosunexecutor.StreamResult, err error) {
+	ctx = tosunauth.WithCodexClientRequest(ctx, true)
 	body, contentType, model, errPrepare := e.prepareDirectOpenAIImageBody(auth, req, opts, true)
 	if errPrepare != nil {
 		return nil, errPrepare
@@ -481,7 +481,7 @@ func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth
 		return nil, err
 	}
 
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	go func() {
 		defer close(out)
 		var streamUsage helps.StreamUsageBuffer
@@ -504,7 +504,7 @@ func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth
 				helps.AppendAPIResponseChunk(ctx, e.cfg, chunk)
 				usageObserver.Feed(chunk)
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: chunk}:
+				case out <- tosunexecutor.StreamChunk{Payload: chunk}:
 				case <-ctx.Done():
 					return
 				}
@@ -517,7 +517,7 @@ func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth
 						reporter.PublishFailure(ctx, errRead)
 					}
 					select {
-					case out <- cliproxyexecutor.StreamChunk{Err: errRead}:
+					case out <- tosunexecutor.StreamChunk{Err: errRead}:
 					case <-ctx.Done():
 					}
 				}
@@ -525,10 +525,10 @@ func (e *CodexExecutor) executeDirectOpenAIImageStream(ctx context.Context, auth
 			}
 		}
 	}()
-	return &cliproxyexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
 }
 
-func codexDirectOpenAIImageEndpoint(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func codexDirectOpenAIImageEndpoint(req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	if codexDirectOpenAIImageRouteModel(req, opts) == "" {
 		return ""
 	}
@@ -542,7 +542,7 @@ func codexDirectOpenAIImageEndpoint(req cliproxyexecutor.Request, opts cliproxye
 	return ""
 }
 
-func (e *CodexExecutor) prepareDirectOpenAIImageBody(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, stream bool) ([]byte, string, string, error) {
+func (e *CodexExecutor) prepareDirectOpenAIImageBody(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options, stream bool) ([]byte, string, string, error) {
 	model := e.directOpenAIImageModel(auth, req, opts)
 	if model == "" {
 		return nil, "", "", fmt.Errorf("unsupported direct OpenAI image model %q", req.Model)
@@ -554,7 +554,7 @@ func (e *CodexExecutor) prepareDirectOpenAIImageBody(auth *cliproxyauth.Auth, re
 	return body, contentType, model, nil
 }
 
-func codexPrepareDirectOpenAIImagePayload(req cliproxyexecutor.Request, opts cliproxyexecutor.Options, model string, stream bool) ([]byte, string, error) {
+func codexPrepareDirectOpenAIImagePayload(req tosunexecutor.Request, opts tosunexecutor.Options, model string, stream bool) ([]byte, string, error) {
 	contentType := opts.Headers.Get("Content-Type")
 	path := strings.TrimSpace(helps.PayloadRequestPath(opts))
 	if strings.HasSuffix(path, codexImagesEditsPath) {
@@ -709,7 +709,7 @@ func codexOpenAIImageEditFormJSONPath(key string) string {
 	}
 }
 
-func codexDirectOpenAIImageRouteModel(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func codexDirectOpenAIImageRouteModel(req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	// Multipart handlers supply the requested model separately from the raw form.
 	requestedModel := helps.PayloadRequestedModel(opts, "")
 	payloadModel := ""
@@ -725,7 +725,7 @@ func codexDirectOpenAIImageRouteModel(req cliproxyexecutor.Request, opts cliprox
 	return ""
 }
 
-func (e *CodexExecutor) directOpenAIImageModel(auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func (e *CodexExecutor) directOpenAIImageModel(auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	routeModel := codexDirectOpenAIImageRouteModel(req, opts)
 	if routeModel == "" {
 		return ""
@@ -771,7 +771,7 @@ func codexIsDirectOpenAIImageModel(model string) bool {
 	}
 }
 
-func (e *CodexExecutor) prepareCodexOpenAIImageBody(ctx context.Context, auth *cliproxyauth.Auth, body []byte, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, mainModel string) ([]byte, error) {
+func (e *CodexExecutor) prepareCodexOpenAIImageBody(ctx context.Context, auth *tosunauth.Auth, body []byte, req tosunexecutor.Request, opts tosunexecutor.Options, mainModel string) ([]byte, error) {
 	doc, err := e.prepareCodexOpenAIImageDoc(ctx, auth, body, req, opts, mainModel)
 	if err != nil {
 		return nil, err
@@ -779,7 +779,7 @@ func (e *CodexExecutor) prepareCodexOpenAIImageBody(ctx context.Context, auth *c
 	return doc.Bytes(), nil
 }
 
-func (e *CodexExecutor) prepareCodexOpenAIImageDoc(ctx context.Context, auth *cliproxyauth.Auth, body []byte, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, mainModel string) (*ojson.Doc, error) {
+func (e *CodexExecutor) prepareCodexOpenAIImageDoc(ctx context.Context, auth *tosunauth.Auth, body []byte, req tosunexecutor.Request, opts tosunexecutor.Options, mainModel string) (*ojson.Doc, error) {
 	doc := ojson.NewDoc(body)
 	mainModel = strings.TrimSpace(mainModel)
 	if mainModel == "" {
@@ -799,7 +799,7 @@ func (e *CodexExecutor) prepareCodexOpenAIImageDoc(ctx context.Context, auth *cl
 	return doc, nil
 }
 
-func recordCodexOpenAIImageRequest(ctx context.Context, cfg *config.Config, provider string, auth *cliproxyauth.Auth, url string, headers http.Header, body []byte) {
+func recordCodexOpenAIImageRequest(ctx context.Context, cfg *config.Config, provider string, auth *tosunauth.Auth, url string, headers http.Header, body []byte) {
 	var authID, authLabel, authType, authValue string
 	if auth != nil {
 		authID = auth.ID
@@ -819,7 +819,7 @@ func recordCodexOpenAIImageRequest(ctx context.Context, cfg *config.Config, prov
 	})
 }
 
-func codexPrepareOpenAIImageRequest(req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (codexOpenAIImagePreparedRequest, error) {
+func codexPrepareOpenAIImageRequest(req tosunexecutor.Request, opts tosunexecutor.Options) (codexOpenAIImagePreparedRequest, error) {
 	path := helps.PayloadRequestPath(opts)
 	if strings.HasSuffix(path, codexImagesGenerationsPath) {
 		return codexPrepareOpenAIImageGenerationJSON(req.Payload, req.Model)

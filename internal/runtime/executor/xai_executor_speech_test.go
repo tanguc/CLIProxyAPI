@@ -16,13 +16,13 @@ import (
 	xaiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestXAISpeechRequestURLStaysOnOfficialAPI(t *testing.T) {
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Attributes: map[string]string{
 			"auth_kind": "oauth",
 			"base_url":  xaiauth.CLIChatProxyBaseURL,
@@ -37,7 +37,7 @@ func TestXAISpeechRequestURLStaysOnOfficialAPI(t *testing.T) {
 		t.Fatalf("speech URL pinned to CLI chat proxy: %s", got)
 	}
 
-	custom := &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://gateway.example/v1"}}
+	custom := &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://gateway.example/v1"}}
 	if got := xaiSpeechRequestURL(custom); got != "https://gateway.example/v1/tts" {
 		t.Fatalf("custom speech URL = %q", got)
 	}
@@ -70,7 +70,7 @@ func TestXAIExecutorExecuteSpeechPostsAudioRequest(t *testing.T) {
 	defer server.Close()
 
 	exec := NewXAIExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":  server.URL + "/v1",
@@ -78,10 +78,10 @@ func TestXAIExecutorExecuteSpeechPostsAudioRequest(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	resp, err := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	resp, err := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "grok-tts",
 		Payload: []byte(body),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-speech"),
 	})
 	if err != nil {
@@ -115,7 +115,7 @@ func TestXAIExecutorExecuteSpeechPostsAudioRequest(t *testing.T) {
 
 func TestXAIExecutorExecuteStreamRejectsSpeech(t *testing.T) {
 	exec := NewXAIExecutor(&config.Config{})
-	_, err := exec.ExecuteStream(context.Background(), &cliproxyauth.Auth{}, cliproxyexecutor.Request{}, cliproxyexecutor.Options{
+	_, err := exec.ExecuteStream(context.Background(), &tosunauth.Auth{}, tosunexecutor.Request{}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType),
 	})
 	if err == nil || !strings.Contains(err.Error(), "streaming not supported") {
@@ -146,7 +146,7 @@ func TestXAIExecutorExecuteSpeechPayloadRulesMatchOpenAIProtocol(t *testing.T) {
 		Params: map[string]any{"voice_id": "ara", "language": "en"},
 	}}}}
 	exec := NewXAIExecutor(cfg)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "xai",
 		Attributes: map[string]string{
 			"base_url":  server.URL + "/v1",
@@ -154,10 +154,10 @@ func TestXAIExecutorExecuteSpeechPayloadRulesMatchOpenAIProtocol(t *testing.T) {
 		},
 		Metadata: map[string]any{"access_token": "xai-token"},
 	}
-	_, err := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "grok-tts",
 		Payload: []byte(body),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType),
 	})
 	if err != nil {
@@ -208,7 +208,7 @@ func TestXAIExecutorExecuteSpeechUpstreamErrorScope(t *testing.T) {
 			defer server.Close()
 
 			exec := NewXAIExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider: "xai",
 				Attributes: map[string]string{
 					"base_url":  server.URL + "/v1",
@@ -216,10 +216,10 @@ func TestXAIExecutorExecuteSpeechUpstreamErrorScope(t *testing.T) {
 				},
 				Metadata: map[string]any{"access_token": "xai-token"},
 			}
-			_, err := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+			_, err := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 				Model:   "grok-tts",
 				Payload: []byte(`{"text":"hello","voice_id":"nope","language":"auto"}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType),
 			})
 			if err == nil {
@@ -235,33 +235,33 @@ func TestXAIExecutorExecuteSpeechUpstreamErrorScope(t *testing.T) {
 			if tt.wantScoped {
 				assertRequestScopedTestError(t, err)
 				if !isRequestScopedExecutorError(err) {
-					t.Fatalf("error %T is not recognized as cliproxyexecutor.RequestScopedError", err)
+					t.Fatalf("error %T is not recognized as tosunexecutor.RequestScopedError", err)
 				}
 				return
 			}
 			assertNotRequestScopedTestError(t, err)
 			if isRequestScopedExecutorError(err) {
-				t.Fatalf("error %T unexpectedly recognized as cliproxyexecutor.RequestScopedError", err)
+				t.Fatalf("error %T unexpectedly recognized as tosunexecutor.RequestScopedError", err)
 			}
 		})
 	}
 }
 
 func isRequestScopedExecutorError(err error) bool {
-	var requestErr cliproxyexecutor.RequestScopedError
+	var requestErr tosunexecutor.RequestScopedError
 	return errors.As(err, &requestErr) && requestErr.IsRequestScoped()
 }
 
-func newXAISpeechScopeManager(t *testing.T, baseURL string, count int) (*cliproxyauth.Manager, []string) {
+func newXAISpeechScopeManager(t *testing.T, baseURL string, count int) (*tosunauth.Manager, []string) {
 	t.Helper()
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetRetryConfig(0, 0, 0)
 	manager.RegisterExecutor(NewXAIExecutor(&config.Config{}))
 
 	reg := registry.GetGlobalRegistry()
 	authIDs := make([]string, 0, count)
 	for i := 0; i < count; i++ {
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       uuid.NewString() + "-xai-speech-scope",
 			Provider: "xai",
 			Attributes: map[string]string{
@@ -294,10 +294,10 @@ func TestXAIExecutorSpeechUnknownVoiceDoesNotRotateOrCoolCredentials(t *testing.
 	manager, authIDs := newXAISpeechScopeManager(t, server.URL, 2)
 	reg := registry.GetGlobalRegistry()
 
-	_, err := manager.Execute(context.Background(), []string{"xai"}, cliproxyexecutor.Request{
+	_, err := manager.Execute(context.Background(), []string{"xai"}, tosunexecutor.Request{
 		Model:   "grok-tts",
 		Payload: []byte(`{"text":"hello","voice_id":"nope","language":"auto"}`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType)})
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType)})
 	if err == nil {
 		t.Fatal("Execute() error = nil, want upstream 404")
 	}
@@ -335,10 +335,10 @@ func TestXAIExecutorSpeechModelNotFoundRotatesCredentials(t *testing.T) {
 
 	manager, _ := newXAISpeechScopeManager(t, server.URL, 2)
 
-	_, err := manager.Execute(context.Background(), []string{"xai"}, cliproxyexecutor.Request{
+	_, err := manager.Execute(context.Background(), []string{"xai"}, tosunexecutor.Request{
 		Model:   "grok-tts",
 		Payload: []byte(`{"text":"hello","voice_id":"eve","language":"auto"}`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType)})
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FromString(xaiSpeechHandlerType)})
 	if err == nil {
 		t.Fatal("Execute() error = nil, want upstream 404")
 	}

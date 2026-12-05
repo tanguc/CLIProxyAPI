@@ -9,7 +9,7 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type proxyCapturingAuthenticator struct {

@@ -10,7 +10,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/signature"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func openaiResponsesReasoningSummaryIsEmpty(summary ojson.Result) bool {
@@ -118,7 +118,7 @@ func sanitizeOpenAIResponsesReasoningEncryptedContentWithCompatDoc(ctx context.C
 // resolveResponsesSignatureTargetModel returns the canonical model name to use
 // for reasoning signature target checks, falling back to the client-requested
 // model when an upstream alias mapping hides the Meta Muse family name.
-func resolveResponsesSignatureTargetModel(baseModel string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func resolveResponsesSignatureTargetModel(baseModel string, req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	if signature.SignatureProviderFromModelName(baseModel) != signature.SignatureProviderUnknown {
 		return baseModel
 	}
@@ -130,7 +130,7 @@ func resolveResponsesSignatureTargetModel(baseModel string, req cliproxyexecutor
 	return baseModel
 }
 
-func resolveMetaSignatureTargetModel(baseModel string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) string {
+func resolveMetaSignatureTargetModel(baseModel string, req tosunexecutor.Request, opts tosunexecutor.Options) string {
 	targetModel := resolveResponsesSignatureTargetModel(baseModel, req, opts)
 	if signature.SignatureProviderFromModelName(targetModel) == signature.SignatureProviderMeta {
 		return targetModel

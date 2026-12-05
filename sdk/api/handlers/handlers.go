@@ -1,4 +1,4 @@
-// Package handlers provides core API handler functionality for the CLI Proxy API server.
+// Package handlers provides core API handler functionality for the tosun-gateway server.
 // It includes common types, client management, load balancing, and error handling
 // shared across all API endpoint handlers (OpenAI, Claude, Gemini).
 package handlers
@@ -21,12 +21,12 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coresession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	"github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/httptransport"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coresession "github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	"golang.org/x/net/context"
 )
 

@@ -14,9 +14,9 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/kvstore"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -39,7 +39,7 @@ func TestAntigravityThinkingGroupsGenerate(t *testing.T) {
 	auth := newIssue7865TestAuth("thinking-groups-home")
 	scope := strings.Repeat("a", 64)
 	auth.Metadata["disable_cooling"] = true
-	auth.Attributes = map[string]string{cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scope}
+	auth.Attributes = map[string]string{tosunauth.AntigravityModelEnumHomeScopeAttribute: scope}
 	key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 	const high = "gemini-3.8-flash-high"
 	const low = "gemini-3.8-flash-low"
@@ -101,7 +101,7 @@ func TestAntigravityThinkingGroupsProtocols(t *testing.T) {
 	useFakeAntigravityKVClient(t, client, true, nil)
 	auth := newIssue7865TestAuth("thinking-groups-protocols")
 	scope := strings.Repeat("b", 64)
-	auth.Attributes = map[string]string{cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scope}
+	auth.Attributes = map[string]string{tosunauth.AntigravityModelEnumHomeScopeAttribute: scope}
 	key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 	client.values[key] = []byte(`{
 		"scope":"` + scope + `",
@@ -158,7 +158,7 @@ func TestAntigravityThinkingGroupsCountTokensPreservesSmallerMaxOutputTokens(t *
 	useFakeAntigravityKVClient(t, client, true, nil)
 	auth := newIssue7865TestAuth("thinking-groups-count-tokens-cap")
 	scope := strings.Repeat("d", 64)
-	auth.Attributes = map[string]string{cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scope}
+	auth.Attributes = map[string]string{tosunauth.AntigravityModelEnumHomeScopeAttribute: scope}
 	key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 	client.values[key] = []byte(`{
 		"scope":"` + scope + `",
@@ -181,7 +181,7 @@ func TestAntigravityThinkingGroupsPayloadRulesLast(t *testing.T) {
 	useFakeAntigravityKVClient(t, client, true, nil)
 	auth := newIssue7865TestAuth("thinking-groups-payload")
 	scope := strings.Repeat("c", 64)
-	auth.Attributes = map[string]string{cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scope}
+	auth.Attributes = map[string]string{tosunauth.AntigravityModelEnumHomeScopeAttribute: scope}
 	key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 	client.values[key] = []byte(`{"scope":"` + scope + `","models":{"gemini-demo-high":"HIGH_ENUM","gemini-demo-low":"LOW_ENUM"},"thinkingGroups":{"gemini-demo":{"high":40000,"low":50000}}}`)
 	const model = "gemini-demo-high"
@@ -207,7 +207,7 @@ func TestAntigravityThinkingGroupsPayloadRulesLast(t *testing.T) {
 
 type antigravityThinkingGroupsDispatcher struct {
 	t     *testing.T
-	auths []*cliproxyauth.Auth
+	auths []*tosunauth.Auth
 	calls int
 }
 
@@ -261,9 +261,9 @@ func TestAntigravityThinkingGroupsHomeRetry(t *testing.T) {
 	const low = "gemini-retry-low"
 	const high = "gemini-retry-high"
 	const xhigh = "gemini-retry-xhigh"
-	for i, auth := range []*cliproxyauth.Auth{first, second} {
+	for i, auth := range []*tosunauth.Auth{first, second} {
 		scope := strings.Repeat(string(rune('a'+i)), 64)
-		auth.Attributes = map[string]string{cliproxyauth.AntigravityModelEnumHomeScopeAttribute: scope, "base_url": server.URL}
+		auth.Attributes = map[string]string{tosunauth.AntigravityModelEnumHomeScopeAttribute: scope, "base_url": server.URL}
 		auth.Metadata["disable_cooling"] = true
 		key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 		models := map[string]string{low: "SECOND_LOW", high: "SECOND_HIGH"}
@@ -275,15 +275,15 @@ func TestAntigravityThinkingGroupsHomeRetry(t *testing.T) {
 		client.values[key] = mustAntigravityJSON(t, map[string]any{"scope": scope, "models": models, "thinkingGroups": map[string]map[string]int{"gemini-retry": levels}})
 	}
 	cfg := &config.Config{Home: config.HomeConfig{Enabled: true}}
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetConfig(cfg)
 	manager.SetRetryConfig(0, time.Second, 2)
 	manager.RegisterExecutor(NewAntigravityExecutor(cfg))
-	dispatch := &antigravityThinkingGroupsDispatcher{t: t, auths: []*cliproxyauth.Auth{first, second}}
+	dispatch := &antigravityThinkingGroupsDispatcher{t: t, auths: []*tosunauth.Auth{first, second}}
 	manager.PublishHomeDispatch(dispatch, executionregistry.New(), 1)
 
-	req := cliproxyexecutor.Request{Model: low, Payload: []byte(`{"reasoning_effort":"xhigh","messages":[{"role":"user","content":"hi"}]}`)}
-	if _, errExecute := manager.Execute(t.Context(), []string{"antigravity"}, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI}); errExecute != nil {
+	req := tosunexecutor.Request{Model: low, Payload: []byte(`{"reasoning_effort":"xhigh","messages":[{"role":"user","content":"hi"}]}`)}
+	if _, errExecute := manager.Execute(t.Context(), []string{"antigravity"}, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI}); errExecute != nil {
 		t.Fatal(errExecute)
 	}
 	if dispatch.calls != 2 || len(bodies) != 2 {
@@ -294,12 +294,12 @@ func TestAntigravityThinkingGroupsHomeRetry(t *testing.T) {
 	assertAntigravityThinkingGroupRequest(t, <-bodies, "model", low, "SECOND_LOW", "HIGH", 0)
 }
 
-func captureAntigravityThinkingGroupRequest(t *testing.T, cfg *config.Config, auth *cliproxyauth.Auth, model string, format sdktranslator.Format, payload, path string, requested ...string) ojson.Result {
+func captureAntigravityThinkingGroupRequest(t *testing.T, cfg *config.Config, auth *tosunauth.Auth, model string, format sdktranslator.Format, payload, path string, requested ...string) ojson.Result {
 	t.Helper()
 	const response = `{"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1,"totalTokenCount":2}}}`
 	var body []byte
 	var gotPath string
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 		gotPath = r.URL.Path
 		var errRead error
 		body, errRead = io.ReadAll(r.Body)
@@ -315,10 +315,10 @@ func captureAntigravityThinkingGroupRequest(t *testing.T, cfg *config.Config, au
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(out)), Header: http.Header{"Content-Type": []string{contentType}}}, nil
 	}))
 	exec := NewAntigravityExecutor(cfg)
-	req := cliproxyexecutor.Request{Model: model, Payload: []byte(payload)}
-	opts := cliproxyexecutor.Options{SourceFormat: format, ResponseFormat: sdktranslator.FormatGemini, OriginalRequest: req.Payload}
+	req := tosunexecutor.Request{Model: model, Payload: []byte(payload)}
+	opts := tosunexecutor.Options{SourceFormat: format, ResponseFormat: sdktranslator.FormatGemini, OriginalRequest: req.Payload}
 	if len(requested) > 0 {
-		opts.Metadata = map[string]any{cliproxyexecutor.RequestedModelMetadataKey: requested[0]}
+		opts.Metadata = map[string]any{tosunexecutor.RequestedModelMetadataKey: requested[0]}
 	}
 	switch path {
 	case antigravityCountTokensPath:

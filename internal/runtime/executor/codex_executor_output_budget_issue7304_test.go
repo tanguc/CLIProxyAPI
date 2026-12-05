@@ -16,8 +16,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -87,15 +87,15 @@ func TestCodexVerifyInferenceMinimumOutputBudget_Issue7304(t *testing.T) {
 	server, requests := codexMinimumBudgetUpstream(t)
 
 	executor := NewCodexExecutor(&config.Config{})
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(executor)
 
-	ctx := cliproxyauth.WithSkipPersist(context.Background())
-	auth := &cliproxyauth.Auth{
+	ctx := tosunauth.WithSkipPersist(context.Background())
+	auth := &tosunauth.Auth{
 		ID:         "codex-verify-7304.json",
 		FileName:   "codex-verify-7304.json",
 		Provider:   "codex",
-		Status:     cliproxyauth.StatusActive,
+		Status:     tosunauth.StatusActive,
 		Attributes: map[string]string{"base_url": server.URL},
 		Metadata: map[string]any{
 			"type":          "codex",
@@ -179,12 +179,12 @@ func TestCodexSmallOutputBudgetsAllSourceFormats_Issue7304(t *testing.T) {
 				t.Run(fmt.Sprintf("%s/websocket=%t/stream=%t", tc.name, useWebsocket, stream), func(t *testing.T) {
 					server, requests := codexMinimumBudgetUpstream(t)
 					cfg := &config.Config{Payload: tc.rules}
-					var executor cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+					var executor tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 					if useWebsocket {
 						executor = NewCodexWebsocketsExecutor(cfg)
 					}
-					req := cliproxyexecutor.Request{Model: "gpt-5.6-sol", Payload: []byte(tc.payload)}
-					opts := cliproxyexecutor.Options{SourceFormat: tc.from, Stream: stream}
+					req := tosunexecutor.Request{Model: "gpt-5.6-sol", Payload: []byte(tc.payload)}
+					opts := tosunexecutor.Options{SourceFormat: tc.from, Stream: stream}
 					auth := codexOAuthTestAuth(server.URL)
 					auth.ID = "codex-output-budget-7304-test"
 

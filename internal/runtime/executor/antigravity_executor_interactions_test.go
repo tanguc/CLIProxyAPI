@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -48,17 +48,17 @@ func TestAntigravityExecutorExecuteStreamInteractionsEmitsDoneAfterSplitTerminal
 	})
 
 	executor := NewAntigravityExecutor(&config.Config{Antigravity: config.AntigravityConfig{}, RequestRetry: 1})
-	result, errExecute := executor.ExecuteStream(ctx, &cliproxyauth.Auth{
+	result, errExecute := executor.ExecuteStream(ctx, &tosunauth.Auth{
 		Metadata: map[string]any{
 			"access_token": "token-123",
 			"expired":      time.Now().Add(24 * time.Hour).Format(time.RFC3339),
 			"project_id":   "project-1",
 		},
 		Attributes: map[string]string{"base_url": server.URL},
-	}, cliproxyexecutor.Request{
+	}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: []byte(`{"model":"gemini-3.8-flash-high","input":"hi","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Stream:         true,
@@ -166,17 +166,17 @@ func TestAntigravityExecutorExecuteStreamInteractionsNoTerminalOnReadError(t *te
 	defer server.Close()
 
 	executor := NewAntigravityExecutor(&config.Config{Antigravity: config.AntigravityConfig{}, RequestRetry: 1})
-	result, errExecute := executor.ExecuteStream(context.Background(), &cliproxyauth.Auth{
+	result, errExecute := executor.ExecuteStream(context.Background(), &tosunauth.Auth{
 		Metadata: map[string]any{
 			"access_token": "token-123",
 			"expired":      time.Now().Add(24 * time.Hour).Format(time.RFC3339),
 			"project_id":   "project-1",
 		},
 		Attributes: map[string]string{"base_url": server.URL},
-	}, cliproxyexecutor.Request{
+	}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: []byte(`{"model":"gemini-3.8-flash-high","input":"hi","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Stream:         true,
@@ -222,7 +222,7 @@ func TestAntigravityExecutorExecuteStreamTranslatesInteractionsRequest(t *testin
 	defer server.Close()
 
 	exec := NewAntigravityExecutor(&config.Config{RequestRetry: 1})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "interactions-antigravity-stream-auth",
 		Provider: "antigravity",
 		Attributes: map[string]string{
@@ -235,10 +235,10 @@ func TestAntigravityExecutorExecuteStreamTranslatesInteractionsRequest(t *testin
 		},
 	}
 	payload := []byte(`{"model":"gemini-3.8-flash-high","input":[{"type":"user_input","content":[{"type":"text","text":"hi"}]}],"tools":[{"name":"get_weather","description":"weather","type":"function","parameters":{"type":"object","properties":{"location":{"type":"string"}},"required":["location"]}}],"generation_config":{"tool_choice":"auto","thinking_level":"high","thinking_summaries":"auto"},"stream":true,"store":false}`)
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatInteractions,
 		ResponseFormat:  sdktranslator.FormatInteractions,
 		Stream:          true,

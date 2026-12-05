@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/MoeForge/moego/ojson"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 const claudeOAuthToolAliasStateLimit = 1024
@@ -185,4 +185,4 @@ func (claudeThreadNotFoundError) ResponseBody() []byte {
 	return []byte(`{"type":"error","error":{"type":"not_found_error","message":"` + claudeThreadNotFoundErrorMessage + `"}}`)
 }
 
-var _ cliproxyexecutor.RequestScopedError = claudeThreadNotFoundError{}
+var _ tosunexecutor.RequestScopedError = claudeThreadNotFoundError{}

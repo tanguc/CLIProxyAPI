@@ -12,8 +12,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -65,9 +65,9 @@ func TestDevinExecutorRefusesAnUnsendableMediaOnlyTurnBeforeCallingUpstream(t *t
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			exec := NewDevinExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{ID: "devin-media-only", Provider: "devin", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
-			req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(tc.payload)}
-			opts := cliproxyexecutor.Options{SourceFormat: tc.source}
+			auth := &tosunauth.Auth{ID: "devin-media-only", Provider: "devin", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+			req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(tc.payload)}
+			opts := tosunexecutor.Options{SourceFormat: tc.source}
 
 			_, errExecute := exec.Execute(context.Background(), auth, req, opts)
 			requireDevinUnsupportedPart(t, errExecute, tc.wantPart)
@@ -85,15 +85,15 @@ func TestDevinExecutorRefusesAnUnsendableMediaOnlyTurnBeforeCallingUpstream(t *t
 
 func TestDevinExecutorSendsTextBesideUnsendableMediaWithoutAPlaceholder(t *testing.T) {
 	exec := NewDevinExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{ID: "devin-text-beside-media", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatInteractions}
+	auth := &tosunauth.Auth{ID: "devin-text-beside-media", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatInteractions}
 	cases := map[string]string{
 		"same step":         `{"type":"user_input","content":[{"type":"text","text":"keep me"},{"type":"image","mime_type":"image/png","uri":"https://example.test/a.png"}]}`,
 		"neighbouring step": `{"type":"user_input","content":[{"type":"text","text":"keep me"}]},{"type":"user_input","content":[{"type":"image","mime_type":"image/png","uri":"https://example.test/a.png"}]}`,
 	}
 	for name, steps := range cases {
 		t.Run(name, func(t *testing.T) {
-			req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(devinInteractionsPayload(steps))}
+			req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(devinInteractionsPayload(steps))}
 			httpReq, _, _, err := exec.prepareDevinHTTPRequest(context.Background(), auth, req, opts)
 			if err != nil {
 				t.Fatalf("prepareDevinHTTPRequest: %v", err)
@@ -116,13 +116,13 @@ func TestDevinExecutorSendsTextBesideUnsendableMediaWithoutAPlaceholder(t *testi
 
 func TestDevinExecutorStillSendsInlineImages(t *testing.T) {
 	exec := NewDevinExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{ID: "devin-inline-image", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatInteractions}
+	auth := &tosunauth.Auth{ID: "devin-inline-image", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatInteractions}
 	for _, part := range []string{
 		`{"type":"image","mime_type":"image/png","data":"aGVsbG8="}`,
 		`{"type":"image","mime_type":"image/png","uri":"data:image/png;base64,aGVsbG8="}`,
 	} {
-		req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(devinInteractionsPayload(`{"type":"user_input","content":[` + part + `]}`))}
+		req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(devinInteractionsPayload(`{"type":"user_input","content":[` + part + `]}`))}
 		httpReq, _, _, err := exec.prepareDevinHTTPRequest(context.Background(), auth, req, opts)
 		if err != nil {
 			t.Fatalf("prepareDevinHTTPRequest(%s): %v", part, err)

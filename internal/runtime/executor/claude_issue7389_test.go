@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/MoeForge/moego/regexp"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -83,15 +83,15 @@ func claudeIssue7389RunRoundTrip(t *testing.T, attrs map[string]string, format s
 		}
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 	})
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 	executor := NewClaudeExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: attrs}
+	auth := &tosunauth.Auth{Attributes: attrs}
 	payload := sourcePayload
 	if stream && format == sdktranslator.FormatClaude {
 		payload = strings.Replace(payload, `"max_tokens":256,`, `"max_tokens":256,"stream":true,`, 1)
 	}
-	request := cliproxyexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(payload)}
-	options := cliproxyexecutor.Options{SourceFormat: format, Stream: stream}
+	request := tosunexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(payload)}
+	options := tosunexecutor.Options{SourceFormat: format, Stream: stream}
 
 	var output []byte
 	if stream {
@@ -131,11 +131,11 @@ func TestClaudeIssue7389CountTokensDoesNotSendRejectedPropertyNames(t *testing.T
 		upstreamBody, _ = io.ReadAll(req.Body)
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"input_tokens":12}`)), Request: req}, nil
 	})
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 	executor := NewClaudeExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-7389"}}
-	request := cliproxyexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(claudeIssue7389ClaudePayload)}
-	if _, err := executor.CountTokens(ctx, auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}); err != nil {
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-7389"}}
+	request := tosunexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(claudeIssue7389ClaudePayload)}
+	if _, err := executor.CountTokens(ctx, auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}); err != nil {
 		t.Fatalf("CountTokens() error = %v", err)
 	}
 	claudeIssue7389AssertUpstream(t, upstreamBody)
@@ -152,16 +152,16 @@ func TestClaudeIssue7389PayloadRulesRunAfterSchemaFallback(t *testing.T) {
 				body := claudeIssue7389SSEResponse("list_merge_requests")
 				return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 			models := []config.PayloadModelRule{{Name: "claude-opus-5-5"}}
 			cfg := &config.Config{Payload: config.PayloadConfig{
 				Override:    []config.PayloadRule{{Models: models, Params: map[string]any{"tools.0.description": "configured"}}},
 				OverrideRaw: []config.PayloadRule{{Models: models, Params: map[string]any{"tools.0.input_schema": `{"type":"object","properties":{"configured[x]":{"type":"string"}}}`}}},
 			}}
 			executor := NewClaudeExecutor(cfg)
-			auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-7389"}}
-			request := cliproxyexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(claudeIssue7389ResponsesPayload)}
-			options := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, Stream: stream}
+			auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-7389"}}
+			request := tosunexecutor.Request{Model: "claude-opus-5-5", Payload: []byte(claudeIssue7389ResponsesPayload)}
+			options := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, Stream: stream}
 			if stream {
 				result, err := executor.ExecuteStream(ctx, auth, request, options)
 				if err != nil {

@@ -21,8 +21,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAPICallUsesRequestProxyURL(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // PluginAuthParser parses auth JSON owned by plugin providers.

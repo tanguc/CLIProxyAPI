@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // DoVertexImport imports a Google Cloud service account key JSON and persists

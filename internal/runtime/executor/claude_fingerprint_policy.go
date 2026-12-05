@@ -10,7 +10,7 @@ import (
 	claudeauth "github.com/tanguc/tosun-gateway/v8/internal/auth/claude"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 const (
@@ -61,7 +61,7 @@ func normalizeClaudeFingerprintProfile(raw string) string {
 	return profile
 }
 
-func claudeFingerprintProfileFromAuth(auth *cliproxyauth.Auth) string {
+func claudeFingerprintProfileFromAuth(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return claudeFingerprintProfileDefault
 	}
@@ -79,7 +79,7 @@ func claudeFingerprintProfileFromAuth(auth *cliproxyauth.Auth) string {
 	return claudeFingerprintProfileDefault
 }
 
-func claudeFingerprintProfileFromConfig(cfg *config.Config, auth *cliproxyauth.Auth) string {
+func claudeFingerprintProfileFromConfig(cfg *config.Config, auth *tosunauth.Auth) string {
 	if profile := claudeFingerprintProfileFromAuth(auth); profile != claudeFingerprintProfileDefault {
 		return profile
 	}
@@ -94,7 +94,7 @@ func claudeFingerprintProfileFromConfig(cfg *config.Config, auth *cliproxyauth.A
 // behavior. It is deliberately independent of the upstream origin: the wire
 // profile follows the credential, while the one origin-sensitive decision (CCH
 // signing) is resolved separately by claudeCCHSigningEnabled.
-func resolveClaudeFingerprintPolicy(cfg *config.Config, auth *cliproxyauth.Auth, apiKey string) claudeFingerprintPolicy {
+func resolveClaudeFingerprintPolicy(cfg *config.Config, auth *tosunauth.Auth, apiKey string) claudeFingerprintPolicy {
 	// Keep actual Claude OAuth lifecycle authority separate from the broader
 	// request fingerprint policy used by API keys and delegated providers.
 	authIsOAuth := isClaudeOAuthToken(apiKey)
@@ -131,7 +131,7 @@ func resolveClaudeFingerprintPolicy(cfg *config.Config, auth *cliproxyauth.Auth,
 // API keys seed the synthesized identity from the key itself; delegated
 // providers such as Kimi seed from the stable auth identity, so an access-token
 // rotation does not rotate the device fingerprint.
-func applyClaudeCLIIdentity(body []byte, auth *cliproxyauth.Auth, apiKey, upstreamURL, sessionID string, synthesize bool) ([]byte, error) {
+func applyClaudeCLIIdentity(body []byte, auth *tosunauth.Auth, apiKey, upstreamURL, sessionID string, synthesize bool) ([]byte, error) {
 	doc := ojson.NewDoc(body)
 	if errApply := applyClaudeCLIIdentityDoc(doc, auth, apiKey, upstreamURL, sessionID, synthesize); errApply != nil {
 		return nil, errApply
@@ -139,7 +139,7 @@ func applyClaudeCLIIdentity(body []byte, auth *cliproxyauth.Auth, apiKey, upstre
 	return doc.Bytes(), nil
 }
 
-func applyClaudeCLIIdentityDoc(doc *ojson.Doc, auth *cliproxyauth.Auth, apiKey, upstreamURL, sessionID string, synthesize bool) error {
+func applyClaudeCLIIdentityDoc(doc *ojson.Doc, auth *tosunauth.Auth, apiKey, upstreamURL, sessionID string, synthesize bool) error {
 	identitySeed := apiKey
 	if isKimiMessagesUpstream(auth, upstreamURL) {
 		identitySeed = helps.ClaudeCLIAuthIdentitySeed(auth)

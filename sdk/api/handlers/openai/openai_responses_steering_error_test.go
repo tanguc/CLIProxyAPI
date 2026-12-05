@@ -19,7 +19,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // Exercise both WebSocket endpoints with the real handler, manager and executor.

@@ -21,12 +21,12 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/home"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -240,7 +240,7 @@ func TestHomePluginDispatchUsesSelectedAntigravityCredential(t *testing.T) {
 				}
 				return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 			})
-			ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(t.Context(), "tosun.roundtripper", http.RoundTripper(transport))
 			var calls []string
 			checkRequest := func(operation string, req pluginapi.ExecutorRequest) {
 				calls = append(calls, operation)
@@ -651,7 +651,7 @@ func TestHomeDispatchReportsAntigravityProjectDiscoveryFailure(t *testing.T) {
 				}
 				return &http.Response{StatusCode: tt.status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 			})
-			ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(t.Context(), "tosun.roundtripper", http.RoundTripper(transport))
 			req := coreexecutor.Request{Model: routeModel, Payload: []byte(`{}`)}
 			opts := coreexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, Stream: tt.operation == "stream"}
 			var errExecute error

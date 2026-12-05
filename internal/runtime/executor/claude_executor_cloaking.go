@@ -24,7 +24,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 
 	"github.com/gin-gonic/gin"
 )
@@ -57,7 +57,7 @@ func getWorkloadFromContext(ctx context.Context) string {
 // falling back to its stored metadata (the raw OAuth/token JSON). Returns
 // (cloakMode, strictMode, sensitiveWords, cacheUserID); an empty cloakMode means
 // the credential did not explicitly configure a mode.
-func getCloakConfigFromAuth(auth *cliproxyauth.Auth) (cloakMode string, strictMode bool, sensitiveWords []string, cacheUserID bool) {
+func getCloakConfigFromAuth(auth *tosunauth.Auth) (cloakMode string, strictMode bool, sensitiveWords []string, cacheUserID bool) {
 	if auth == nil {
 		return "", false, nil, false
 	}
@@ -97,7 +97,7 @@ func getCloakConfigFromAuth(auth *cliproxyauth.Auth) (cloakMode string, strictMo
 	return cloakMode, strictMode, sensitiveWords, cacheUserID
 }
 
-func getCloakReplacementsFromAuth(auth *cliproxyauth.Auth) map[string]string {
+func getCloakReplacementsFromAuth(auth *tosunauth.Auth) map[string]string {
 	if auth == nil {
 		return nil
 	}
@@ -155,7 +155,7 @@ func sanitizeBlankPatternRules(in []config.SensitivePatternRule) []config.Sensit
 	return out
 }
 
-func getCloakPatternReplacementsFromAuth(auth *cliproxyauth.Auth) []config.SensitivePatternRule {
+func getCloakPatternReplacementsFromAuth(auth *tosunauth.Auth) []config.SensitivePatternRule {
 	if auth == nil {
 		return nil
 	}
@@ -328,7 +328,7 @@ func generateBillingHeader(cchSigning bool, version, messageText, entrypoint, wo
 func resolveClaudeContinuityTags(
 	ctx context.Context,
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	incomingHeaders http.Header,
 	payload []byte,
 	confirmedClaudeCode bool,
@@ -388,7 +388,7 @@ func resolveClaudeContinuityTags(
 func resolveClaudeContinuityTagsDoc(
 	ctx context.Context,
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	incomingHeaders http.Header,
 	doc *ojson.Doc,
 	confirmedClaudeCode bool,
@@ -1959,16 +1959,16 @@ func claudeCodeLocalDate(now time.Time) string {
 	return fmt.Sprintf("%04d-%02d-%02d", year, int(month), day)
 }
 
-var claudeCodeCurrentTimeFunc func(cfg *config.Config, auth *cliproxyauth.Auth) time.Time
+var claudeCodeCurrentTimeFunc func(cfg *config.Config, auth *tosunauth.Auth) time.Time
 
-func claudeCodeCurrentTime(cfg *config.Config, auth *cliproxyauth.Auth) time.Time {
+func claudeCodeCurrentTime(cfg *config.Config, auth *tosunauth.Auth) time.Time {
 	if claudeCodeCurrentTimeFunc != nil {
 		return claudeCodeCurrentTimeFunc(cfg, auth)
 	}
 	return time.Now().In(claudeCodeTimezone(cfg, auth))
 }
 
-func claudeCodeTimezone(cfg *config.Config, auth *cliproxyauth.Auth) *time.Location {
+func claudeCodeTimezone(cfg *config.Config, auth *tosunauth.Auth) *time.Location {
 	if timezone := claudeCredentialTimezone(auth); timezone != "" {
 		if location, errLocation := time.LoadLocation(timezone); errLocation == nil {
 			return location
@@ -1988,7 +1988,7 @@ func claudeCodeTimezone(cfg *config.Config, auth *cliproxyauth.Auth) *time.Locat
 	return location
 }
 
-func claudeCredentialTimezone(auth *cliproxyauth.Auth) string {
+func claudeCredentialTimezone(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}
@@ -2169,7 +2169,7 @@ func stripFirstUserClaudeCodeCurrentDateReminderDoc(doc *ojson.Doc) bool {
 // cannot rewrite the established conversation prefix.
 func resolveClaudeSessionPinnedDate(
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	payload []byte,
 	continuityKey string,
 	sessionID string,
@@ -2195,7 +2195,7 @@ func resolveClaudeSessionPinnedDate(
 
 func resolveClaudeSessionPinnedDateDoc(
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	doc *ojson.Doc,
 	continuityKey string,
 	sessionID string,
@@ -2561,8 +2561,8 @@ func uncloakClaudeCodePayloadDoc(doc *ojson.Doc, confirmedClaudeCode bool) bool 
 	return changed
 }
 
-func resolveClaudeWirePolicy(cfg *config.Config, auth *cliproxyauth.Auth, apiKey string, confirmedClaudeCode bool) (claudeWirePolicy, claudeCloakSettings) {
-	if auth != nil && auth.AuthKind() == cliproxyauth.AuthKindAPIKey {
+func resolveClaudeWirePolicy(cfg *config.Config, auth *tosunauth.Auth, apiKey string, confirmedClaudeCode bool) (claudeWirePolicy, claudeCloakSettings) {
+	if auth != nil && auth.AuthKind() == tosunauth.AuthKindAPIKey {
 		cfg = cfg.ForAPIKey()
 	}
 	cloakCfg := resolveClaudeKeyCloakConfig(cfg, auth)
@@ -2645,7 +2645,7 @@ func resolveClaudeWirePolicy(cfg *config.Config, auth *cliproxyauth.Auth, apiKey
 func applyCloaking(
 	ctx context.Context,
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	payload []byte,
 	apiKey string,
 	confirmedClaudeCode bool,
@@ -2657,7 +2657,7 @@ func applyCloaking(
 func applyCloakingInternal(
 	ctx context.Context,
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	payload []byte,
 	apiKey string,
 	confirmedClaudeCode bool,
@@ -2679,7 +2679,7 @@ func applyCloakingInternal(
 func applyCloakingInternalDoc(
 	ctx context.Context,
 	cfg *config.Config,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	doc *ojson.Doc,
 	apiKey string,
 	confirmedClaudeCode bool,

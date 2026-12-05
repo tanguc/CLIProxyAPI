@@ -3,7 +3,7 @@ package helps
 import (
 	"testing"
 
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func TestObservePluginExecutorStreamUsageKeepsTopLevelResponsesTokensWhenServiceTierPresent(t *testing.T) {

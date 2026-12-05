@@ -28,7 +28,7 @@ import (
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func writeResponsesSSEChunk(w io.Writer, chunk []byte) error {

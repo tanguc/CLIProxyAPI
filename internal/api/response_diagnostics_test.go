@@ -13,7 +13,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/api/middleware"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
 )
 
 func TestCodexSearchReadErrorDiagnosticInDownstreamLog(t *testing.T) {

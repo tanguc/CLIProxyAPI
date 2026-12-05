@@ -14,8 +14,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
@@ -27,15 +27,15 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		cfg.Antigravity.TOSPauseWindow = "1h"
 		exec := NewAntigravityExecutor(cfg)
 
-		offendingAuth := &cliproxyauth.Auth{
+		offendingAuth := &tosunauth.Auth{
 			ID:       "ag-http-req-tos-offender",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 		}
-		siblingAuth := &cliproxyauth.Auth{
+		siblingAuth := &tosunauth.Auth{
 			ID:       "ag-http-req-tos-sibling",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Attributes: map[string]string{
 				"header:X-Custom-Header": "val-1",
 			},
@@ -49,7 +49,7 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		markAntigravityTOSPause(cfg, offendingAuth)
 
 		var hits atomic.Int32
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(*http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			hits.Add(1)
 			return &http.Response{
 				StatusCode: http.StatusOK,
@@ -76,14 +76,14 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		if hits.Load() != 0 {
 			t.Fatalf("upstream hits = %d, want 0 during active TOS pause", hits.Load())
 		}
-		var statusErrVal cliproxyexecutor.StatusError
+		var statusErrVal tosunexecutor.StatusError
 		if !errors.As(errDo, &statusErrVal) || statusErrVal.StatusCode() != http.StatusServiceUnavailable {
 			t.Fatalf("HttpRequest() status = %v, want %d", errDo, http.StatusServiceUnavailable)
 		}
 		if !strings.Contains(errDo.Error(), "antigravity pool paused after TOS_VIOLATION") {
 			t.Fatalf("HttpRequest() error = %q, want TOS pause message", errDo.Error())
 		}
-		var requestErr cliproxyexecutor.RequestScopedError
+		var requestErr tosunexecutor.RequestScopedError
 		if !errors.As(errDo, &requestErr) || !requestErr.IsRequestScoped() {
 			t.Fatalf("HttpRequest() error %T is not marked RequestScopedError: %v", errDo, errDo)
 		}
@@ -99,13 +99,13 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		cfg := &config.Config{}
 		cfg.Antigravity.TOSPauseWindow = "1h"
 		exec := NewAntigravityExecutor(cfg)
-		manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+		manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 		manager.RegisterExecutor(exec)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "ag-manager-http-req-tos",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Metadata: map[string]any{
 				"access_token": "token-1",
 				"project_id":   "project-1",
@@ -118,7 +118,7 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		markAntigravityTOSPause(cfg, auth)
 
 		var hits atomic.Int32
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(*http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			hits.Add(1)
 			return &http.Response{
 				StatusCode: http.StatusOK,
@@ -144,7 +144,7 @@ func TestAntigravityHttpRequest_EnforcesTOSPause(t *testing.T) {
 		if hits.Load() != 0 {
 			t.Fatalf("upstream hits = %d, want 0 during active TOS pause", hits.Load())
 		}
-		var statusErrVal cliproxyexecutor.StatusError
+		var statusErrVal tosunexecutor.StatusError
 		if !errors.As(errDo, &statusErrVal) || statusErrVal.StatusCode() != http.StatusServiceUnavailable {
 			t.Fatalf("Manager.HttpRequest() status = %v, want %d", errDo, http.StatusServiceUnavailable)
 		}
@@ -157,11 +157,11 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 		t.Fatalf("url.Parse() error = %v", errParse)
 	}
 
-	newAuth := func(attrs map[string]string) *cliproxyauth.Auth {
-		return &cliproxyauth.Auth{
+	newAuth := func(attrs map[string]string) *tosunauth.Auth {
+		return &tosunauth.Auth{
 			ID:         "ag-http-req-headers-auth",
 			Provider:   "antigravity",
-			Status:     cliproxyauth.StatusActive,
+			Status:     tosunauth.StatusActive,
 			Attributes: attrs,
 			Metadata: map[string]any{
 				"access_token": "token-1",
@@ -182,7 +182,7 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 
 		var gotHost string
 		var gotHeaders http.Header
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 			gotHost = r.Host
 			gotHeaders = r.Header.Clone()
 			return &http.Response{
@@ -242,7 +242,7 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 
 		var gotHost string
 		var gotAuth string
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 			gotHost = r.Host
 			gotAuth = r.Header.Get("Authorization")
 			return &http.Response{
@@ -294,7 +294,7 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 		var gotHeaders http.Header
 		ctx := context.WithValue(context.Background(), "gin", ginCtx)
 		ctx = util.WithSessionID(ctx, "sess-7824")
-		ctx = context.WithValue(ctx, "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		ctx = context.WithValue(ctx, "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 			gotHost = r.Host
 			gotHeaders = r.Header.Clone()
 			return &http.Response{
@@ -342,13 +342,13 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 		t.Cleanup(resetAntigravityCreditsRetryState)
 
 		exec := NewAntigravityExecutor(&config.Config{})
-		manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+		manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 		manager.RegisterExecutor(exec)
 
-		latestAuth := &cliproxyauth.Auth{
+		latestAuth := &tosunauth.Auth{
 			ID:       "ag-http-req-updated-snapshot",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Attributes: map[string]string{
 				"header:X-Custom-Header": "fresh-val",
 				"header:X-Fresh-Only":    "fresh-only",
@@ -379,7 +379,7 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 		}
 
 		var gotHeaders http.Header
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 			gotHeaders = r.Header.Clone()
 			return &http.Response{
 				StatusCode: http.StatusOK,
@@ -503,7 +503,7 @@ func TestAntigravityHttpRequest_SetsHostAndCustomAuthHeaders(t *testing.T) {
 			authorization string
 		}
 		var hops []hopCapture
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 			hops = append(hops, hopCapture{
 				url:           r.URL.String(),
 				upstreamToken: r.Header.Get("X-Upstream-Token"),

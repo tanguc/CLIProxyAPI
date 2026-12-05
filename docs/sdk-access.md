@@ -61,7 +61,7 @@ The proxy includes one built-in access provider:
   - Credential sources: `Authorization: Bearer`, `X-Goog-Api-Key`, `X-Api-Key`, `?key=`, `?auth_token=`
   - Metadata: `Result.Metadata["source"]` is set to the matched source label.
 
-In the CLI server and `sdk/cliproxy`, this provider is registered automatically based on the loaded configuration.
+In the CLI server and `sdk/tosun`, this provider is registered automatically based on the loaded configuration.
 
 ```yaml
 api-keys:
@@ -80,7 +80,7 @@ import (
 )
 ```
 
-The blank identifier import ensures `init` runs so `sdkaccess.RegisterProvider` executes before you call `RegisteredProviders()` (or before `cliproxy.NewBuilder().Build()`).
+The blank identifier import ensures `init` runs so `sdkaccess.RegisterProvider` executes before you call `RegisteredProviders()` (or before `tosun.NewBuilder().Build()`).
 
 ### Metadata and auditing
 
@@ -124,15 +124,15 @@ A provider must implement `Identifier()` and `Authenticate()`. To make it availa
 
 Errors propagate immediately to the caller unless they are classified as `not_handled` / `no_credentials` / `invalid_credential` and can be aggregated by the manager.
 
-## Integration with cliproxy Service
+## Integration with tosun Service
 
-`sdk/cliproxy` wires `@sdk/access` automatically when you build a CLI service via `cliproxy.NewBuilder`. Supplying a manager lets you reuse the same instance in your host process:
+`sdk/tosun` wires `@sdk/access` automatically when you build a CLI service via `tosun.NewBuilder`. Supplying a manager lets you reuse the same instance in your host process:
 
 ```go
 coreCfg, _ := config.LoadConfig("config.yaml")
 accessManager := sdkaccess.NewManager()
 
-svc, _ := cliproxy.NewBuilder().
+svc, _ := tosun.NewBuilder().
   WithConfig(coreCfg).
   WithConfigPath("config.yaml").
   WithRequestAccessManager(accessManager).

@@ -11,8 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // Issue 7017: with header passthrough enabled, the raw upstream Retry-After

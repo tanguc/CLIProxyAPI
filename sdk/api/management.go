@@ -1,4 +1,4 @@
-// Package api exposes helpers for embedding CLIProxyAPI.
+// Package api exposes helpers for embedding tosun-gateway.
 //
 // It wraps internal management handler types and helpers so external projects
 // can integrate management endpoints without importing internal packages.
@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	internalmanagement "github.com/tanguc/tosun-gateway/v8/internal/api/handlers/management"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // Handler re-exports the management handler used by the internal HTTP API.

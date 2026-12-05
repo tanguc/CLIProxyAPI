@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -35,7 +35,7 @@ func TestClaudeExecutor_SubagentPreserves1hTTLAndExtendedCacheBetaWhenRequested(
 			APIKey: "sk-ant-oat-subagent-preserve-test",
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-subagent-preserve-test",
 		Metadata: claudeOAuthTestMetadata(),
 		Attributes: map[string]string{
@@ -59,10 +59,10 @@ func TestClaudeExecutor_SubagentPreserves1hTTLAndExtendedCacheBetaWhenRequested(
 	incomingHeaders.Set("X-Claude-Code-Agent-Id", "agent-sub-123")
 	incomingHeaders.Set("Anthropic-Beta", "claude-code-20250219,oauth-2025-04-20,extended-cache-ttl-2025-04-11")
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-5",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers:      incomingHeaders,
 	})
@@ -111,7 +111,7 @@ func TestClaudeExecutor_SubagentPreserves1hTTLAndExtendedCacheBetaWhenRequested_
 			APIKey: "sk-ant-oat-subagent-preserve-stream-test",
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-subagent-preserve-stream-test",
 		Metadata: claudeOAuthTestMetadata(),
 		Attributes: map[string]string{
@@ -136,10 +136,10 @@ func TestClaudeExecutor_SubagentPreserves1hTTLAndExtendedCacheBetaWhenRequested_
 	incomingHeaders.Set("X-Claude-Code-Agent-Id", "agent-sub-stream-456")
 	incomingHeaders.Set("Anthropic-Beta", "claude-code-20250219,oauth-2025-04-20,extended-cache-ttl-2025-04-11")
 
-	result, err := executor.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, err := executor.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-5",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers:      incomingHeaders,
 	})
@@ -182,7 +182,7 @@ func TestClaudeExecutor_SubagentWithout1hKeepsDefault5m(t *testing.T) {
 			APIKey: "sk-ant-oat-subagent-5m-test",
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-subagent-5m-test",
 		Metadata: claudeOAuthTestMetadata(),
 		Attributes: map[string]string{
@@ -206,10 +206,10 @@ func TestClaudeExecutor_SubagentWithout1hKeepsDefault5m(t *testing.T) {
 	incomingHeaders.Set("X-Claude-Code-Agent-Id", "agent-sub-default-789")
 	incomingHeaders.Set("Anthropic-Beta", "claude-code-20250219,oauth-2025-04-20")
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-5",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers:      incomingHeaders,
 	})
@@ -249,7 +249,7 @@ func TestClaudeExecutor_APIKeySubagentPreserves1hTTLAndInjectsBeta(t *testing.T)
 			APIKey: "sk-ant-api03-subagent-key-test",
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID: "auth-subagent-key-test",
 		Attributes: map[string]string{
 			"api_key":  "sk-ant-api03-subagent-key-test",
@@ -272,10 +272,10 @@ func TestClaudeExecutor_APIKeySubagentPreserves1hTTLAndInjectsBeta(t *testing.T)
 	incomingHeaders.Set("X-Claude-Code-Agent-Id", "agent-sub-apikey-101")
 	incomingHeaders.Set("Anthropic-Beta", "claude-code-20250219") // Note: NO extended-cache-ttl beta in incoming header
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-5",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers:      incomingHeaders,
 	})
@@ -314,7 +314,7 @@ func TestClaudeExecutor_APIKeySubagentPreserves1hTTLAndInjectsBeta_Stream(t *tes
 			APIKey: "sk-ant-api03-subagent-stream-key-test",
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID: "auth-subagent-stream-key-test",
 		Attributes: map[string]string{
 			"api_key":  "sk-ant-api03-subagent-stream-key-test",
@@ -338,10 +338,10 @@ func TestClaudeExecutor_APIKeySubagentPreserves1hTTLAndInjectsBeta_Stream(t *tes
 	incomingHeaders.Set("X-Claude-Code-Agent-Id", "agent-sub-apikey-stream-202")
 	incomingHeaders.Set("Anthropic-Beta", "claude-code-20250219") // Note: NO extended-cache-ttl beta in incoming header
 
-	result, err := executor.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, err := executor.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-5",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Headers:      incomingHeaders,
 	})

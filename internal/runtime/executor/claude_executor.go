@@ -21,9 +21,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	responsesclaude "github.com/tanguc/tosun-gateway/v8/internal/translator/claude/openai/responses"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	cliproxysession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	tosunsession "github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -423,7 +423,7 @@ func (e *ClaudeExecutor) claudeAdvisorOwnerStore() *helps.ClaudeAdvisorOwnerStor
 	return e.advisorOwners
 }
 
-func claudeAdvisorCredentialOwner(auth *cliproxyauth.Auth, apiKey string) string {
+func claudeAdvisorCredentialOwner(auth *tosunauth.Auth, apiKey string) string {
 	if identity := claudeDiagnosticsCredentialIdentity(auth); identity != "" {
 		return identity
 	}
@@ -433,7 +433,7 @@ func claudeAdvisorCredentialOwner(auth *cliproxyauth.Auth, apiKey string) string
 	return ""
 }
 
-func (e *ClaudeExecutor) stripForeignClaudeAdvisorBlocksDoc(ctx context.Context, auth *cliproxyauth.Auth, apiKey string, doc *ojson.Doc) *helps.ClaudeAdvisorRequestState {
+func (e *ClaudeExecutor) stripForeignClaudeAdvisorBlocksDoc(ctx context.Context, auth *tosunauth.Auth, apiKey string, doc *ojson.Doc) *helps.ClaudeAdvisorRequestState {
 	if e == nil || doc == nil {
 		return nil
 	}
@@ -453,7 +453,7 @@ func (e *ClaudeExecutor) stripForeignClaudeAdvisorBlocksDoc(ctx context.Context,
 	return state
 }
 
-func (e *ClaudeExecutor) prepareClaudeThreadBetas(ctx context.Context, request *http.Request, auth *cliproxyauth.Auth, body []byte, extraBetas []string, payloadBetasConfigured bool, incomingHeaders http.Header, uncloak bool, metadataSets ...map[string]any) (*helps.ClaudeThreadBetaRequest, error) {
+func (e *ClaudeExecutor) prepareClaudeThreadBetas(ctx context.Context, request *http.Request, auth *tosunauth.Auth, body []byte, extraBetas []string, payloadBetasConfigured bool, incomingHeaders http.Header, uncloak bool, metadataSets ...map[string]any) (*helps.ClaudeThreadBetaRequest, error) {
 	if !ojson.GetBytesNoCopy(body, "thread").IsObject() {
 		return nil, nil
 	}
@@ -529,15 +529,15 @@ func (e *ClaudeExecutor) prepareClaudeThreadBetas(ctx context.Context, request *
 	}
 	selectedAuthID := ""
 	for _, metadata := range metadataSets {
-		if selectedAuthID = metadataString(metadata, cliproxyexecutor.SelectedAuthMetadataKey); selectedAuthID != "" {
+		if selectedAuthID = metadataString(metadata, tosunexecutor.SelectedAuthMetadataKey); selectedAuthID != "" {
 			break
 		}
 	}
 	if auth != nil && auth.ID != "" && selectedAuthID == auth.ID && e.upstreamRequestLogProvider() == "claude" {
-		ownerScope := cliproxysession.ClaudeThreadCallerScope(helps.APIKeyFromContext(ctx), metadataSets...)
+		ownerScope := tosunsession.ClaudeThreadCallerScope(helps.APIKeyFromContext(ctx), metadataSets...)
 		authID := strings.Clone(auth.ID)
 		state.OnCommit(func(messageID string) {
-			cliproxysession.RememberClaudeThreadAuth(ownerScope, messageID, authID)
+			tosunsession.RememberClaudeThreadAuth(ownerScope, messageID, authID)
 		})
 	}
 	return state, nil
@@ -552,7 +552,7 @@ func (e ClaudeExecutor) WithConfig(cfg *config.Config) *ClaudeExecutor {
 
 func (e *ClaudeExecutor) Identifier() string { return "claude" }
 
-func (e *ClaudeExecutor) claudeWebSearchResultCacheScope(ctx context.Context, auth *cliproxyauth.Auth, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, originalPayload []byte) (string, time.Duration, int) {
+func (e *ClaudeExecutor) claudeWebSearchResultCacheScope(ctx context.Context, auth *tosunauth.Auth, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, originalPayload []byte) (string, time.Duration, int) {
 	if e == nil || e.cfg == nil || !e.cfg.Client.Codex.WebSearchResultCache.Enabled {
 		return "", 0, 0
 	}
@@ -570,7 +570,7 @@ func (e *ClaudeExecutor) claudeWebSearchResultCacheScope(ctx context.Context, au
 	return sessionKey, cacheCfg.EffectiveTTL(), cacheCfg.EffectiveLimit()
 }
 
-func claudeWebSearchResultCacheCredentialScope(auth *cliproxyauth.Auth) string {
+func claudeWebSearchResultCacheCredentialScope(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}
@@ -592,7 +592,7 @@ func claudeWebSearchResultCacheCredentialScope(auth *cliproxyauth.Auth) string {
 	return "claude:" + hex.EncodeToString(sum[:8])
 }
 
-var _ cliproxyauth.NativeToolSearchSupport = (*ClaudeExecutor)(nil)
+var _ tosunauth.NativeToolSearchSupport = (*ClaudeExecutor)(nil)
 
 // SupportsNativeToolSearch reports whether a credential can receive Codex
 // tool_search as Anthropic native tool search (defer_loading tools and
@@ -601,11 +601,11 @@ var _ cliproxyauth.NativeToolSearchSupport = (*ClaudeExecutor)(nil)
 // enabled for it. Models that predate tool search never qualify, and nothing
 // qualifies while upstream.claude.tool-search is off. That switch is read from
 // the translator so the executor and the translator always agree on it.
-func (e *ClaudeExecutor) SupportsNativeToolSearch(auth *cliproxyauth.Auth, upstreamModel string) bool {
+func (e *ClaudeExecutor) SupportsNativeToolSearch(auth *tosunauth.Auth, upstreamModel string) bool {
 	return e.supportsNativeToolSearch(responsesclaude.ClientToolSearchEnabled(), auth, upstreamModel)
 }
 
-func (e *ClaudeExecutor) supportsNativeToolSearch(toolSearch bool, auth *cliproxyauth.Auth, upstreamModel string) bool {
+func (e *ClaudeExecutor) supportsNativeToolSearch(toolSearch bool, auth *tosunauth.Auth, upstreamModel string) bool {
 	if !toolSearch || helps.ClaudeModelLacksToolSearch(upstreamModel) {
 		return false
 	}
@@ -629,7 +629,7 @@ func (e *ClaudeExecutor) supportsNativeToolSearch(toolSearch bool, auth *cliprox
 // The returned context pins upstream.claude.tool-search for the rest of the
 // request, so this decision and the request and response translations agree
 // even if the configuration is reloaded mid-request.
-func (e *ClaudeExecutor) applyNativeToolSearchFallback(ctx context.Context, auth *cliproxyauth.Auth, from sdktranslator.Format, upstreamModel string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (context.Context, cliproxyexecutor.Request, cliproxyexecutor.Options) {
+func (e *ClaudeExecutor) applyNativeToolSearchFallback(ctx context.Context, auth *tosunauth.Auth, from sdktranslator.Format, upstreamModel string, req tosunexecutor.Request, opts tosunexecutor.Options) (context.Context, tosunexecutor.Request, tosunexecutor.Options) {
 	if from != sdktranslator.FormatOpenAIResponse {
 		return ctx, req, opts
 	}
@@ -660,7 +660,7 @@ func (e *ClaudeExecutor) applyNativeToolSearchFallback(ctx context.Context, auth
 // instruction and rebuild_mid_system_message folds the turns into the system
 // field, so both keep the top-level path, as does an uncloaked request, which
 // forwards the caller's betas unchanged.
-func (e *ClaudeExecutor) pinResponsesSystemItemPlacement(ctx context.Context, auth *cliproxyauth.Auth, from sdktranslator.Format, upstreamModel string, policy claudeWirePolicy, settings claudeCloakSettings) context.Context {
+func (e *ClaudeExecutor) pinResponsesSystemItemPlacement(ctx context.Context, auth *tosunauth.Auth, from sdktranslator.Format, upstreamModel string, policy claudeWirePolicy, settings claudeCloakSettings) context.Context {
 	if from != sdktranslator.FormatOpenAIResponse {
 		return ctx
 	}
@@ -742,12 +742,12 @@ func setClaudeResponseModel(payload []byte, model string) ([]byte, bool) {
 }
 
 // PrepareRequest injects Claude credentials into the outgoing HTTP request.
-func (e *ClaudeExecutor) PrepareRequest(req *http.Request, auth *cliproxyauth.Auth) error {
+func (e *ClaudeExecutor) PrepareRequest(req *http.Request, auth *tosunauth.Auth) error {
 	if req == nil {
 		return nil
 	}
 	apiKey, _ := claudeCreds(auth)
-	useAPIKey := auth != nil && (auth.AuthKind() == cliproxyauth.AuthKindAPIKey || (auth.Attributes != nil && strings.TrimSpace(auth.Attributes["api_key"]) != ""))
+	useAPIKey := auth != nil && (auth.AuthKind() == tosunauth.AuthKindAPIKey || (auth.Attributes != nil && strings.TrimSpace(auth.Attributes["api_key"]) != ""))
 	isAnthropicBase := isAnthropicUpstreamURL(req.URL)
 	if strings.TrimSpace(apiKey) != "" {
 		if isAnthropicBase && useAPIKey {
@@ -770,7 +770,7 @@ func (e *ClaudeExecutor) PrepareRequest(req *http.Request, auth *cliproxyauth.Au
 }
 
 // HttpRequest injects Claude credentials into the request and executes it.
-func (e *ClaudeExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request) (*http.Response, error) {
+func (e *ClaudeExecutor) HttpRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request) (*http.Response, error) {
 	if req == nil {
 		return nil, fmt.Errorf("claude executor: request is nil")
 	}

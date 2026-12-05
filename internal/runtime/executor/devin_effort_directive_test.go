@@ -6,8 +6,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -30,8 +30,8 @@ func TestDevinExecutorUsesClaudeEffortDirective(t *testing.T) {
 	}
 
 	exec := NewDevinExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{ID: "devin-effort-directive", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+	auth := &tosunauth.Auth{ID: "devin-effort-directive", Provider: "devin", Attributes: map[string]string{"api_key": "test-key"}}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 	for _, tc := range []struct {
 		name    string
 		model   string
@@ -44,7 +44,7 @@ func TestDevinExecutorUsesClaudeEffortDirective(t *testing.T) {
 		{name: "disabled thinking keeps a historical directive from selecting a variant", model: model, payload: disabledWithDirective, want: wantNone},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := cliproxyexecutor.Request{Model: tc.model, Payload: []byte(tc.payload)}
+			req := tosunexecutor.Request{Model: tc.model, Payload: []byte(tc.payload)}
 			_, chatModelUID, _, err := exec.prepareDevinHTTPRequest(context.Background(), auth, req, opts)
 			if err != nil {
 				t.Fatalf("prepareDevinHTTPRequest: %v", err)

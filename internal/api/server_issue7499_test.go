@@ -7,8 +7,8 @@ import (
 	proxyconfig "github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type recordingInterceptorHost struct {

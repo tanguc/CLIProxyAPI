@@ -6,8 +6,8 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestShouldExecuteVertexOpenAPIForRequest_ModelSettings(t *testing.T) {
@@ -36,7 +36,7 @@ func TestShouldExecuteVertexOpenAPIForRequest_ModelSettings(t *testing.T) {
 							requested = "PUBLIC-MODEL(high)"
 						}
 						fallback := !enabled
-						auth := &cliproxyauth.Auth{
+						auth := &tosunauth.Auth{
 							Provider:   "vertex",
 							Attributes: map[string]string{"openapi": strconv.FormatBool(fallback)},
 							Metadata:   map[string]any{"service_account": map[string]any{"client_email": "test@example.com"}},
@@ -58,7 +58,7 @@ func TestShouldExecuteVertexOpenAPIForRequest_ModelSettings(t *testing.T) {
 							}
 							auth.Attributes[source] = string(data)
 						case "oauth-attribute":
-							cliproxyauth.SetOAuthModelAliasesAttribute(auth, []config.OAuthModelAlias{rule})
+							tosunauth.SetOAuthModelAliasesAttribute(auth, []config.OAuthModelAlias{rule})
 						case "global-alias":
 							cfg.OAuthModelAlias = map[string][]config.OAuthModelAlias{"vertex": {rule}}
 							cfg.SanitizeOAuthModelAlias()
@@ -70,17 +70,17 @@ func TestShouldExecuteVertexOpenAPIForRequest_ModelSettings(t *testing.T) {
 							// The config model takes precedence over per-auth model rules.
 							auth.Metadata["models"] = []config.OAuthModelAlias{{Name: name, Alias: rule.Alias, OpenAPI: &fallback}}
 						}
-						opts := cliproxyexecutor.Options{Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: requested}}
+						opts := tosunexecutor.Options{Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: requested}}
 						if got := ShouldExecuteVertexOpenAPIForRequest(cfg, auth, name+"(high)", opts); got != enabled {
 							t.Fatalf("model setting = %v, want %v", got, enabled)
 						}
 						if withAlias {
-							opts.Metadata[cliproxyexecutor.RequestedModelMetadataKey] = "sibling-alias"
+							opts.Metadata[tosunexecutor.RequestedModelMetadataKey] = "sibling-alias"
 							if got := ShouldExecuteVertexOpenAPIForRequest(cfg, auth, name, opts); got != fallback {
 								t.Fatalf("setting leaked to sibling alias: %v, want %v", got, fallback)
 							}
 						}
-						opts.Metadata[cliproxyexecutor.RequestedModelMetadataKey] = name
+						opts.Metadata[tosunexecutor.RequestedModelMetadataKey] = name
 						if got := ShouldExecuteVertexOpenAPIForRequest(cfg, auth, name, opts); got != enabled {
 							t.Fatalf("direct name setting = %v, want %v", got, enabled)
 						}
@@ -101,7 +101,7 @@ func TestShouldExecuteVertexOpenAPIForRequest_CredentialSettings(t *testing.T) {
 			}
 			enabled, _ := parseVertexOpenAPIBool(raw)
 			t.Run(source+"/"+strconv.FormatBool(enabled), func(t *testing.T) {
-				auth := &cliproxyauth.Auth{Provider: "vertex", Attributes: map[string]string{}, Metadata: map[string]any{}}
+				auth := &tosunauth.Auth{Provider: "vertex", Attributes: map[string]string{}, Metadata: map[string]any{}}
 				cfg := &config.Config{}
 				switch source {
 				case "attribute":
@@ -118,11 +118,11 @@ func TestShouldExecuteVertexOpenAPIForRequest_CredentialSettings(t *testing.T) {
 					cfg.VertexCompatAPIKey = []config.VertexCompatKey{{APIKey: "test-key", OpenAPI: &enabled}}
 				}
 				for _, model := range []string{"gemini-2.5-pro", "partner/model"} {
-					if got := ShouldExecuteVertexOpenAPIForRequest(cfg, auth, model, cliproxyexecutor.Options{}); got != enabled {
+					if got := ShouldExecuteVertexOpenAPIForRequest(cfg, auth, model, tosunexecutor.Options{}); got != enabled {
 						t.Fatalf("%s: credential setting = %v, want %v", model, got, enabled)
 					}
 				}
-				if ShouldExecuteVertexOpenAPIForRequest(cfg, auth, "partner/imagen-4(high)", cliproxyexecutor.Options{}) {
+				if ShouldExecuteVertexOpenAPIForRequest(cfg, auth, "partner/imagen-4(high)", tosunexecutor.Options{}) {
 					t.Fatal("Imagen must not use OpenAPI")
 				}
 			})
@@ -132,21 +132,21 @@ func TestShouldExecuteVertexOpenAPIForRequest_CredentialSettings(t *testing.T) {
 
 func TestShouldExecuteVertexOpenAPIForRequest_RequestedModelAndAliasPriority(t *testing.T) {
 	enabled, disabled := true, false
-	auth := &cliproxyauth.Auth{Metadata: map[string]any{"models": []config.OAuthModelAlias{
+	auth := &tosunauth.Auth{Metadata: map[string]any{"models": []config.OAuthModelAlias{
 		{Name: "gemini-2.5-pro", OpenAPI: &disabled},
 		{Name: "gemini-2.5-pro", Alias: "public-model", OpenAPI: &enabled},
 	}}}
-	for _, opts := range []cliproxyexecutor.Options{
+	for _, opts := range []tosunexecutor.Options{
 		{OriginalRequest: []byte(`{"model":" public-model(high) "}`)},
 		{Metadata: map[string]any{"model": " public-model "}},
-		{OriginalRequest: []byte(`{"model":"other"}`), Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "public-model"}},
+		{OriginalRequest: []byte(`{"model":"other"}`), Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "public-model"}},
 	} {
 		if !ShouldExecuteVertexOpenAPIForRequest(nil, auth, "gemini-2.5-pro", opts) {
 			t.Fatal("alias match must precede name match and use the original requested model")
 		}
 	}
 	for _, model := range []string{"gemini-2.5-pro", "partner/model"} {
-		if got := ShouldExecuteVertexOpenAPIForRequest(nil, nil, model, cliproxyexecutor.Options{}); got != IsVertexOpenAPIModel(model) {
+		if got := ShouldExecuteVertexOpenAPIForRequest(nil, nil, model, tosunexecutor.Options{}); got != IsVertexOpenAPIModel(model) {
 			t.Fatalf("automatic selection for %s = %v", model, got)
 		}
 	}
@@ -156,7 +156,7 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 	enabled, disabled := true, false
 
 	// 1. Credential prefix is stripped from requestedModel before matching model alias rules
-	prefixedAuth := &cliproxyauth.Auth{
+	prefixedAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Prefix:   "tenant",
 		Metadata: map[string]any{
@@ -166,15 +166,15 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 			},
 		},
 	}
-	prefixedOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "tenant/public-model"},
+	prefixedOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "tenant/public-model"},
 	}
 	if !ShouldExecuteVertexOpenAPIForRequest(nil, prefixedAuth, "gemini-2.5-pro", prefixedOpts) {
 		t.Fatal("expected prefixed request 'tenant/public-model' to match alias 'public-model' with openapi=true")
 	}
 
 	// 2. Exact suffixed alias takes precedence over an earlier unsuffixed base alias
-	suffixAuth := &cliproxyauth.Auth{
+	suffixAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Metadata: map[string]any{
 			"service_account": map[string]any{"client_email": "sa@example.com"},
@@ -184,14 +184,14 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 			},
 		},
 	}
-	highOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "public-model(high)"},
+	highOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "public-model(high)"},
 	}
 	if !ShouldExecuteVertexOpenAPIForRequest(nil, suffixAuth, "gemini-2.5-pro(high)", highOpts) {
 		t.Fatal("expected exact suffix alias 'public-model(high)' to take precedence over base alias 'public-model'")
 	}
-	lowOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "public-model(low)"},
+	lowOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "public-model(low)"},
 	}
 	if ShouldExecuteVertexOpenAPIForRequest(nil, suffixAuth, "gemini-2.5-pro(low)", lowOpts) {
 		t.Fatal("expected 'public-model(low)' to fall back to base alias 'public-model' (openapi=false), not match 'public-model(high)'")
@@ -206,34 +206,34 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 			"vertex": {{Name: "gemini-2.5-pro", OpenAPI: &enabled}},
 		},
 	}
-	apiKeyAuth := &cliproxyauth.Auth{
+	apiKeyAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Attributes: map[string]string{
 			"api_key":  "vertex-static-key",
 			"base_url": "https://aiplatform.googleapis.com",
 		},
 	}
-	if ShouldExecuteVertexOpenAPIForRequest(cfg, apiKeyAuth, "gemini-2.5-pro", cliproxyexecutor.Options{}) {
+	if ShouldExecuteVertexOpenAPIForRequest(cfg, apiKeyAuth, "gemini-2.5-pro", tosunexecutor.Options{}) {
 		t.Fatal("expected global OAuth settings/aliases not to route API-key Vertex credential through OpenAPI")
 	}
 
 	// 4. Resolved upstream model is not stripped when auth.Prefix matches publisher name
-	publisherPrefixAuth := &cliproxyauth.Auth{
+	publisherPrefixAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Prefix:   "deepseek-ai",
 		Metadata: map[string]any{
 			"service_account": map[string]any{"client_email": "sa@example.com"},
 		},
 	}
-	publisherPrefixOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "deepseek-ai/ds"},
+	publisherPrefixOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "deepseek-ai/ds"},
 	}
 	if !ShouldExecuteVertexOpenAPIForRequest(nil, publisherPrefixAuth, "deepseek-ai/deepseek-v4.1-flash-maas", publisherPrefixOpts) {
 		t.Fatal("expected resolved upstream model 'deepseek-ai/deepseek-v4.1-flash-maas' to keep publisher prefix even when auth.Prefix is 'deepseek-ai'")
 	}
 
 	// 5. model_aliases precedes models when both define the same alias with conflicting openapi flags
-	precedenceAuth := &cliproxyauth.Auth{
+	precedenceAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Metadata: map[string]any{
 			"service_account": map[string]any{"client_email": "sa@example.com"},
@@ -245,21 +245,21 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 			},
 		},
 	}
-	sharedAliasOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "shared-alias"},
+	sharedAliasOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "shared-alias"},
 	}
 	if !ShouldExecuteVertexOpenAPIForRequest(nil, precedenceAuth, "deepseek-ai/deepseek-v4.1-flash-maas", sharedAliasOpts) {
 		t.Fatal("expected model_aliases entry to take precedence over models entry for duplicate alias")
 	}
 
 	// 6. Per-auth alias without explicit openapi shadows global alias with openapi=false
-	shadowAuth := &cliproxyauth.Auth{
+	shadowAuth := &tosunauth.Auth{
 		Provider: "vertex",
 		Metadata: map[string]any{
 			"service_account": map[string]any{"client_email": "sa@example.com"},
 		},
 	}
-	cliproxyauth.SetOAuthModelAliasesAttribute(shadowAuth, []config.OAuthModelAlias{
+	tosunauth.SetOAuthModelAliasesAttribute(shadowAuth, []config.OAuthModelAlias{
 		{Name: "deepseek-ai/deepseek-v4.1-flash-maas", Alias: "shared-model"},
 	})
 	shadowCfg := &config.Config{
@@ -267,8 +267,8 @@ func TestShouldExecuteVertexOpenAPIForRequest_PrefixExactSuffixAndOAuthIsolation
 			"vertex": {{Name: "gemini-2.5-pro", Alias: "shared-model", OpenAPI: &disabled}},
 		},
 	}
-	shadowOpts := cliproxyexecutor.Options{
-		Metadata: map[string]any{cliproxyexecutor.RequestedModelMetadataKey: "shared-model"},
+	shadowOpts := tosunexecutor.Options{
+		Metadata: map[string]any{tosunexecutor.RequestedModelMetadataKey: "shared-model"},
 	}
 	if !ShouldExecuteVertexOpenAPIForRequest(shadowCfg, shadowAuth, "deepseek-ai/deepseek-v4.1-flash-maas", shadowOpts) {
 		t.Fatal("expected per-auth alias without explicit openapi to shadow global alias and fall back to automatic OpenAPI detection")

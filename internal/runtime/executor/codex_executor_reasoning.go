@@ -17,7 +17,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/signature"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -31,12 +31,12 @@ func (s codexReasoningReplayScope) valid() bool {
 	return strings.TrimSpace(s.modelName) != "" && strings.TrimSpace(s.sessionKey) != ""
 }
 
-func applyCodexReasoningReplayCache(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) ([]byte, codexReasoningReplayScope) {
+func applyCodexReasoningReplayCache(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) ([]byte, codexReasoningReplayScope) {
 	updated, scope, _ := applyCodexReasoningReplayCacheRequired(ctx, from, req, opts, body)
 	return updated, scope
 }
 
-func applyCodexReasoningReplayCacheRequired(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) ([]byte, codexReasoningReplayScope, error) {
+func applyCodexReasoningReplayCacheRequired(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) ([]byte, codexReasoningReplayScope, error) {
 	doc := ojson.NewDoc(body)
 	scope, changed, errReplay := applyCodexReasoningReplayCacheRequiredDoc(ctx, from, req, opts, doc)
 	if errReplay != nil || !changed {
@@ -45,7 +45,7 @@ func applyCodexReasoningReplayCacheRequired(ctx context.Context, from sdktransla
 	return doc.Bytes(), scope, nil
 }
 
-func applyCodexReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (codexReasoningReplayScope, bool, error) {
+func applyCodexReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (codexReasoningReplayScope, bool, error) {
 	scope := codexReasoningReplayScopeFromRequestDoc(ctx, from, req, opts, doc)
 	if !scope.valid() {
 		return scope, false, nil
@@ -58,7 +58,7 @@ func applyCodexReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktran
 	return scope, changed, nil
 }
 
-func codexReasoningReplayScopeFromRequest(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) codexReasoningReplayScope {
+func codexReasoningReplayScopeFromRequest(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) codexReasoningReplayScope {
 	if !codexReasoningReplayEnabledForSource(from) {
 		return codexReasoningReplayScope{}
 	}
@@ -74,7 +74,7 @@ func codexReasoningReplayScopeFromRequest(ctx context.Context, from sdktranslato
 	}
 }
 
-func codexReasoningReplayScopeFromRequestDoc(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) codexReasoningReplayScope {
+func codexReasoningReplayScopeFromRequestDoc(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) codexReasoningReplayScope {
 	if !codexReasoningReplayEnabledForSource(from) || doc == nil {
 		return codexReasoningReplayScope{}
 	}
@@ -103,7 +103,7 @@ func codexClaudeCodeReplaySessionKey(ctx context.Context, payload []byte, header
 	return sessionKey
 }
 
-func codexReasoningReplaySessionKey(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) string {
+func codexReasoningReplaySessionKey(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) string {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -112,10 +112,10 @@ func codexReasoningReplaySessionKey(ctx context.Context, from sdktranslator.Form
 			return sessionKey
 		}
 	}
-	if value := metadataString(opts.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(opts.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
-	if value := metadataString(req.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(req.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
 	if value := codexReasoningReplaySessionKeyFromPayload(body); value != "" {
@@ -140,7 +140,7 @@ func codexReasoningReplaySessionKey(ctx context.Context, from sdktranslator.Form
 	return ""
 }
 
-func codexReasoningReplaySessionKeyDoc(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) string {
+func codexReasoningReplaySessionKeyDoc(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) string {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -149,10 +149,10 @@ func codexReasoningReplaySessionKeyDoc(ctx context.Context, from sdktranslator.F
 			return sessionKey
 		}
 	}
-	if value := metadataString(opts.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(opts.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
-	if value := metadataString(req.Metadata, cliproxyexecutor.ExecutionSessionMetadataKey); value != "" {
+	if value := metadataString(req.Metadata, tosunexecutor.ExecutionSessionMetadataKey); value != "" {
 		return "execution:" + value
 	}
 	if value := codexReasoningReplaySessionKeyFromDoc(doc); value != "" {

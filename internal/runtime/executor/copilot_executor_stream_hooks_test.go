@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -59,12 +59,12 @@ func TestCopilotNativeStreamResponseHooks(t *testing.T) {
 					t.Cleanup(func() { translator.SetPluginHooks(nil) })
 					want = strings.Replace(want, `"original"`, `"delivered"`, 1)
 				}
-				ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				ctx := context.WithValue(t.Context(), "tosun.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 					return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(tc.frames)), Request: r}, nil
 				}))
 				auth := copilotTestAuth(t, "account", model, tc.endpoint)
-				req := cliproxyexecutor.Request{Model: copilot.ModelPrefix + model, Payload: []byte(tc.request)}
-				res, err := NewCopilotExecutor(nil).ExecuteStream(ctx, auth, req, cliproxyexecutor.Options{SourceFormat: tc.format, Stream: true})
+				req := tosunexecutor.Request{Model: copilot.ModelPrefix + model, Payload: []byte(tc.request)}
+				res, err := NewCopilotExecutor(nil).ExecuteStream(ctx, auth, req, tosunexecutor.Options{SourceFormat: tc.format, Stream: true})
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -19,8 +19,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type responsesWebsocketForwardOptions struct {
@@ -853,7 +853,7 @@ func buildResponsesWebsocketErrorPayload(errMsg *interfaces.ErrorMessage) ([]byt
 		}
 	}
 
-	var turnErr *cliproxyexecutor.UpstreamWebsocketTurnError
+	var turnErr *tosunexecutor.UpstreamWebsocketTurnError
 	if errMsg != nil && errors.As(errMsg.Error, &turnErr) && turnErr.EventID != "" {
 		if errSet := payloadDoc.Set("error.event_id", turnErr.EventID); errSet != nil {
 			return nil, errSet

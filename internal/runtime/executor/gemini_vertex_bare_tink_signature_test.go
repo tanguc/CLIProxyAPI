@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	internalsignature "github.com/tanguc/tosun-gateway/v8/internal/signature"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,9 +53,9 @@ func TestGeminiExecutorReplacesVertexBareTinkSignature(t *testing.T) {
 	defer server.Close()
 
 	exec := NewGeminiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
-	req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: vertexBareTinkGeminiHistory(sig)}
-	if _, err := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+	req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: vertexBareTinkGeminiHistory(sig)}
+	if _, err := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
 
@@ -94,8 +94,8 @@ func TestAntigravityExecutorReplacesVertexBareTinkSignature(t *testing.T) {
 	exec := NewAntigravityExecutor(&config.Config{RequestRetry: 1})
 	auth := testAntigravityAuth(server.URL)
 	auth.Metadata["project_id"] = "project-1"
-	req := cliproxyexecutor.Request{Model: "gemini-3.6-flash-high", Payload: vertexBareTinkGeminiHistory(sig)}
-	_, errExec := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	req := tosunexecutor.Request{Model: "gemini-3.6-flash-high", Payload: vertexBareTinkGeminiHistory(sig)}
+	_, errExec := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatGemini,
 		ResponseFormat:  sdktranslator.FormatGemini,
 		OriginalRequest: req.Payload,

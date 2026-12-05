@@ -23,10 +23,10 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/thinking/provider/codex"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func TestParseOpenAIUsageChatCompletions(t *testing.T) {
@@ -654,7 +654,7 @@ func TestUsageReporterBuildRecordIncludesLatency(t *testing.T) {
 
 func TestUsageReporterTrackHTTPClientStartsTTFTBeforeRoundTrip(t *testing.T) {
 	delay := 40 * time.Millisecond
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
 	reporter := NewUsageReporter(ctx, "openai", "gpt-5.4", nil)
 	client := reporter.TrackHTTPClient(&http.Client{
 		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
@@ -686,7 +686,7 @@ func TestUsageReporterTrackHTTPClientStartsTTFTBeforeRoundTrip(t *testing.T) {
 	if got := reporter.ttftDuration(); got < delay {
 		t.Fatalf("ttft = %v, want >= %v", got, delay)
 	}
-	if !cliproxyexecutor.UpstreamAttempted(ctx) {
+	if !tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("HTTP RoundTrip did not mark an upstream attempt")
 	}
 }
@@ -1280,7 +1280,7 @@ func TestUsageReporterPropagatesSessionHierarchy(t *testing.T) {
 
 func TestUsageReporterPropagatesBaseURL(t *testing.T) {
 	ctx := context.Background()
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-base-url-test",
 		Provider: "codex",
 		Attributes: map[string]string{
@@ -1294,7 +1294,7 @@ func TestUsageReporterPropagatesBaseURL(t *testing.T) {
 		t.Fatalf("record.BaseURL = %q, want %q", record.BaseURL, "https://custom.endpoint.example.com/v1")
 	}
 
-	authMeta := &cliproxyauth.Auth{
+	authMeta := &tosunauth.Auth{
 		ID:       "auth-meta-base-url-test",
 		Provider: "openai",
 		Metadata: map[string]any{
@@ -1308,7 +1308,7 @@ func TestUsageReporterPropagatesBaseURL(t *testing.T) {
 	}
 
 	// Attribute precedence over metadata
-	authBoth := &cliproxyauth.Auth{
+	authBoth := &tosunauth.Auth{
 		ID:       "auth-both-test",
 		Provider: "openai",
 		Attributes: map[string]string{
@@ -1325,7 +1325,7 @@ func TestUsageReporterPropagatesBaseURL(t *testing.T) {
 	}
 
 	// Blank attribute falls back to metadata
-	authBlankAttr := &cliproxyauth.Auth{
+	authBlankAttr := &tosunauth.Auth{
 		ID:       "auth-blank-test",
 		Provider: "openai",
 		Attributes: map[string]string{
@@ -1507,14 +1507,14 @@ func TestFailFromErrorsCarriesStreamTruncatedCode(t *testing.T) {
 }
 
 func TestFailFromErrorsCarriesRequestScopedCode(t *testing.T) {
-	errRequest := cliproxyauth.NewRequestScopedError("Use /v1/images/generations for forced image generation.", http.StatusBadRequest)
+	errRequest := tosunauth.NewRequestScopedError("Use /v1/images/generations for forced image generation.", http.StatusBadRequest)
 	for _, err := range []error{errRequest, fmt.Errorf("validate payload: %w", errRequest)} {
 		fail := failFromErrors(err)
 		if fail.Code != usage.FailureRequestScopedCode || fail.StatusCode != http.StatusBadRequest {
 			t.Fatalf("request-scoped classification lost during usage reporting: %+v", fail)
 		}
 	}
-	plain := failFromErrors(&cliproxyauth.Error{HTTPStatus: http.StatusBadRequest, Message: "model_not_found"})
+	plain := failFromErrors(&tosunauth.Error{HTTPStatus: http.StatusBadRequest, Message: "model_not_found"})
 	if plain.Code != "" {
 		t.Fatalf("upstream model rejection gained request-scoped classification: %+v", plain)
 	}
@@ -1523,34 +1523,34 @@ func TestFailFromErrorsCarriesRequestScopedCode(t *testing.T) {
 		{
 			Status: http.StatusNotFound,
 			Match:  []string{"model_not_found"},
-			Action: cliproxyauth.RequestScopedActionStop,
+			Action: tosunauth.RequestScopedActionStop,
 		},
 		{
 			Status: http.StatusBadRequest,
 			Match:  []string{"force_cool_marker"},
-			Action: cliproxyauth.RequestScopedActionStopAndCooldown,
+			Action: tosunauth.RequestScopedActionStopAndCooldown,
 		},
 	}
-	authWithMetadataRules := &cliproxyauth.Auth{
+	authWithMetadataRules := &tosunauth.Auth{
 		ID:       "auth-rule-test",
 		Provider: "codex",
 		Metadata: map[string]any{"request_scoped_errors": rules},
 	}
 	reporter := NewUsageReporter(context.Background(), "codex", "gpt-5.4", authWithMetadataRules)
-	var errNotFound error = &cliproxyauth.Error{HTTPStatus: http.StatusNotFound, Message: "model_not_found"}
+	var errNotFound error = &tosunauth.Error{HTTPStatus: http.StatusNotFound, Message: "model_not_found"}
 	failMatched := reporter.failFromErrors(context.Background(), errNotFound)
 	if failMatched.Code != usage.FailureRequestScopedCode || failMatched.StatusCode != http.StatusNotFound {
 		t.Fatalf("matched request-scoped rule must set fail.Code=%q, got %+v", usage.FailureRequestScopedCode, failMatched)
 	}
 
-	var errForceCool error = &cliproxyauth.Error{HTTPStatus: http.StatusBadRequest, Message: "force_cool_marker"}
+	var errForceCool error = &tosunauth.Error{HTTPStatus: http.StatusBadRequest, Message: "force_cool_marker"}
 	failCooldown := reporter.failFromErrors(context.Background(), errForceCool)
 	if failCooldown.Code != usage.FailureForceCooldownCode {
 		t.Fatalf("cooldown action rule must set fail.Code=%q, got %+v", usage.FailureForceCooldownCode, failCooldown)
 	}
 
 	// A configured cooldown rule must also override an error that intrinsically implements RequestScopedError.
-	reqScopedForceCool := cliproxyauth.NewRequestScopedError("force_cool_marker", http.StatusBadRequest)
+	reqScopedForceCool := tosunauth.NewRequestScopedError("force_cool_marker", http.StatusBadRequest)
 	if failOverride := reporter.failFromErrors(context.Background(), reqScopedForceCool); failOverride.Code != usage.FailureForceCooldownCode {
 		t.Fatalf("cooldown rule must override intrinsic RequestScopedError: got %+v", failOverride)
 	}
@@ -1562,7 +1562,7 @@ func TestFailFromErrorsCarriesRequestScopedCode(t *testing.T) {
 		t.Fatalf("reporter rule snapshot was mutated by caller slice modification: %+v", failIsolated)
 	}
 
-	oauthAuth := &cliproxyauth.Auth{
+	oauthAuth := &tosunauth.Auth{
 		ID:         "oauth-rule-test",
 		Provider:   "codex",
 		Attributes: map[string]string{"auth_kind": "oauth"},
@@ -1573,21 +1573,21 @@ func TestFailFromErrorsCarriesRequestScopedCode(t *testing.T) {
 				{
 					Status: http.StatusNotFound,
 					Match:  []string{"endpoint_unsupported"},
-					Action: cliproxyauth.RequestScopedActionContinue,
+					Action: tosunauth.RequestScopedActionContinue,
 				},
 			},
 		},
 	}
-	ctxWithCfg := cliproxyauth.WithRequestScopedErrorConfig(context.Background(), cfg)
+	ctxWithCfg := tosunauth.WithRequestScopedErrorConfig(context.Background(), cfg)
 	oauthReporter := NewUsageReporter(ctxWithCfg, "codex", "gpt-5.4", oauthAuth)
 	// Updating token fingerprint with an OAuth auth that has no per-auth metadata rules
 	// must preserve the OAuth rules resolved from the context config at reporter creation.
-	oauthReporter.UpdateAccessTokenFingerprint(&cliproxyauth.Auth{
+	oauthReporter.UpdateAccessTokenFingerprint(&tosunauth.Auth{
 		ID:         "oauth-rule-test",
 		Provider:   "codex",
 		Attributes: map[string]string{"auth_kind": "oauth", "api_key": "rotated-token"},
 	})
-	failOAuth := oauthReporter.failFromErrors(ctxWithCfg, &cliproxyauth.Error{HTTPStatus: http.StatusNotFound, Message: "endpoint_unsupported"})
+	failOAuth := oauthReporter.failFromErrors(ctxWithCfg, &tosunauth.Error{HTTPStatus: http.StatusNotFound, Message: "endpoint_unsupported"})
 	if failOAuth.Code != usage.FailureRequestScopedCode {
 		t.Fatalf("OAuth request-scoped rule from context config must set fail.Code=%q after token update, got %+v", usage.FailureRequestScopedCode, failOAuth)
 	}

@@ -12,12 +12,12 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
-func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (resp cliproxyexecutor.Response, err error) {
+func (e *XAIExecutor) Execute(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (resp tosunexecutor.Response, err error) {
 	ctx = helps.EnsureSessionContext(ctx, opts, req.Payload)
 	if opts.Alt == "responses/compact" {
 		return e.executeCompact(ctx, auth, req, opts)
@@ -99,25 +99,25 @@ func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req 
 	var pendingData []byte
 	hasPendingData := false
 
-	dispatchSSEEvent := func(eventName string, rawEventData []byte) (cliproxyexecutor.Response, bool, error) {
+	dispatchSSEEvent := func(eventName string, rawEventData []byte) (tosunexecutor.Response, bool, error) {
 		rawEventData = bytes.TrimSpace(rawEventData)
 		if len(rawEventData) == 0 || bytes.Equal(rawEventData, []byte("[DONE]")) {
-			return cliproxyexecutor.Response{}, false, nil
+			return tosunexecutor.Response{}, false, nil
 		}
 		sawSSEData = true
 		if !ojson.ValidBytes(rawEventData) {
 			if errTerminal, ok := xaiTerminalFailureErr(eventName, rawEventData); ok {
 				upstreamUsage.PublishFailure(ctx, reporter, errTerminal)
-				return cliproxyexecutor.Response{}, true, errTerminal
+				return tosunexecutor.Response{}, true, errTerminal
 			}
-			return cliproxyexecutor.Response{}, false, nil
+			return tosunexecutor.Response{}, false, nil
 		}
 		eventData := xaiNormalizeReasoningSummaryData(rawEventData)
 		upstreamUsage.ObserveResponsesStream(eventData)
 		reporter.ObserveResponseModel(eventData)
 		if errTerminal, ok := xaiTerminalFailureErr(eventName, eventData); ok {
 			upstreamUsage.PublishFailure(ctx, reporter, errTerminal)
-			return cliproxyexecutor.Response{}, true, errTerminal
+			return tosunexecutor.Response{}, true, errTerminal
 		}
 		prepared.applyPatch.RememberDispatcherEvent(eventData)
 		eventData = namespaceRestorer.restore(eventData)
@@ -126,13 +126,13 @@ func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req 
 		}
 		eventData = responseFilter.apply(eventData)
 		if len(eventData) == 0 {
-			return cliproxyexecutor.Response{}, false, nil
+			return tosunexecutor.Response{}, false, nil
 		}
 		transformedEvents, errBridge := prepared.applyPatch.Transform(eventData)
 		if errBridge != nil {
 			errBridge = statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 			upstreamUsage.PublishFailure(ctx, reporter, errBridge)
-			return cliproxyexecutor.Response{}, true, errBridge
+			return tosunexecutor.Response{}, true, errBridge
 		}
 		for _, eventData := range transformedEvents {
 			reporter.ObserveResponseModel(eventData)
@@ -153,7 +153,7 @@ func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req 
 				if helps.ApplyPatchTranslationError(param) != nil || len(out) == 0 {
 					errTranslation := statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 					upstreamUsage.PublishFailure(ctx, reporter, errTranslation)
-					return cliproxyexecutor.Response{}, true, errTranslation
+					return tosunexecutor.Response{}, true, errTranslation
 				}
 				if !upstreamUsage.Publish(ctx, reporter) {
 					if detail, ok := helps.ParseCodexUsageWithOutputItems(completedData, outputItemsByIndex, outputItemsFallback); ok {
@@ -163,21 +163,21 @@ func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req 
 				if prepared.responseFormat == sdktranslator.FormatOpenAIResponse {
 					out = helps.EnsureResponsesUsageDetails(out)
 				}
-				return cliproxyexecutor.Response{
+				return tosunexecutor.Response{
 					Payload:    out,
 					Incomplete: eventType == "response.incomplete",
 					Headers:    httpResp.Header.Clone(),
 				}, true, nil
 			}
 		}
-		return cliproxyexecutor.Response{}, false, nil
+		return tosunexecutor.Response{}, false, nil
 	}
 
-	flushPendingEvent := func() (cliproxyexecutor.Response, bool, error) {
+	flushPendingEvent := func() (tosunexecutor.Response, bool, error) {
 		if !hasPendingData {
 			pendingEventName = ""
 			pendingData = nil
-			return cliproxyexecutor.Response{}, false, nil
+			return tosunexecutor.Response{}, false, nil
 		}
 		eventName := pendingEventName
 		eventPayload := pendingData
@@ -251,7 +251,7 @@ func (e *XAIExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req 
 	return resp, errIncomplete
 }
 
-func (e *XAIExecutor) executeCompact(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (resp cliproxyexecutor.Response, err error) {
+func (e *XAIExecutor) executeCompact(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (resp tosunexecutor.Response, err error) {
 	prepared, data, headers, reporter, errCompactRequest := e.executeCompactRequest(ctx, auth, req, opts)
 	if errCompactRequest != nil {
 		return resp, errCompactRequest
@@ -270,16 +270,16 @@ func (e *XAIExecutor) executeCompact(ctx context.Context, auth *cliproxyauth.Aut
 	if helps.ApplyPatchTranslationError(param) != nil || len(out) == 0 {
 		errTranslation := statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 		reporter.PublishFailureWithDetail(ctx, upstreamUsage, errTranslation)
-		return cliproxyexecutor.Response{}, errTranslation
+		return tosunexecutor.Response{}, errTranslation
 	}
 	reporter.Publish(ctx, upstreamUsage)
 	if prepared.responseFormat == sdktranslator.FormatOpenAIResponse {
 		out = helps.EnsureResponsesUsageDetails(out)
 	}
-	return cliproxyexecutor.Response{Payload: out, Headers: headers}, nil
+	return tosunexecutor.Response{Payload: out, Headers: headers}, nil
 }
 
-func (e *XAIExecutor) executeCompactRequest(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*xaiPreparedRequest, []byte, http.Header, *helps.UsageReporter, error) {
+func (e *XAIExecutor) executeCompactRequest(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*xaiPreparedRequest, []byte, http.Header, *helps.UsageReporter, error) {
 	token, _ := xaiCreds(auth)
 	// Compact must not use xaiChatBaseURL: CLI chat-proxy returns 404 for
 	// /responses/compact and a 404 cools down the whole xAI auth pool.
@@ -354,7 +354,7 @@ func (e *XAIExecutor) executeCompactRequest(ctx context.Context, auth *cliproxya
 	return prepared, data, httpResp.Header.Clone(), reporter, nil
 }
 
-func (e *XAIExecutor) executeCompactionTriggerStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *XAIExecutor) executeCompactionTriggerStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	prepared, data, headers, reporter, errCompactRequest := e.executeCompactRequest(ctx, auth, req, opts)
 	if errCompactRequest != nil {
 		return nil, errCompactRequest
@@ -368,12 +368,12 @@ func (e *XAIExecutor) executeCompactionTriggerStream(ctx context.Context, auth *
 	headers.Set("Content-Type", "text/event-stream")
 
 	chunks := xaiBuildCompactionTriggerStreamChunks(prepared, data)
-	out := make(chan cliproxyexecutor.StreamChunk, len(chunks))
+	out := make(chan tosunexecutor.StreamChunk, len(chunks))
 	for _, chunk := range chunks {
-		out <- cliproxyexecutor.StreamChunk{Payload: chunk}
+		out <- tosunexecutor.StreamChunk{Payload: chunk}
 	}
 	close(out)
-	return &cliproxyexecutor.StreamResult{Headers: headers, Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: headers, Chunks: out}, nil
 }
 
 func xaiInputHasItemType(body []byte, itemType string) bool {

@@ -20,7 +20,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
 	"github.com/tanguc/tosun-gateway/v8/internal/pluginstore"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type attemptInfo struct {

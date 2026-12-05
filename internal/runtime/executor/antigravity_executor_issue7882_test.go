@@ -12,8 +12,8 @@ import (
 
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -33,8 +33,8 @@ func newIssue7882PooledConfig(tosPauseWindow string, enableCredits bool) *config
 	return cfg
 }
 
-func newIssue7882Auth(id, baseURL string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func newIssue7882Auth(id, baseURL string) *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:         id,
 		Provider:   "antigravity",
 		Attributes: map[string]string{"base_url": baseURL},
@@ -78,16 +78,16 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 				auth := newIssue7882Auth("issue7882-exec-200-tos-"+tc.name, server.URL)
 				t.Cleanup(func() {
 					closeAntigravityAuthIdleTransports(auth)
-					cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+					tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 				})
 
 				markAntigravityCreditsPermanentlyDisabled(auth)
-				ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+				ctx := tosunauth.WithAntigravityCredits(context.Background())
 
-				_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+				_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: tc.payload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   tc.format,
 					ResponseFormat: tc.format,
 				})
@@ -132,10 +132,10 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-validation", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-carbon",
 			Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		})
@@ -167,17 +167,17 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-429-short", server.URL)
 		t.Cleanup(func() {
 			closeAntigravityAuthIdleTransports(auth)
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
 		markAntigravityCreditsPermanentlyDisabled(auth)
-		ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+		ctx := tosunauth.WithAntigravityCredits(context.Background())
 
 		model := "gemini-4-hydrogen"
-		_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   model,
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -219,14 +219,14 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-429-credits", server.URL)
 		t.Cleanup(func() {
 			closeAntigravityAuthIdleTransports(auth)
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
-		ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-		_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		ctx := tosunauth.WithAntigravityCredits(context.Background())
+		_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   "gemini-4-neon",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -266,10 +266,10 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-401", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -308,10 +308,10 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
 		payload := []byte(`{"sessionId":"issue7882-invalid-sig","request":{"contents":[{"role":"user","parts":[{"text":"hi"}]},{"role":"model","parts":[{"functionCall":{"id":"id1","name":"Bash","args":{}}}]},{"role":"model","parts":[{"functionResponse":{"id":"id1","name":"Bash","response":{"result":"ok"}}}]}]}}`)
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   model,
 			Payload: payload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -344,16 +344,16 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-badcode", server.URL)
 		t.Cleanup(func() {
 			closeAntigravityAuthIdleTransports(auth)
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
 		markAntigravityCreditsPermanentlyDisabled(auth)
-		ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+		ctx := tosunauth.WithAntigravityCredits(context.Background())
 
-		_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -384,16 +384,16 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-null-err", server.URL)
 		t.Cleanup(func() {
 			closeAntigravityAuthIdleTransports(auth)
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
 		markAntigravityCreditsPermanentlyDisabled(auth)
-		ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+		ctx := tosunauth.WithAntigravityCredits(context.Background())
 
-		resp, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		resp, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -425,16 +425,16 @@ func TestAntigravityIssue7882_ExecuteInBandErrorPayloads(t *testing.T) {
 		auth := newIssue7882Auth("issue7882-exec-200-zero-output", server.URL)
 		t.Cleanup(func() {
 			closeAntigravityAuthIdleTransports(auth)
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
 		markAntigravityCreditsPermanentlyDisabled(auth)
-		ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+		ctx := tosunauth.WithAntigravityCredits(context.Background())
 
-		_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -510,11 +510,11 @@ func TestAntigravityIssue7882_EvictsIdleConnectionsOnMidStream403And401(t *testi
 				t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
 				runOnce := func() error {
-					req := cliproxyexecutor.Request{
+					req := tosunexecutor.Request{
 						Model:   "claude-sonnet-4-6",
 						Payload: reqPayload,
 					}
-					opts := cliproxyexecutor.Options{
+					opts := tosunexecutor.Options{
 						SourceFormat:   sdktranslator.FormatAntigravity,
 						ResponseFormat: sdktranslator.FormatAntigravity,
 					}
@@ -604,26 +604,26 @@ func TestAntigravityIssue7882_EvictsIdleTransportsOnHTTP401AcrossPaths(t *testin
 			var gotErr error
 			switch pathName {
 			case "execute":
-				_, gotErr = exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+				_, gotErr = exec.Execute(context.Background(), auth, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: reqPayload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatAntigravity,
 					ResponseFormat: sdktranslator.FormatAntigravity,
 				})
 			case "claude_nonstream":
-				_, gotErr = exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+				_, gotErr = exec.Execute(context.Background(), auth, tosunexecutor.Request{
 					Model:   "claude-sonnet-4-6",
 					Payload: reqPayload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatAntigravity,
 					ResponseFormat: sdktranslator.FormatAntigravity,
 				})
 			case "stream":
-				res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+				res, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: reqPayload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatAntigravity,
 					ResponseFormat: sdktranslator.FormatAntigravity,
 				})
@@ -637,10 +637,10 @@ func TestAntigravityIssue7882_EvictsIdleTransportsOnHTTP401AcrossPaths(t *testin
 					}
 				}
 			case "count_tokens":
-				_, gotErr = exec.CountTokens(context.Background(), auth, cliproxyexecutor.Request{
+				_, gotErr = exec.CountTokens(context.Background(), auth, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: reqPayload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatAntigravity,
 					ResponseFormat: sdktranslator.FormatAntigravity,
 				})

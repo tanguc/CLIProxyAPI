@@ -14,9 +14,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -117,15 +117,15 @@ func streamThroughRelay(t *testing.T, source sdktranslator.Format, chunks []stri
 		usage.RegisterNamedPlugin(pluginName, malformedFunctionCallUsageNoop{})
 	})
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(`{"model":"gemini-3.1-pro-preview","messages":[{"role":"user","content":"hi"}],"stream":true}`)}
+	req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(`{"model":"gemini-3.1-pro-preview","messages":[{"role":"user","content":"hi"}],"stream":true}`)}
 	if source == sdktranslator.FormatOpenAIResponse {
 		req.Payload = []byte(`{"model":"gemini-3.1-pro-preview","input":"hi","stream":true}`)
 	}
 	if source == sdktranslator.FormatClaude {
 		req.Payload = []byte(`{"model":"gemini-3.1-pro-preview","max_tokens":64,"messages":[{"role":"user","content":"hi"}],"stream":true}`)
 	}
-	opts := cliproxyexecutor.Options{SourceFormat: source, OriginalRequest: req.Payload}
-	stream, errExecuteStream := exec.ExecuteStream(context.Background(), &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}, req, opts)
+	opts := tosunexecutor.Options{SourceFormat: source, OriginalRequest: req.Payload}
+	stream, errExecuteStream := exec.ExecuteStream(context.Background(), &tosunauth.Auth{ID: authID, Provider: "aistudio"}, req, opts)
 	if errExecuteStream != nil {
 		t.Fatal(errExecuteStream)
 	}

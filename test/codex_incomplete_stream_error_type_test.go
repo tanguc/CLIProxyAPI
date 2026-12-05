@@ -16,7 +16,7 @@ import (
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	openaihandlers "github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // TestCodexIncompleteStreamIsNotTypedAsInvalidRequest drives the real /v1/responses
@@ -51,7 +51,7 @@ func TestCodexIncompleteStreamIsNotTypedAsInvalidRequest(t *testing.T) {
 	}))
 	defer server.Close()
 
-	manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+	manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 	manager.SetRetryConfig(0, 0, 0)
 	cfg := &config.Config{}
 	manager.RegisterExecutor(runtimeexecutor.NewCodexExecutor(cfg))
@@ -59,8 +59,8 @@ func TestCodexIncompleteStreamIsNotTypedAsInvalidRequest(t *testing.T) {
 	const authID = "codex-incomplete-stream"
 	registry.GetGlobalRegistry().RegisterClient(authID, "codex", []*registry.ModelInfo{{ID: model}})
 	t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(authID) })
-	if _, errRegister := manager.Register(context.Background(), &cliproxyauth.Auth{
-		ID: authID, Provider: "codex", Status: cliproxyauth.StatusActive,
+	if _, errRegister := manager.Register(context.Background(), &tosunauth.Auth{
+		ID: authID, Provider: "codex", Status: tosunauth.StatusActive,
 		Attributes: map[string]string{"base_url": server.URL, "api_key": "incomplete"},
 		Metadata:   map[string]any{"disable_cooling": true},
 	}); errRegister != nil {

@@ -38,12 +38,12 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	runtimehelps "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	"gopkg.in/yaml.v3"
 )
 

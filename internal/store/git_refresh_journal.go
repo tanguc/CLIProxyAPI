@@ -174,7 +174,7 @@ func (s *GitTokenStore) withGitRemoteFileLock(run func() error) (errResult error
 		if errCanonical != nil {
 			return errCanonical
 		}
-		return codex.WithFileLock(filepath.Join(canonical, ".cliproxy-refresh"), run)
+		return codex.WithFileLock(filepath.Join(canonical, ".tosun-refresh"), run)
 	}
 	return run()
 }

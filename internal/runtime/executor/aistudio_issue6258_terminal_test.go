@@ -10,7 +10,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestIssue6258AIStudioCleanStreamEnd(t *testing.T) {
@@ -76,7 +76,7 @@ func TestIssue6258AIStudioCleanStreamEnd(t *testing.T) {
 				clientDone <- nil
 			}()
 			executor := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-			auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
+			auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
 			chunks := issue6258StartStream(t, t.Context(), executor, auth, test.payload)
 			if test.httpStatus >= 400 {
 				errors := 0

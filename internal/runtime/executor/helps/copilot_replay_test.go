@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/ojson"
-	x "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	x "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	tr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 

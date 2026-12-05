@@ -14,8 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	auth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	core "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	auth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	core "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	translator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 

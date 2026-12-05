@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	x "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	x "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	tr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -32,7 +32,7 @@ func TestCopilotChatSignedMessagesContinuation(t *testing.T) {
 			opts := x.Options{SourceFormat: tr.FormatOpenAI, Metadata: map[string]any{x.CanonicalSessionIDMetadataKey: "session", x.CallerScopeMetadataKey: "caller"}}
 			doc := ojson.NewDocString(prompt)
 			var body []byte
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return &http.Response{StatusCode: 200, Header: make(http.Header), Request: r, Body: io.NopCloser(bytes.NewReader(body))}, nil
 			}))
 			prepare := func(cfg *config.Config, opts x.Options, raw []byte) ojson.Result {

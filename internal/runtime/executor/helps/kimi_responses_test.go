@@ -6,13 +6,13 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	kimiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/kimi"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestResolveKimiResponsesURL(t *testing.T) {
 	tests := []struct {
 		name string
-		auth *cliproxyauth.Auth
+		auth *tosunauth.Auth
 		want string
 	}{
 		{
@@ -22,42 +22,42 @@ func TestResolveKimiResponsesURL(t *testing.T) {
 		},
 		{
 			name: "empty attributes",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{}},
 			want: kimiauth.KimiAPIBaseURL + "/v1/responses",
 		},
 		{
 			name: "base_url without v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding"}},
 			want: "https://api.kimi.com/coding/v1/responses",
 		},
 		{
 			name: "base_url with trailing slash",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/"}},
 			want: "https://api.kimi.com/coding/v1/responses",
 		},
 		{
 			name: "base_url with v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/v1"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/v1"}},
 			want: "https://api.kimi.com/coding/v1/responses",
 		},
 		{
 			name: "base_url with v1 and trailing slash",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/v1/"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.com/coding/v1/"}},
 			want: "https://api.kimi.com/coding/v1/responses",
 		},
 		{
 			name: "kimi.ai auth by provider",
-			auth: &cliproxyauth.Auth{Provider: "kimi-ai"},
+			auth: &tosunauth.Auth{Provider: "kimi-ai"},
 			want: kimiauth.KimiAIAPIBaseURL + "/v1/responses",
 		},
 		{
 			name: "kimi.ai auth by domain attribute",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"domain": "kimi.ai"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"domain": "kimi.ai"}},
 			want: kimiauth.KimiAIAPIBaseURL + "/v1/responses",
 		},
 		{
 			name: "kimi.ai base_url in attributes",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
 			want: "https://api.kimi.ai/coding/v1/responses",
 		},
 	}
@@ -75,7 +75,7 @@ func TestResolveKimiResponsesURL(t *testing.T) {
 func TestResolveKimiChatURL(t *testing.T) {
 	tests := []struct {
 		name string
-		auth *cliproxyauth.Auth
+		auth *tosunauth.Auth
 		want string
 	}{
 		{
@@ -85,17 +85,17 @@ func TestResolveKimiChatURL(t *testing.T) {
 		},
 		{
 			name: "base_url without v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
 			want: "https://api.kimi.ai/coding/v1/chat/completions",
 		},
 		{
 			name: "base_url with trailing v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1"}},
 			want: "https://api.kimi.ai/coding/v1/chat/completions",
 		},
 		{
 			name: "base_url with trailing slash after v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1/"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1/"}},
 			want: "https://api.kimi.ai/coding/v1/chat/completions",
 		},
 	}
@@ -113,7 +113,7 @@ func TestResolveKimiChatURL(t *testing.T) {
 func TestResolveKimiClaudeBaseURL(t *testing.T) {
 	tests := []struct {
 		name string
-		auth *cliproxyauth.Auth
+		auth *tosunauth.Auth
 		want string
 	}{
 		{
@@ -123,12 +123,12 @@ func TestResolveKimiClaudeBaseURL(t *testing.T) {
 		},
 		{
 			name: "base_url with v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding/v1"}},
 			want: "https://api.kimi.ai/coding",
 		},
 		{
 			name: "base_url without v1",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"base_url": "https://api.kimi.ai/coding"}},
 			want: "https://api.kimi.ai/coding",
 		},
 	}

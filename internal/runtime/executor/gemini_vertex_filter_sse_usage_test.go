@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -61,7 +61,7 @@ func TestGeminiVertexStream_FilterSSEUsageMetadata(t *testing.T) {
 					defer server.Close()
 
 					ctx := context.Background()
-					auth := &cliproxyauth.Auth{ID: t.Name()}
+					auth := &tosunauth.Auth{ID: t.Name()}
 					if provider == "api_key" {
 						auth.Attributes = map[string]string{"api_key": "test-key", "base_url": server.URL}
 					} else {
@@ -81,13 +81,13 @@ func TestGeminiVertexStream_FilterSSEUsageMetadata(t *testing.T) {
 						transport := http.DefaultTransport.(*http.Transport).Clone()
 						transport.Proxy = nil
 						t.Cleanup(transport.CloseIdleConnections)
-						ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+						ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 					}
 
-					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, tosunexecutor.Request{
 						Model:   "gemini-2.5-flash",
 						Payload: tc.payload,
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   tc.sourceFormat,
 						ResponseFormat: tc.responseFormat,
 						Stream:         true,
@@ -221,7 +221,7 @@ func TestGeminiVertexStream_FilterSSEUsageMetadata_SplitTerminalWithoutTraceID(t
 					defer server.Close()
 
 					ctx := context.Background()
-					auth := &cliproxyauth.Auth{ID: t.Name()}
+					auth := &tosunauth.Auth{ID: t.Name()}
 					if provider == "api_key" {
 						auth.Attributes = map[string]string{"api_key": "test-key", "base_url": server.URL}
 					} else {
@@ -241,13 +241,13 @@ func TestGeminiVertexStream_FilterSSEUsageMetadata_SplitTerminalWithoutTraceID(t
 						transport := http.DefaultTransport.(*http.Transport).Clone()
 						transport.Proxy = nil
 						t.Cleanup(transport.CloseIdleConnections)
-						ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+						ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 					}
 
-					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, tosunexecutor.Request{
 						Model:   "gemini-2.5-flash",
 						Payload: tc.payload,
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   tc.sourceFormat,
 						ResponseFormat: tc.responseFormat,
 						Stream:         true,

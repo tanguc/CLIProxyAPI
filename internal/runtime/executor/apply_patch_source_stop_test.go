@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/ojson"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -47,7 +47,7 @@ func TestApplyPatchInteractionsSourceStopActualFailures(t *testing.T) {
 						exec, auth := applyPatchIdentityExecutor(t, "interactions", source)
 						checkUsage := task6CaptureFailureUsage(t, auth.ID)
 						defer checkUsage()
-						stream, errExecuteStream := exec.ExecuteStream(t.Context(), auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+						stream, errExecuteStream := exec.ExecuteStream(t.Context(), auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 						if errExecuteStream != nil {
 							t.Fatal(errExecuteStream)
 						}

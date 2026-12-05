@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"golang.org/x/net/context"
 )
 

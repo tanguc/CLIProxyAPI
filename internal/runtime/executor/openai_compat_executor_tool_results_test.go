@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,7 +53,7 @@ func TestOpenAICompatExecutorToolResultContentByInputModalities(t *testing.T) {
 					}},
 				}},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider: "openai-compatibility",
 				Attributes: map[string]string{
 					"base_url":     server.URL + "/v1",
@@ -63,8 +63,8 @@ func TestOpenAICompatExecutorToolResultContentByInputModalities(t *testing.T) {
 				},
 			}
 			payload := []byte(`{"model":"claude-client","max_tokens":64,"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"call_1","name":"inspect_image","input":{}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":[{"type":"text","text":"image inspected"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}}]}]}]}`)
-			req := cliproxyexecutor.Request{Model: "mapped-model", Payload: payload}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "mapped-model", Payload: payload}
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatOpenAI,
 				Stream:         tt.stream,
@@ -137,7 +137,7 @@ func TestTextOnlyModelDoesNotReceiveImageURL(t *testing.T) {
 					}},
 				}},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider: "openai-compatibility",
 				Attributes: map[string]string{
 					"base_url": server.URL + "/v1", "api_key": "test",
@@ -146,12 +146,12 @@ func TestTextOnlyModelDoesNotReceiveImageURL(t *testing.T) {
 			}
 			payload := []byte(`{"model":"claude-client","max_tokens":64,"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"call_1","name":"inspect_image","input":{}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":[{"type":"text","text":"image inspected"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}}]}]}]}`)
 
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatOpenAI,
 				Stream:         stream,
 			}
-			req := cliproxyexecutor.Request{Model: "mapped-model", Payload: payload}
+			req := tosunexecutor.Request{Model: "mapped-model", Payload: payload}
 
 			if stream {
 				result, err := exec.ExecuteStream(context.Background(), auth, req, opts)

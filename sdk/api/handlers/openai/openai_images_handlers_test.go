@@ -22,9 +22,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func performImagesEndpointRequest(t *testing.T, endpointPath string, contentType string, body io.Reader, handler gin.HandlerFunc) *httptest.ResponseRecorder {

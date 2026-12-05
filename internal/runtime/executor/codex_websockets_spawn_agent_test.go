@@ -12,8 +12,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -61,24 +61,24 @@ func TestCodexWebsocketsExecutorRestoresMultiAgentV2NamespaceAcrossIncrementalTu
 			executor := NewCodexWebsocketsExecutor(&config.Config{SDKConfig: config.SDKConfig{Client: config.ClientConfig{Codex: config.CodexClientConfig{OptimizeMultiAgentV2: true}}}})
 			const executionSessionID = "multi-agent-v2-incremental"
 			t.Cleanup(func() { executor.CloseExecutionSession(executionSessionID) })
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID: "codex-test",
 				Attributes: map[string]string{
 					"base_url": server.URL,
 					"api_key":  "test",
 				},
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FromString("openai-response"),
 				ResponseFormat: sdktranslator.FromString("openai-response"),
 				Headers:        http.Header{"User-Agent": []string{"overridden-client/1.0"}},
 				Metadata: map[string]any{
-					cliproxyexecutor.ExecutionSessionMetadataKey: executionSessionID,
+					tosunexecutor.ExecutionSessionMetadataKey: executionSessionID,
 				},
 			}
 			execute := func(payload []byte) []byte {
 				t.Helper()
-				req := cliproxyexecutor.Request{Model: "gpt-5.4", Payload: payload}
+				req := tosunexecutor.Request{Model: "gpt-5.4", Payload: payload}
 				if !tt.stream {
 					response, errExecute := executor.Execute(codexSpawnAgentTestContext(), auth, req, opts)
 					if errExecute != nil {
@@ -194,12 +194,12 @@ func TestCodexWebsocketsExecutorOptimizeMultiAgentV2(t *testing.T) {
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"base_url": server.URL,
 		"api_key":  "test",
 	}}
-	req := cliproxyexecutor.Request{Model: "gpt-5.4", Payload: codexSpawnAgentTestPayload()}
-	opts := cliproxyexecutor.Options{
+	req := tosunexecutor.Request{Model: "gpt-5.4", Payload: codexSpawnAgentTestPayload()}
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Headers:      http.Header{"User-Agent": []string{"overridden-client/1.0"}},
 	}

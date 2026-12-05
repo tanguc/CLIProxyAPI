@@ -22,8 +22,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -55,10 +55,10 @@ func (e *KimiExecutor) Identifier() string { return "kimi" }
 // SupportsNativeToolSearch keeps Kimi out of native tool search. Catalog checks
 // see Kimi credentials before their base_url is filled in, so the embedded
 // Claude rule would mistake them for Anthropic's origin.
-func (e *KimiExecutor) SupportsNativeToolSearch(*cliproxyauth.Auth, string) bool { return false }
+func (e *KimiExecutor) SupportsNativeToolSearch(*tosunauth.Auth, string) bool { return false }
 
 // RequestToFormat reports the upstream request format used after auth selection.
-func (e *KimiExecutor) RequestToFormat(_ cliproxyexecutor.Request, opts cliproxyexecutor.Options) sdktranslator.Format {
+func (e *KimiExecutor) RequestToFormat(_ tosunexecutor.Request, opts tosunexecutor.Options) sdktranslator.Format {
 	if opts.SourceFormat == sdktranslator.FormatClaude {
 		return sdktranslator.FormatClaude
 	}
@@ -69,7 +69,7 @@ func (e *KimiExecutor) RequestToFormat(_ cliproxyexecutor.Request, opts cliproxy
 }
 
 // PrepareRequest injects Kimi credentials into the outgoing HTTP request.
-func (e *KimiExecutor) PrepareRequest(req *http.Request, auth *cliproxyauth.Auth) error {
+func (e *KimiExecutor) PrepareRequest(req *http.Request, auth *tosunauth.Auth) error {
 	if req == nil {
 		return nil
 	}
@@ -86,7 +86,7 @@ func (e *KimiExecutor) PrepareRequest(req *http.Request, auth *cliproxyauth.Auth
 }
 
 // HttpRequest injects Kimi credentials into the request and executes it.
-func (e *KimiExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request) (*http.Response, error) {
+func (e *KimiExecutor) HttpRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request) (*http.Response, error) {
 	if req == nil {
 		return nil, fmt.Errorf("kimi executor: request is nil")
 	}
@@ -102,7 +102,7 @@ func (e *KimiExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Auth,
 }
 
 // Execute performs a non-streaming chat completion request to Kimi.
-func (e *KimiExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (resp cliproxyexecutor.Response, err error) {
+func (e *KimiExecutor) Execute(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (resp tosunexecutor.Response, err error) {
 	from := opts.SourceFormat
 	if from.String() == "claude" {
 		if auth != nil {
@@ -125,7 +125,7 @@ func (e *KimiExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req
 	if from == sdktranslator.FormatOpenAIResponse {
 		return e.executeResponses(ctx, auth, req, opts)
 	}
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 
@@ -233,18 +233,18 @@ func (e *KimiExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req
 	// the original model name in the response for client compatibility.
 	out := sdktranslator.TranslateNonStream(ctx, to, responseFormat, req.Model, helps.ApplyPatchOriginalRequest(req, opts), body, data, &param)
 	if helps.ApplyPatchTranslationError(param) != nil || len(out) == 0 {
-		return cliproxyexecutor.Response{}, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
+		return tosunexecutor.Response{}, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 	}
 	reporter.Publish(ctx, helps.ParseOpenAIUsage(data))
 	if responseFormat == sdktranslator.FormatOpenAIResponse {
 		out = helps.EnsureResponsesUsageDetails(out)
 	}
-	resp = cliproxyexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}
+	resp = tosunexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}
 	return resp, nil
 }
 
 // ExecuteStream performs a streaming chat completion request to Kimi.
-func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (_ *cliproxyexecutor.StreamResult, err error) {
+func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (_ *tosunexecutor.StreamResult, err error) {
 	from := opts.SourceFormat
 	if from.String() == "claude" {
 		if auth != nil {
@@ -266,7 +266,7 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 	if from == sdktranslator.FormatOpenAIResponse {
 		return e.executeResponsesStream(ctx, auth, req, opts)
 	}
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	token := kimiCreds(auth)
@@ -362,7 +362,7 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 		err = statusErr{code: httpResp.StatusCode, msg: string(b)}
 		return nil, err
 	}
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	go func() {
 		defer close(out)
 		defer func() {
@@ -399,7 +399,7 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 				reporter.PublishFailure(ctx, loggedErr)
 			}
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: errStream}:
+			case out <- tosunexecutor.StreamChunk{Err: errStream}:
 			case <-ctx.Done():
 			}
 		}
@@ -469,7 +469,7 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 			helps.RecordApplyPatchStreamFailure(ctx, param, reporter, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage})
 			for i := range chunks {
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: chunks[i]}:
+				case out <- tosunexecutor.StreamChunk{Payload: chunks[i]}:
 					if kimiStreamChunkIsTerminal(chunks[i]) {
 						terminalDelivered = true
 					}
@@ -554,7 +554,7 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 			helps.RecordApplyPatchStreamFailure(ctx, param, reporter, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage})
 			for i := range doneChunks {
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: doneChunks[i]}:
+				case out <- tosunexecutor.StreamChunk{Payload: doneChunks[i]}:
 					if kimiStreamChunkIsTerminal(doneChunks[i]) {
 						terminalDelivered = true
 					}
@@ -568,10 +568,10 @@ func (e *KimiExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Aut
 		}
 		terminalDelivered = true
 	}()
-	return &cliproxyexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
 }
 
-func (e *KimiExecutor) executeResponses(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (resp cliproxyexecutor.Response, err error) {
+func (e *KimiExecutor) executeResponses(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (resp tosunexecutor.Response, err error) {
 	if opts.Alt == "responses/compact" {
 		return resp, statusErr{code: http.StatusNotImplemented, msg: "/responses/compact not supported"}
 	}
@@ -582,7 +582,7 @@ func (e *KimiExecutor) executeResponses(ctx context.Context, auth *cliproxyauth.
 		return e.executeKimiResponsesCompaction(ctx, auth, req, opts)
 	}
 
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	token := kimiCreds(auth)
 
@@ -692,7 +692,7 @@ func (e *KimiExecutor) executeResponses(ctx context.Context, auth *cliproxyauth.
 		var param any
 		out = sdktranslator.TranslateNonStream(ctx, sdktranslator.FormatOpenAIResponse, responseFormat, req.Model, originalRequest, body, out, &param)
 		if helps.ApplyPatchTranslationError(param) != nil || len(out) == 0 {
-			return cliproxyexecutor.Response{}, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
+			return tosunexecutor.Response{}, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 		}
 	}
 	if usage, ok := helps.ParseCodexUsage(data); ok && (usage.TotalTokens > 0 || usage.InputTokens > 0) {
@@ -701,11 +701,11 @@ func (e *KimiExecutor) executeResponses(ctx context.Context, auth *cliproxyauth.
 		reporter.Publish(ctx, usage)
 	}
 
-	resp = cliproxyexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}
+	resp = tosunexecutor.Response{Payload: out, Headers: httpResp.Header.Clone()}
 	return resp, nil
 }
 
-func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (_ *cliproxyexecutor.StreamResult, err error) {
+func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (_ *tosunexecutor.StreamResult, err error) {
 	if opts.Alt == "responses/compact" {
 		return nil, statusErr{code: http.StatusBadRequest, msg: "streaming not supported for /responses/compact"}
 	}
@@ -716,7 +716,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 		return e.executeKimiResponsesCompactionStream(ctx, auth, req, opts)
 	}
 
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	token := kimiCreds(auth)
 
@@ -803,7 +803,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 		return nil, err
 	}
 
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	go func() {
 		defer close(out)
 		defer func() {
@@ -823,7 +823,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 			errFailure = statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage}
 			reporter.PublishFailure(ctx, errFailure)
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: errFailure}:
+			case out <- tosunexecutor.StreamChunk{Err: errFailure}:
 			case <-ctx.Done():
 			}
 		}
@@ -856,7 +856,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 				copy(chunkPayload, line)
 				chunkPayload[len(line)] = '\n'
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: chunkPayload}:
+				case out <- tosunexecutor.StreamChunk{Payload: chunkPayload}:
 					if isTerminalLine {
 						pendingTerminalFrame = true
 					} else if isBlankLine && pendingTerminalFrame {
@@ -872,7 +872,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 			helps.RecordApplyPatchStreamFailure(ctx, param, reporter, statusErr{code: http.StatusBadGateway, msg: helps.ApplyPatchUpstreamErrorMessage})
 			for i := range chunks {
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: chunks[i]}:
+				case out <- tosunexecutor.StreamChunk{Payload: chunks[i]}:
 					if kimiStreamChunkIsTerminal(chunks[i]) {
 						terminalDelivered = true
 					}
@@ -943,7 +943,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 				reporter.PublishFailure(ctx, errScan)
 			}
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: errScan}:
+			case out <- tosunexecutor.StreamChunk{Err: errScan}:
 			case <-ctx.Done():
 			}
 			return
@@ -955,7 +955,7 @@ func (e *KimiExecutor) executeResponsesStream(ctx context.Context, auth *cliprox
 		}
 	}()
 
-	return &cliproxyexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
 }
 
 func kimiChunkHasPrimaryFinishReason(payload []byte) bool {
@@ -990,11 +990,11 @@ func kimiStreamChunkIsTerminal(chunk []byte) bool {
 	return false
 }
 
-func (e *KimiExecutor) executeKimiResponsesCompaction(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	var resp cliproxyexecutor.Response
+func (e *KimiExecutor) executeKimiResponsesCompaction(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
+	var resp tosunexecutor.Response
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	summaryPayload := helps.PrepareAntigravityCompactionSummaryPayload(helps.ResponsesCompactionSourcePayload(req, opts), baseModel)
-	summaryReq := cliproxyexecutor.Request{
+	summaryReq := tosunexecutor.Request{
 		Model:    req.Model,
 		Payload:  summaryPayload,
 		Metadata: req.Metadata,
@@ -1014,13 +1014,13 @@ func (e *KimiExecutor) executeKimiResponsesCompaction(ctx context.Context, auth 
 	if errBuild != nil {
 		return resp, statusErr{code: http.StatusBadGateway, msg: errBuild.Error()}
 	}
-	return cliproxyexecutor.Response{
+	return tosunexecutor.Response{
 		Payload: respPayload,
 		Headers: summaryResp.Headers,
 	}, nil
 }
 
-func (e *KimiExecutor) executeKimiResponsesCompactionStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *KimiExecutor) executeKimiResponsesCompactionStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	summaryResp, errSummary := e.executeKimiResponsesCompaction(ctx, auth, req, opts)
 	if errSummary != nil {
@@ -1030,9 +1030,9 @@ func (e *KimiExecutor) executeKimiResponsesCompactionStream(ctx context.Context,
 	if errChunks != nil {
 		return nil, statusErr{code: http.StatusBadGateway, msg: errChunks.Error()}
 	}
-	out := make(chan cliproxyexecutor.StreamChunk, len(chunks))
+	out := make(chan tosunexecutor.StreamChunk, len(chunks))
 	for _, chunk := range chunks {
-		out <- cliproxyexecutor.StreamChunk{Payload: chunk}
+		out <- tosunexecutor.StreamChunk{Payload: chunk}
 	}
 	close(out)
 
@@ -1041,19 +1041,19 @@ func (e *KimiExecutor) executeKimiResponsesCompactionStream(ctx context.Context,
 		headers = make(http.Header)
 	}
 	headers.Set("Content-Type", "text/event-stream")
-	return &cliproxyexecutor.StreamResult{Headers: headers, Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: headers, Chunks: out}, nil
 }
 
 // CountTokens estimates token count for Kimi requests.
-func (e *KimiExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *KimiExecutor) CountTokens(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	if opts.SourceFormat == sdktranslator.FormatOpenAIResponse {
 		if errExpand := helps.ExpandResponsesCompactionCapsules(&req, &opts, "kimi"); errExpand != nil {
-			return cliproxyexecutor.Response{}, statusErr{code: http.StatusBadRequest, msg: errExpand.Error()}
+			return tosunexecutor.Response{}, statusErr{code: http.StatusBadRequest, msg: errExpand.Error()}
 		}
 		var errNormalize error
 		req.Payload, errNormalize = helps.NormalizeApplyPatchResponsesRequest(req.Payload)
 		if errNormalize != nil {
-			return cliproxyexecutor.Response{}, errNormalize
+			return tosunexecutor.Response{}, errNormalize
 		}
 	}
 
@@ -1350,7 +1350,7 @@ func fallbackAssistantReasoning(msg ojson.Result, hasLatest bool, latest string)
 }
 
 // Refresh refreshes the Kimi token using the refresh token.
-func (e *KimiExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) (*cliproxyauth.Auth, error) {
+func (e *KimiExecutor) Refresh(ctx context.Context, auth *tosunauth.Auth) (*tosunauth.Auth, error) {
 	log.Debugf("kimi executor: refresh called")
 	if refreshed, handled, err := helps.RefreshAuthViaHome(ctx, e.cfg, auth); handled {
 		return refreshed, err
@@ -1426,11 +1426,11 @@ func (e *KimiExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) (*c
 }
 
 // applyKimiHeaders sets required headers for Kimi API requests.
-// Headers identify CLIProxyAPI with the current build version.
+// Headers identify tosun-gateway with the current build version.
 func applyKimiHeaders(r *http.Request, token string, stream bool) {
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Authorization", "Bearer "+token)
-	// Identify requests with the current CLIProxyAPI version.
+	// Identify requests with the current tosun-gateway version.
 	r.Header.Set("User-Agent", "CLIProxyAPI/"+buildinfo.Version)
 	r.Header.Set("X-Msh-Platform", "CLIProxyAPI")
 	r.Header.Set("X-Msh-Version", buildinfo.Version)
@@ -1444,7 +1444,7 @@ func applyKimiHeaders(r *http.Request, token string, stream bool) {
 	r.Header.Set("Accept", "application/json")
 }
 
-func resolveKimiDeviceIDFromAuth(auth *cliproxyauth.Auth) string {
+func resolveKimiDeviceIDFromAuth(auth *tosunauth.Auth) string {
 	if auth == nil || auth.Metadata == nil {
 		return ""
 	}
@@ -1462,7 +1462,7 @@ func resolveKimiDeviceIDFromAuth(auth *cliproxyauth.Auth) string {
 	return strings.TrimSpace(deviceID)
 }
 
-func resolveKimiDeviceIDFromStorage(auth *cliproxyauth.Auth) string {
+func resolveKimiDeviceIDFromStorage(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}
@@ -1475,7 +1475,7 @@ func resolveKimiDeviceIDFromStorage(auth *cliproxyauth.Auth) string {
 	return strings.TrimSpace(storage.DeviceID)
 }
 
-func resolveKimiDeviceID(auth *cliproxyauth.Auth) string {
+func resolveKimiDeviceID(auth *tosunauth.Auth) string {
 	deviceID := resolveKimiDeviceIDFromAuth(auth)
 	if deviceID != "" {
 		return deviceID
@@ -1483,7 +1483,7 @@ func resolveKimiDeviceID(auth *cliproxyauth.Auth) string {
 	return resolveKimiDeviceIDFromStorage(auth)
 }
 
-func applyKimiHeadersWithAuth(r *http.Request, token string, stream bool, auth *cliproxyauth.Auth) {
+func applyKimiHeadersWithAuth(r *http.Request, token string, stream bool, auth *tosunauth.Auth) {
 	applyKimiHeaders(r, token, stream)
 
 	if deviceID := resolveKimiDeviceID(auth); deviceID != "" {
@@ -1533,7 +1533,7 @@ func getKimiDeviceID() string {
 }
 
 // kimiCreds extracts the access token from auth.
-func kimiCreds(a *cliproxyauth.Auth) (token string) {
+func kimiCreds(a *tosunauth.Auth) (token string) {
 	if a == nil {
 		return ""
 	}
@@ -1565,7 +1565,7 @@ func stripKimiPrefix(model string) string {
 }
 
 // normalizeKimiUpstreamModel returns the canonical upstream model ID for Kimi.
-// It strips the CLIProxyAPI "kimi-" prefix and any Claude Code "[1m]" context
+// It strips the tosun-gateway "kimi-" prefix and any Claude Code "[1m]" context
 // suffix while preserving a trailing thinking suffix (e.g. "(1024)"), so that
 // the upstream API receives IDs such as "k3(1024)" instead of "kimi-k3[1m](1024)".
 // K2.8 and K2.7 Code aliases are remapped to the official Kimi Code model IDs before
@@ -1779,7 +1779,7 @@ func normalizeKimiTemperatureDoc(doc *ojson.Doc) bool {
 func (e *KimiExecutor) SupportsApplyPatch() bool { return e != nil }
 
 // ForAPIKey preserves Kimi's actual Responses/Chat routing while scoping its config.
-func (e KimiExecutor) ForAPIKey() cliproxyauth.ProviderExecutor {
+func (e KimiExecutor) ForAPIKey() tosunauth.ProviderExecutor {
 	e.cfg = e.cfg.ForAPIKey()
 	e.ClaudeExecutor = *e.ClaudeExecutor.ForAPIKey().(*ClaudeExecutor)
 	return &e

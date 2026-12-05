@@ -14,8 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	core "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	core "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -84,7 +84,7 @@ func runCodexDuplexPayloadTurns(t *testing.T, rules config.PayloadConfig, turns 
 	exec := NewCodexWebsocketsExecutor(cfg)
 	exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 	defer exec.CloseExecutionSession(t.Name())
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "codex", Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: "codex", Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
 	if useSIWC {
 		auth.Metadata = map[string]any{"use_siwc": true, "siwc": map[string]any{"access_token": "siwc-test"}}
 	}
@@ -470,7 +470,7 @@ func TestCodexWebsocketUnconfiguredInstructionsSnapshot(t *testing.T) {
 			if tc.from == sdktranslator.FormatCodex {
 				headers.Set(codexResponsesLiteHeader, "true")
 			}
-			prepared, errPrepare := exec.prepareCodexWebsocketStream(t.Context(), &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test", "base_url": "https://example.invalid"}}, req, core.Options{SourceFormat: tc.from, Headers: headers})
+			prepared, errPrepare := exec.prepareCodexWebsocketStream(t.Context(), &tosunauth.Auth{Attributes: map[string]string{"api_key": "test", "base_url": "https://example.invalid"}}, req, core.Options{SourceFormat: tc.from, Headers: headers})
 			if errPrepare != nil {
 				t.Fatal(errPrepare)
 			}

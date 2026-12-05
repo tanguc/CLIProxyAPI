@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/kvstore"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityModelEnumLookupHomeDispatch(t *testing.T) {
@@ -16,12 +16,12 @@ func TestAntigravityModelEnumLookupHomeDispatch(t *testing.T) {
 	const enum = "MODEL_GOOGLE_GEMINI_2_5_PRO"
 	const scopeAttribute = "antigravity_model_enum_scope"
 	scope := strings.Repeat("a", 64)
-	auth := &cliproxyauth.Auth{ID: "home-credential", Provider: "antigravity", RegistrationEpoch: 19, Attributes: map[string]string{scopeAttribute: scope}}
+	auth := &tosunauth.Auth{ID: "home-credential", Provider: "antigravity", RegistrationEpoch: 19, Attributes: map[string]string{scopeAttribute: scope}}
 	key := "antigravity:model-enums:v1:" + kvstore.HashKeyPart(auth.ID) + ":" + scope
 	client.values[key] = mustAntigravityJSON(t, map[string]any{"scope": scope, "models": map[string]string{model: enum}})
-	assertEnum := func(auth *cliproxyauth.Auth, modelID, want string) {
+	assertEnum := func(auth *tosunauth.Auth, modelID, want string) {
 		t.Helper()
-		got, ok := cliproxyauth.LookupAntigravityModelEnum(t.Context(), auth, modelID)
+		got, ok := tosunauth.LookupAntigravityModelEnum(t.Context(), auth, modelID)
 		if got != want || ok != (want != "") {
 			t.Fatalf("lookup = %q, %v; want %q", got, ok, want)
 		}

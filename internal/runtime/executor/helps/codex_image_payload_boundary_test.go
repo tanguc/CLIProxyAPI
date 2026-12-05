@@ -7,8 +7,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestCodexImagePayloadCompatibility(t *testing.T) {
@@ -35,7 +35,7 @@ func TestCodexImagePayloadCompatibility(t *testing.T) {
 		filters          []string
 		exist            []string
 		headers          http.Header
-		auth             *cliproxyauth.Auth
+		auth             *tosunauth.Auth
 		passthrough      bool
 		wantTypes        []string
 		wantEffort       string
@@ -127,12 +127,12 @@ func TestCodexImagePayloadCompatibility(t *testing.T) {
 		},
 		{
 			name: "credential_lite_header_is_respected",
-			auth: &cliproxyauth.Auth{Attributes: map[string]string{"header:" + codexResponsesLiteHeaderName: "true"}},
+			auth: &tosunauth.Auth{Attributes: map[string]string{"header:" + codexResponsesLiteHeaderName: "true"}},
 		},
 		{
 			name:      "credential_override_can_disable_client_lite_header",
 			headers:   http.Header{http.CanonicalHeaderKey(codexResponsesLiteHeaderName): []string{"true"}},
-			auth:      &cliproxyauth.Auth{Attributes: map[string]string{"header:" + codexResponsesLiteHeaderName: "false"}},
+			auth:      &tosunauth.Auth{Attributes: map[string]string{"header:" + codexResponsesLiteHeaderName: "false"}},
 			wantTypes: []string{"image_generation"},
 		},
 		{
@@ -189,9 +189,9 @@ func TestCodexImagePayloadCompatibility(t *testing.T) {
 				}
 				callbacks := 0
 				finalize := NewPayloadFinalizer(cfg, executor, "gpt-6-astra", "codex", "", []byte(source),
-					cliproxyexecutor.Request{Model: "gpt-6-astra"}, cliproxyexecutor.Options{
+					tosunexecutor.Request{Model: "gpt-6-astra"}, tosunexecutor.Options{
 						Headers:  tc.headers,
-						Metadata: map[string]any{cliproxyexecutor.FinalizedResponseFormatCallbackMetadataKey: func(string) { callbacks++ }},
+						Metadata: map[string]any{tosunexecutor.FinalizedResponseFormatCallbackMetadataKey: func(string) { callbacks++ }},
 					}, tc.auth)
 				before := PayloadConfigEvaluationCount()
 				var doc *ojson.Doc

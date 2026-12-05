@@ -12,9 +12,9 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -66,7 +66,7 @@ func TestGeminiVertexStream_ClientDisconnectAfterTerminalEventIsNotFailed(t *tes
 					defer server.Close()
 
 					ctx := context.Background()
-					auth := &cliproxyauth.Auth{ID: t.Name()}
+					auth := &tosunauth.Auth{ID: t.Name()}
 					if provider == "api_key" {
 						auth.Attributes = map[string]string{"api_key": "test-key", "base_url": server.URL}
 					} else {
@@ -86,7 +86,7 @@ func TestGeminiVertexStream_ClientDisconnectAfterTerminalEventIsNotFailed(t *tes
 						transport := http.DefaultTransport.(*http.Transport).Clone()
 						transport.Proxy = nil
 						t.Cleanup(transport.CloseIdleConnections)
-						ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+						ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 					}
 
 					capture := &vertexTerminalDisconnectUsageCapture{authID: auth.ID, records: make(chan usage.Record, 1)}
@@ -97,10 +97,10 @@ func TestGeminiVertexStream_ClientDisconnectAfterTerminalEventIsNotFailed(t *tes
 
 					ctx, cancel := context.WithCancel(ctx)
 					defer cancel()
-					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+					result, errExecute := NewGeminiVertexExecutor(&config.Config{}).ExecuteStream(ctx, auth, tosunexecutor.Request{
 						Model:   "gemini-3.7-flash",
 						Payload: []byte(`{"input":"hello","stream":true}`),
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   sdktranslator.FormatOpenAIResponse,
 						ResponseFormat: sdktranslator.FormatOpenAIResponse,
 						Stream:         true,

@@ -107,8 +107,8 @@ Manual C build on macOS:
 
 ```bash
 mkdir -p plugins/darwin/$(go env GOARCH)
-cmake -S examples/plugin/simple/c -B /tmp/cliproxy-simple-c-build -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$PWD/plugins/darwin/$(go env GOARCH)
-cmake --build /tmp/cliproxy-simple-c-build
+cmake -S examples/plugin/simple/c -B /tmp/tosun-simple-c-build -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$PWD/plugins/darwin/$(go env GOARCH)
+cmake --build /tmp/tosun-simple-c-build
 ```
 
 Manual Rust build on macOS:
@@ -116,8 +116,8 @@ Manual Rust build on macOS:
 ```bash
 mkdir -p plugins/darwin/$(go env GOARCH)
 cd examples/plugin/simple/rust
-CARGO_TARGET_DIR=/tmp/cliproxy-simple-rust-target cargo build --release --locked
-cp /tmp/cliproxy-simple-rust-target/release/libcliproxy_simple_rust.dylib ../../../../plugins/darwin/$(go env GOARCH)/simple-rust.dylib
+CARGO_TARGET_DIR=/tmp/tosun-simple-rust-target cargo build --release --locked
+cp /tmp/tosun-simple-rust-target/release/libtosun_simple_rust.dylib ../../../../plugins/darwin/$(go env GOARCH)/simple-rust.dylib
 ```
 
 For Linux, FreeBSD, or Windows, keep the same source directory and use the platform extension selected by `examples/plugin/Makefile`.

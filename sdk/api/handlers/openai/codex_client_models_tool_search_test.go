@@ -9,7 +9,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	responsesclaude "github.com/tanguc/tosun-gateway/v8/internal/translator/claude/openai/responses"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // countingToolSearchExecutor records native tool search capability checks.

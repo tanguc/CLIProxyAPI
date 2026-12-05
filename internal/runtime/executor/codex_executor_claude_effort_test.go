@@ -10,7 +10,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,11 +53,11 @@ func TestCodexExecutorClaudeStandaloneEffortFinalPayload(t *testing.T) {
 				t.Cleanup(server.Close)
 
 				executor := NewCodexExecutor(&config.Config{Payload: tt.payload})
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "gpt-6.1-sol",
 					Payload: []byte(`{"model":"gpt-6.1-sol","max_tokens":256,"messages":[{"role":"user","content":"Reply exactly OK."}],"output_config":{"effort":"high"}}`),
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
 				if stream {
 					result, errStream := executor.ExecuteStream(context.Background(), codexOAuthTestAuth(server.URL), req, opts)
 					if errStream != nil {

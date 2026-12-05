@@ -17,7 +17,7 @@ import (
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	openaihandlers "github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestCodexResponsesBillingErrorFailsOverFromAPIKeyToOAuth(t *testing.T) {
@@ -165,7 +165,7 @@ func TestCodexResponsesBillingErrorFailsOverFromAPIKeyToOAuth(t *testing.T) {
 			cfg.Codex.StreamBootstrapBuffering = true
 			cfg.Codex.ModelLevelCooling = tc.modelLevelCooling
 
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 			manager.SetRetryConfig(0, 0, 0)
 			if tc.websocket {
 				manager.RegisterExecutor(runtimeexecutor.NewCodexWebsocketsExecutor(cfg))
@@ -184,10 +184,10 @@ func TestCodexResponsesBillingErrorFailsOverFromAPIKeyToOAuth(t *testing.T) {
 				registry.GetGlobalRegistry().UnregisterClient(subID)
 			})
 
-			if _, errRegister := manager.Register(context.Background(), &cliproxyauth.Auth{
+			if _, errRegister := manager.Register(context.Background(), &tosunauth.Auth{
 				ID:       paidID,
 				Provider: "codex",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"priority": "10",
 					"base_url": paidServer.URL,
@@ -200,10 +200,10 @@ func TestCodexResponsesBillingErrorFailsOverFromAPIKeyToOAuth(t *testing.T) {
 				t.Fatalf("register paid auth: %v", errRegister)
 			}
 
-			if _, errRegister := manager.Register(context.Background(), &cliproxyauth.Auth{
+			if _, errRegister := manager.Register(context.Background(), &tosunauth.Auth{
 				ID:       subID,
 				Provider: "codex",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"priority": "1",
 					"base_url": subServer.URL,

@@ -9,11 +9,11 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
-func codexRefreshFixture() *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func codexRefreshFixture() *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID: "codex.json", FileName: "codex.json", Provider: "codex",
 		Metadata: map[string]any{
 			"type": "codex", "access_token": "outer-old", "refresh_token": "outer-ref-old",
@@ -128,9 +128,9 @@ func TestFileTokenStoreCodexConcurrentSameTimestampRefresh(t *testing.T) {
 
 	start := make(chan struct{})
 	var wg sync.WaitGroup
-	for _, updated := range []*cliproxyauth.Auth{outer, siwc} {
+	for _, updated := range []*tosunauth.Auth{outer, siwc} {
 		wg.Add(1)
-		go func(auth *cliproxyauth.Auth) {
+		go func(auth *tosunauth.Auth) {
 			defer wg.Done()
 			<-start
 			store := NewFileTokenStore()
@@ -171,11 +171,11 @@ func TestFileTokenStoreCodexLoginReplacementIsExplicit(t *testing.T) {
 	writeCodexRefreshFixture(t, path, base.Metadata)
 	store := NewFileTokenStore()
 	store.SetBaseDir(baseDir)
-	login := &cliproxyauth.Auth{
+	login := &tosunauth.Auth{
 		ID: "codex.json", FileName: "codex.json", Provider: "codex",
 		Storage: &codex.CodexTokenStorage{AccessToken: "login-new", RefreshToken: "login-ref-new"},
 	}
-	if _, errSave := store.Save(cliproxyauth.WithAuthCreationIntent(context.Background()), login); errSave != nil {
+	if _, errSave := store.Save(tosunauth.WithAuthCreationIntent(context.Background()), login); errSave != nil {
 		t.Fatal(errSave)
 	}
 	stale := base.Clone()

@@ -9,8 +9,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 const speechOnlyRouteHint = "/v1/audio/speech"

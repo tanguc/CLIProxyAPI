@@ -261,7 +261,7 @@ func pluginRegistration() registration {
 		Metadata: pluginapi.Metadata{
 			Name:             "claude-web-search-router",
 			Version:          "0.1.0",
-			Author:           "router-for-me",
+			Author:           "tanguc",
 			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 			ConfigFields: []pluginapi.ConfigField{
 				{Name: "enabled", Type: pluginapi.ConfigFieldTypeBoolean, Description: "When false, the router declines all Claude web_search requests."},

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func allocateFreeCallbackPort(t *testing.T) int {

@@ -11,8 +11,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // IsVertexOpenAPIModel reports whether the given model identifier targets a
@@ -103,13 +103,13 @@ func cutVertexPublisherResource(baseModel string) (publisher, modelID string, ok
 
 // ShouldExecuteVertexOpenAPI reports whether the request should be routed
 // through Vertex AI's OpenAI-compatible endpoints/openapi route.
-func ShouldExecuteVertexOpenAPI(auth *cliproxyauth.Auth, model string) bool {
-	return ShouldExecuteVertexOpenAPIForRequest(nil, auth, model, cliproxyexecutor.Options{})
+func ShouldExecuteVertexOpenAPI(auth *tosunauth.Auth, model string) bool {
+	return ShouldExecuteVertexOpenAPIForRequest(nil, auth, model, tosunexecutor.Options{})
 }
 
 // ShouldExecuteVertexOpenAPIForRequest resolves model, credential, and automatic
 // endpoint selection in that order, preserving alias-specific overrides.
-func ShouldExecuteVertexOpenAPIForRequest(cfg *config.Config, auth *cliproxyauth.Auth, model string, opts cliproxyexecutor.Options) bool {
+func ShouldExecuteVertexOpenAPIForRequest(cfg *config.Config, auth *tosunauth.Auth, model string, opts tosunexecutor.Options) bool {
 	model = strings.TrimSpace(model)
 	baseModel := strings.TrimSpace(thinking.ParseSuffix(model).ModelName)
 	if strings.Contains(strings.ToLower(baseModel), "imagen") {
@@ -145,7 +145,7 @@ func ShouldExecuteVertexOpenAPIForRequest(cfg *config.Config, auth *cliproxyauth
 		}
 		oauthAndAuthRules = append(oauthAndAuthRules, vertexModelOpenAPIRules([]byte(auth.Attributes["vertex_model_openapi"]))...)
 		if isOAuth {
-			oauthAndAuthRules = append(oauthAndAuthRules, cliproxyauth.OAuthModelAliasesFromAttributes(auth.Attributes)...)
+			oauthAndAuthRules = append(oauthAndAuthRules, tosunauth.OAuthModelAliasesFromAttributes(auth.Attributes)...)
 		}
 	}
 	if cfg != nil && isOAuth {
@@ -172,7 +172,7 @@ func ShouldExecuteVertexOpenAPIForRequest(cfg *config.Config, auth *cliproxyauth
 	return IsVertexOpenAPIModel(model)
 }
 
-func stripVertexAuthPrefix(model string, auth *cliproxyauth.Auth) string {
+func stripVertexAuthPrefix(model string, auth *tosunauth.Auth) string {
 	model = strings.TrimSpace(model)
 	if auth == nil || model == "" {
 		return model
@@ -191,7 +191,7 @@ func stripVertexAuthPrefix(model string, auth *cliproxyauth.Auth) string {
 	return model
 }
 
-func isVertexOAuthCredential(auth *cliproxyauth.Auth) bool {
+func isVertexOAuthCredential(auth *tosunauth.Auth) bool {
 	if auth == nil {
 		return true
 	}
@@ -200,7 +200,7 @@ func isVertexOAuthCredential(auth *cliproxyauth.Auth) bool {
 			return true
 		}
 	}
-	return cliproxyauth.OAuthModelAliasChannel("vertex", auth.AuthKind()) != ""
+	return tosunauth.OAuthModelAliasChannel("vertex", auth.AuthKind()) != ""
 }
 
 func vertexModelOpenAPIRules(data []byte) []config.OAuthModelAlias {
@@ -304,7 +304,7 @@ func matchVertexModelOpenAPI(rules []config.OAuthModelAlias, model, requestedMod
 }
 
 // ResolveVertexCompatConfig finds the API-key configuration belonging to auth.
-func ResolveVertexCompatConfig(cfg *config.Config, auth *cliproxyauth.Auth) *config.VertexCompatKey {
+func ResolveVertexCompatConfig(cfg *config.Config, auth *tosunauth.Auth) *config.VertexCompatKey {
 	if cfg == nil || auth == nil {
 		return nil
 	}
@@ -344,7 +344,7 @@ func ResolveVertexCompatConfig(cfg *config.Config, auth *cliproxyauth.Auth) *con
 	return nil
 }
 
-func vertexOpenAPIExplicitSetting(auth *cliproxyauth.Auth) (bool, bool) {
+func vertexOpenAPIExplicitSetting(auth *tosunauth.Auth) (bool, bool) {
 	if auth == nil {
 		return false, false
 	}
@@ -406,7 +406,7 @@ func isGoogleVertexREPHost(host string) bool {
 
 // VertexExplicitOpenAPILocation returns an explicitly configured OpenAPI location
 // from auth attributes/metadata or the matching VertexCompatKey config, or "" if unset.
-func VertexExplicitOpenAPILocation(cfg *config.Config, auth *cliproxyauth.Auth) string {
+func VertexExplicitOpenAPILocation(cfg *config.Config, auth *tosunauth.Auth) string {
 	if auth != nil {
 		if auth.Attributes != nil {
 			for _, key := range []string{"openapi_location", "openapi-location"} {
@@ -431,7 +431,7 @@ func VertexExplicitOpenAPILocation(cfg *config.Config, auth *cliproxyauth.Auth) 
 
 // VertexOpenAPILocation returns the target Vertex location for OpenAPI requests,
 // preferring an explicit openapi_location override on the credential.
-func VertexOpenAPILocation(auth *cliproxyauth.Auth, defaultLocation string) string {
+func VertexOpenAPILocation(auth *tosunauth.Auth, defaultLocation string) string {
 	if explicit := VertexExplicitOpenAPILocation(nil, auth); explicit != "" {
 		return explicit
 	}
@@ -454,7 +454,7 @@ func VertexOpenAPILocation(auth *cliproxyauth.Auth, defaultLocation string) stri
 }
 
 // VertexAuthBaseURL extracts an optional custom base_url from a Vertex credential.
-func VertexAuthBaseURL(auth *cliproxyauth.Auth) string {
+func VertexAuthBaseURL(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}
@@ -474,7 +474,7 @@ func VertexAuthBaseURL(auth *cliproxyauth.Auth) string {
 }
 
 // VertexAuthProjectID extracts an optional project_id from a Vertex credential.
-func VertexAuthProjectID(auth *cliproxyauth.Auth) string {
+func VertexAuthProjectID(auth *tosunauth.Auth) string {
 	if auth == nil || auth.Metadata == nil {
 		return ""
 	}

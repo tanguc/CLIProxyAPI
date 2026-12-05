@@ -13,7 +13,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/signature"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -28,7 +28,7 @@ func (s xaiReasoningReplayScope) valid() bool {
 	return strings.TrimSpace(s.modelName) != "" && strings.TrimSpace(s.sessionKey) != ""
 }
 
-func applyXAIReasoningReplayCacheRequired(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) ([]byte, xaiReasoningReplayScope, error) {
+func applyXAIReasoningReplayCacheRequired(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) ([]byte, xaiReasoningReplayScope, error) {
 	doc := ojson.NewDoc(body)
 	scope, changed, err := applyXAIReasoningReplayCacheRequiredDoc(ctx, from, req, opts, doc)
 	if err != nil || !changed {
@@ -37,7 +37,7 @@ func applyXAIReasoningReplayCacheRequired(ctx context.Context, from sdktranslato
 	return doc.Bytes(), scope, nil
 }
 
-func applyXAIReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) (xaiReasoningReplayScope, bool, error) {
+func applyXAIReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) (xaiReasoningReplayScope, bool, error) {
 	if doc == nil {
 		return xaiReasoningReplayScope{}, false, nil
 	}
@@ -60,17 +60,17 @@ func applyXAIReasoningReplayCacheRequiredDoc(ctx context.Context, from sdktransl
 	return scope, insertCodexReasoningReplayItemsDoc(doc, items), nil
 }
 
-func xaiReasoningReplayScopeFromRequest(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, body []byte) xaiReasoningReplayScope {
+func xaiReasoningReplayScopeFromRequest(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, body []byte) xaiReasoningReplayScope {
 	return xaiReasoningReplayScopeFromRequestDoc(ctx, from, req, opts, ojson.NewDoc(body))
 }
 
-func xaiReasoningReplayScopeFromRequestDoc(ctx context.Context, from sdktranslator.Format, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) xaiReasoningReplayScope {
+func xaiReasoningReplayScopeFromRequestDoc(ctx context.Context, from sdktranslator.Format, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) xaiReasoningReplayScope {
 	if !xaiReasoningReplayEnabledForSource(from) {
 		return xaiReasoningReplayScope{}
 	}
 	// End-to-end WebSocket requests use upstream previous_response_id state.
 	// Replaying encrypted reasoning as input as well would duplicate the turn.
-	if cliproxyexecutor.DownstreamWebsocket(ctx) && strings.TrimSpace(ojson.GetBytesNoCopy(req.Payload, "previous_response_id").String()) != "" {
+	if tosunexecutor.DownstreamWebsocket(ctx) && strings.TrimSpace(ojson.GetBytesNoCopy(req.Payload, "previous_response_id").String()) != "" {
 		return xaiReasoningReplayScope{}
 	}
 	sessionKey := codexReasoningReplaySessionKeyDoc(ctx, from, req, opts, doc)

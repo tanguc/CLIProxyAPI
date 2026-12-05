@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -351,7 +351,7 @@ func TestExecuteClaudeNonStream_PreservesTextAndCarrierThoughtSignaturesEndToEnd
 		Antigravity:  config.AntigravityConfig{},
 		RequestRetry: 1,
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID: "auth-7755",
 		Metadata: map[string]any{
 			"access_token": "token-7755",
@@ -361,10 +361,10 @@ func TestExecuteClaudeNonStream_PreservesTextAndCarrierThoughtSignaturesEndToEnd
 		Attributes: map[string]string{"base_url": server.URL},
 	}
 
-	resp, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	resp, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3-pro",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         false,

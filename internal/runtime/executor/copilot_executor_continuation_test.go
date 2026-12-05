@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	x "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	x "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	tr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -79,7 +79,7 @@ func TestCopilotResponsesHistoryForChat(t *testing.T) {
 				events.WriteString("data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",\"output\":[]}}\n\n")
 				upstream = events.String()
 			}
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(upstream)), Request: r}, nil
 			}))
 			req := x.Request{Model: copilot.ModelPrefix + model, Payload: doc.Bytes()}

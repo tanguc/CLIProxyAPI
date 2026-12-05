@@ -9,8 +9,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -50,11 +50,11 @@ func TestClaudeExecutor_Sonnet55ThinkingOffSendsBetweenTools(t *testing.T) {
 						}
 						return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 					})
-					ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+					ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 					executor := NewClaudeExecutor(&config.Config{})
-					auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-between-tools", "cloak_mode": "always"}}
-					request := cliproxyexecutor.Request{Model: model, Payload: []byte(strings.ReplaceAll(source.payload, "MODEL", model))}
-					options := cliproxyexecutor.Options{SourceFormat: source.format, Stream: stream}
+					auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-between-tools", "cloak_mode": "always"}}
+					request := tosunexecutor.Request{Model: model, Payload: []byte(strings.ReplaceAll(source.payload, "MODEL", model))}
+					options := tosunexecutor.Options{SourceFormat: source.format, Stream: stream}
 					if stream {
 						result, err := executor.ExecuteStream(ctx, auth, request, options)
 						if err != nil {
@@ -108,12 +108,12 @@ func TestClaudeExecutor_AdaptiveOnlyThinkingOffKeepsThinkingHidden(t *testing.T)
 					}
 					return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 				})
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 				executor := NewClaudeExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-disabled-fallback", "cloak_mode": "always"}}
+				auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-disabled-fallback", "cloak_mode": "always"}}
 				payload := strings.ReplaceAll(source.payload, "MODEL", model)
-				request := cliproxyexecutor.Request{Model: model, Payload: []byte(payload)}
-				if _, err := executor.Execute(ctx, auth, request, cliproxyexecutor.Options{SourceFormat: source.format}); err != nil {
+				request := tosunexecutor.Request{Model: model, Payload: []byte(payload)}
+				if _, err := executor.Execute(ctx, auth, request, tosunexecutor.Options{SourceFormat: source.format}); err != nil {
 					t.Fatalf("Execute() error = %v", err)
 				}
 
@@ -144,12 +144,12 @@ func TestClaudeExecutor_AdaptiveOnlyGeminiBudgetAndAuto(t *testing.T) {
 					Request:    req,
 				}, nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 			executor := NewClaudeExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-gemini-budget", "cloak_mode": "always"}}
+			auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-gemini-budget", "cloak_mode": "always"}}
 			payload := `{"model":"` + model + `","contents":[{"role":"user","parts":[{"text":"hi"}]}],"generationConfig":{"thinkingConfig":{"thinkingBudget":64000}}}`
-			request := cliproxyexecutor.Request{Model: model, Payload: []byte(payload)}
-			if _, err := executor.Execute(ctx, auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
+			request := tosunexecutor.Request{Model: model, Payload: []byte(payload)}
+			if _, err := executor.Execute(ctx, auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
 				t.Fatalf("Execute() error = %v", err)
 			}
 			if got := ojson.GetBytes(upstreamBody, "thinking.type").String(); got != "adaptive" {
@@ -174,12 +174,12 @@ func TestClaudeExecutor_AdaptiveOnlyGeminiBudgetAndAuto(t *testing.T) {
 					Request:    req,
 				}, nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 			executor := NewClaudeExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-gemini-auto", "cloak_mode": "always"}}
+			auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-gemini-auto", "cloak_mode": "always"}}
 			payload := `{"model":"` + model + `","contents":[{"role":"user","parts":[{"text":"hi"}]}],"generationConfig":{"thinkingConfig":{"thinkingBudget":-1}}}`
-			request := cliproxyexecutor.Request{Model: model, Payload: []byte(payload)}
-			if _, err := executor.Execute(ctx, auth, request, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
+			request := tosunexecutor.Request{Model: model, Payload: []byte(payload)}
+			if _, err := executor.Execute(ctx, auth, request, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}); err != nil {
 				t.Fatalf("Execute() error = %v", err)
 			}
 			if got := ojson.GetBytes(upstreamBody, "thinking.type").String(); got != "adaptive" {

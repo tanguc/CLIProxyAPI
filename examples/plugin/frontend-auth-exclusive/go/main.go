@@ -138,7 +138,7 @@ func exampleRegistration() registration {
 		Metadata: pluginapi.Metadata{
 			Name:             "example-frontend-auth-exclusive-go",
 			Version:          "0.1.0",
-			Author:           "router-for-me",
+			Author:           "tanguc",
 			GitHubRepository: "https://github.com/tanguc/tosun-gateway",
 			Logo:             "https://example.invalid/example-frontend-auth-exclusive-go.png",
 			ConfigFields:     []pluginapi.ConfigField{},

@@ -26,7 +26,7 @@ var (
 // the single thinking block that represents one Codex reasoning item.
 const codexThinkingSummaryPartSeparator = "\n\n"
 
-// codexCommentarySignatureMarker is the CLIProxyAPI-internal marker carried in
+// codexCommentarySignatureMarker is the tosun-gateway-internal marker carried in
 // the signature field of the thinking block that relays a Codex commentary
 // message. The shared definition lives in the signature package so every
 // Claude history consumer recognizes and strips it before it can reach an

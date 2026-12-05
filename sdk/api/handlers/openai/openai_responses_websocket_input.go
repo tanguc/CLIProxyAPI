@@ -16,8 +16,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // responsesLocalInterrupt cancels an in-flight HTTP turn. A websocket upstream
@@ -150,8 +150,8 @@ func (s *responsesLocalInterrupt) takeClaimed() []byte {
 // readResponsesWebsocketInput is the only downstream reader. Interrupts are
 // handled immediately so they are not queued behind an active response.
 // The bounded queue backpressures clients instead of retaining unlimited input.
-func readResponsesWebsocketInput(ctx context.Context, cancel context.CancelCauseFunc, conn *websocket.Conn, interrupt func([]byte) error, local *responsesLocalInterrupt, writer *responsesWebsocketWriter, timeline websocketTimelineAppender, epoch *atomic.Uint64) (<-chan cliproxyexecutor.WebsocketInput, <-chan struct{}) {
-	input := make(chan cliproxyexecutor.WebsocketInput, 16)
+func readResponsesWebsocketInput(ctx context.Context, cancel context.CancelCauseFunc, conn *websocket.Conn, interrupt func([]byte) error, local *responsesLocalInterrupt, writer *responsesWebsocketWriter, timeline websocketTimelineAppender, epoch *atomic.Uint64) (<-chan tosunexecutor.WebsocketInput, <-chan struct{}) {
+	input := make(chan tosunexecutor.WebsocketInput, 16)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -175,7 +175,7 @@ func readResponsesWebsocketInput(ctx context.Context, cancel context.CancelCause
 				case errInterrupt == nil:
 					appendResponsesInterruptDiagnostic(timeline, payload, "handled")
 					continue
-				case errors.Is(errInterrupt, cliproxyexecutor.ErrNoActiveUpstreamWebsocket) && local.deliver(payload):
+				case errors.Is(errInterrupt, tosunexecutor.ErrNoActiveUpstreamWebsocket) && local.deliver(payload):
 					appendResponsesInterruptDiagnostic(timeline, payload, "local_http")
 					continue
 				default:
@@ -193,7 +193,7 @@ func readResponsesWebsocketInput(ctx context.Context, cancel context.CancelCause
 					continue
 				}
 			}
-			message := cliproxyexecutor.WebsocketInput{Payload: payload, Epoch: msgEpoch}
+			message := tosunexecutor.WebsocketInput{Payload: payload, Epoch: msgEpoch}
 			select {
 			case input <- message:
 			case <-ctx.Done():
@@ -233,11 +233,11 @@ func (h *OpenAIResponsesAPIHandler) forwardResponsesWebsocketInterrupt(ctx conte
 		return fmt.Errorf("response.interrupt requires response_id")
 	}
 	if h == nil || h.AuthManager == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	exec, ok := h.AuthManager.Executor("codex")
 	if !ok || exec == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	sender, ok := exec.(interface {
 		InterruptExecutionSession(context.Context, string, []byte) error
@@ -245,7 +245,7 @@ func (h *OpenAIResponsesAPIHandler) forwardResponsesWebsocketInterrupt(ctx conte
 	if !ok || sender == nil {
 		return fmt.Errorf("upstream executor does not support response.interrupt")
 	}
-	ctx = cliproxyexecutor.WithWebsocketAuthCheck(ctx, func(authID string) bool {
+	ctx = tosunexecutor.WithWebsocketAuthCheck(ctx, func(authID string) bool {
 		// Home runtime credentials live on the execution session, not in the global map.
 		auth, found := h.AuthManager.GetByID(authID)
 		if !found || auth == nil {

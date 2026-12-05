@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestHasAuthModelProviderDoesNotRunDiscovery(t *testing.T) {

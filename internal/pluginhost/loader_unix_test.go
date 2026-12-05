@@ -683,8 +683,8 @@ func TestUnixPluginProbeDoesNotBlockOnInheritedStdioGrandchild(t *testing.T) {
 
 	pidFile := filepath.Join(dir, "grandchild.pid")
 	lockFile := filepath.Join(dir, "grandchild.lock")
-	t.Setenv("CLIPROXY_TEST_GRANDCHILD_PID_FILE", pidFile)
-	t.Setenv("CLIPROXY_TEST_GRANDCHILD_LOCK_FILE", lockFile)
+	t.Setenv("TOSUN_TEST_GRANDCHILD_PID_FILE", pidFile)
+	t.Setenv("TOSUN_TEST_GRANDCHILD_LOCK_FILE", lockFile)
 	probeAttempted := false
 	t.Cleanup(func() {
 		cleanupGrandchildPIDs(t, pidFile, lockFile, probeAttempted)

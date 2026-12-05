@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func issue7785JSONResponse(req *http.Request, body string) *http.Response {
@@ -29,10 +29,10 @@ func TestIssue7785RefreshSkipsLoadCodeAssistWhenCreditsDisabled(t *testing.T) {
 		resetAntigravityCreditsRetryState()
 		t.Cleanup(resetAntigravityCreditsRetryState)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "issue7785-credits-disabled-active",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Metadata: map[string]any{
 				"access_token":  "expired-access",
 				"refresh_token": "issue7785-refresh-credits-disabled",
@@ -41,7 +41,7 @@ func TestIssue7785RefreshSkipsLoadCodeAssistWhenCreditsDisabled(t *testing.T) {
 			},
 		}
 		t.Cleanup(func() {
-			cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+			tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 		})
 
 		var tokenCalls atomic.Int32
@@ -59,7 +59,7 @@ func TestIssue7785RefreshSkipsLoadCodeAssistWhenCreditsDisabled(t *testing.T) {
 			}
 		})
 
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 		exec := NewAntigravityExecutor(&config.Config{
 			QuotaExceeded: config.QuotaExceeded{AntigravityCredits: false},
 		})
@@ -89,37 +89,37 @@ func TestIssue7785RefreshSkipsCloudCodePAForDisabledCredentials(t *testing.T) {
 	cases := []struct {
 		name      string
 		disabled  bool
-		status    cliproxyauth.Status
+		status    tosunauth.Status
 		projectID string
 	}{
 		{
 			name:      "Disabled and StatusDisabled with project_id",
 			disabled:  true,
-			status:    cliproxyauth.StatusDisabled,
+			status:    tosunauth.StatusDisabled,
 			projectID: "existing-project",
 		},
 		{
 			name:      "Disabled flag only with project_id",
 			disabled:  true,
-			status:    cliproxyauth.StatusActive,
+			status:    tosunauth.StatusActive,
 			projectID: "existing-project",
 		},
 		{
 			name:      "StatusDisabled only with project_id",
 			disabled:  false,
-			status:    cliproxyauth.StatusDisabled,
+			status:    tosunauth.StatusDisabled,
 			projectID: "existing-project",
 		},
 		{
 			name:      "Disabled and StatusDisabled missing project_id",
 			disabled:  true,
-			status:    cliproxyauth.StatusDisabled,
+			status:    tosunauth.StatusDisabled,
 			projectID: "",
 		},
 		{
 			name:      "StatusDisabled only missing project_id",
 			disabled:  false,
-			status:    cliproxyauth.StatusDisabled,
+			status:    tosunauth.StatusDisabled,
 			projectID: "",
 		},
 	}
@@ -138,7 +138,7 @@ func TestIssue7785RefreshSkipsCloudCodePAForDisabledCredentials(t *testing.T) {
 				if tc.projectID != "" {
 					meta["project_id"] = tc.projectID
 				}
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       "issue7785-disabled-" + tc.name,
 					Provider: "antigravity",
 					Disabled: tc.disabled,
@@ -146,7 +146,7 @@ func TestIssue7785RefreshSkipsCloudCodePAForDisabledCredentials(t *testing.T) {
 					Metadata: meta,
 				}
 				t.Cleanup(func() {
-					cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+					tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 				})
 
 				var tokenCalls atomic.Int32
@@ -177,7 +177,7 @@ func TestIssue7785RefreshSkipsCloudCodePAForDisabledCredentials(t *testing.T) {
 					QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true},
 				}
 				cfg.Antigravity.TOSPauseWindow = "1h"
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 				exec := NewAntigravityExecutor(cfg)
 
 				updated, errRefresh := exec.Refresh(ctx, auth)
@@ -217,11 +217,11 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 				loadCodeAssistCalls.Add(1)
 				return issue7785JSONResponse(req, `{"paidTier":{"id":"pro","availableCredits":[]}}`), nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 			exec := NewAntigravityExecutor(&config.Config{
 				QuotaExceeded: config.QuotaExceeded{AntigravityCredits: false},
 			})
-			auth := &cliproxyauth.Auth{ID: "issue7785-queue-cfg-false", Status: cliproxyauth.StatusActive}
+			auth := &tosunauth.Auth{ID: "issue7785-queue-cfg-false", Status: tosunauth.StatusActive}
 
 			exec.queueAntigravityCreditsRefresh(ctx, auth, "token", 0)
 			synctest.Wait()
@@ -242,11 +242,11 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 				loadCodeAssistCalls.Add(1)
 				return issue7785JSONResponse(req, `{"paidTier":{"id":"pro","availableCredits":[]}}`), nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 			exec := NewAntigravityExecutor(&config.Config{
 				QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true},
 			})
-			auth := &cliproxyauth.Auth{ID: "issue7785-queue-disabled", Status: cliproxyauth.StatusDisabled}
+			auth := &tosunauth.Auth{ID: "issue7785-queue-disabled", Status: tosunauth.StatusDisabled}
 
 			exec.queueAntigravityCreditsRefresh(ctx, auth, "token", 0)
 			synctest.Wait()
@@ -266,11 +266,11 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 			loadCodeAssistCalls.Add(1)
 			return issue7785JSONResponse(req, `{"paidTier":{"id":"pro","availableCredits":[]}}`), nil
 		})
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 		exec := NewAntigravityExecutor(&config.Config{
 			QuotaExceeded: config.QuotaExceeded{AntigravityCredits: false},
 		})
-		auth := &cliproxyauth.Auth{ID: "issue7785-update-cfg-false", Status: cliproxyauth.StatusActive}
+		auth := &tosunauth.Auth{ID: "issue7785-update-cfg-false", Status: tosunauth.StatusActive}
 
 		exec.updateAntigravityCreditsBalanceForTask(ctx, auth, "token", nil)
 
@@ -288,11 +288,11 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 			loadCodeAssistCalls.Add(1)
 			return issue7785JSONResponse(req, `{"paidTier":{"id":"pro","availableCredits":[]}}`), nil
 		})
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 		exec := NewAntigravityExecutor(&config.Config{
 			QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true},
 		})
-		auth := &cliproxyauth.Auth{ID: "issue7785-update-disabled", Disabled: true, Status: cliproxyauth.StatusDisabled}
+		auth := &tosunauth.Auth{ID: "issue7785-update-disabled", Disabled: true, Status: tosunauth.StatusDisabled}
 
 		exec.updateAntigravityCreditsBalanceForTask(ctx, auth, "token", nil)
 
@@ -321,14 +321,14 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 				}
 			})
 
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 			exec := NewAntigravityExecutor(&config.Config{
 				QuotaExceeded: config.QuotaExceeded{AntigravityCredits: false},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       "issue7785-prepare-cfg-false",
 				Provider: "antigravity",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Metadata: map[string]any{
 					"access_token":  "expired-access",
 					"refresh_token": "issue7785-prepare-refresh",
@@ -336,7 +336,7 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 				},
 			}
 			t.Cleanup(func() {
-				cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 			})
 
 			updated, errPrepare := exec.PrepareRequestAuth(ctx, auth)
@@ -370,14 +370,14 @@ func TestIssue7785DirectCreditsAndPreparePathsRespectConfigAndDisabled(t *testin
 				loadCodeAssistCalls.Add(1)
 				return issue7785JSONResponse(req, `{"paidTier":{"id":"pro","availableCredits":[]}}`), nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 			exec := NewAntigravityExecutor(&config.Config{
 				QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       "issue7785-home-disabled",
 				Provider: "antigravity",
-				Status:   cliproxyauth.StatusDisabled,
+				Status:   tosunauth.StatusDisabled,
 				Metadata: map[string]any{
 					"access_token": "token",
 					"project_id":   "existing-project",

@@ -10,7 +10,7 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,13 +53,13 @@ func TestCodexExecutorCountTokensPreservesToolNumberSchemas(t *testing.T) {
 				sdktranslator.SetPluginHooks(hooks)
 				t.Cleanup(func() { sdktranslator.SetPluginHooks(nil) })
 				exec := NewCodexExecutor(&config.Config{})
-				resp, errCount := exec.CountTokens(t.Context(), nil, cliproxyexecutor.Request{
+				resp, errCount := exec.CountTokens(t.Context(), nil, tosunexecutor.Request{
 					Model:   "gpt-5.4",
 					Payload: []byte(source.payload),
 					Metadata: map[string]any{
-						"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{ID: "gpt-5.4", IsCompat: compat},
+						"tosun.resolved_api_key_model_info": &registry.ModelInfo{ID: "gpt-5.4", IsCompat: compat},
 					},
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat: source.format,
 					Headers:      http.Header{"User-Agent": []string{"codex_cli_rs/0.1"}},
 				})

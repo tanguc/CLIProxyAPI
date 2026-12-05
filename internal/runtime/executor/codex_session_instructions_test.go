@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	core "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	core "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -28,7 +28,7 @@ func managedInstructionsOptions(t *testing.T) core.Options {
 func TestCodexSessionInstructionsHTTP(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		auth func(string) *cliproxyauth.Auth
+		auth func(string) *tosunauth.Auth
 	}{{"oauth", codexOAuthTestAuth}, {"api-key", codexAPIKeyTestAuth}} {
 		t.Run(tc.name, func(t *testing.T) {
 			tcAuth := tc.auth

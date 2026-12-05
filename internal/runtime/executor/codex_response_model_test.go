@@ -8,8 +8,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 const codexResponseModelTestStream = `event: response.created
@@ -82,7 +82,7 @@ func TestCodexUsageRecordsCarryResponseModelPerModel(t *testing.T) {
 	})
 
 	ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
-	auth := &cliproxyauth.Auth{ID: "codex-auth-1", Index: "auth-index-7", Provider: "codex"}
+	auth := &tosunauth.Auth{ID: "codex-auth-1", Index: "auth-index-7", Provider: "codex"}
 	reporter := helps.NewExecutorUsageReporter(ctx, NewCodexExecutor(&config.Config{}), "gpt-5.4-mini", auth)
 
 	observeCodexTokenEvent(reporter, []byte(`{"type":"response.completed","response":{"model":"gpt-5.4-mini","usage":{"total_tokens":12}}}`))

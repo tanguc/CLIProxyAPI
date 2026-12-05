@@ -9,8 +9,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // PayloadFinalizer applies user rules to a fully prepared business payload.
@@ -48,8 +48,8 @@ func (f PayloadFinalizer) FinalizeDoc(doc *ojson.Doc) {
 }
 
 // NewPayloadFinalizer snapshots matching context before built-in request mutations.
-func NewPayloadFinalizer(cfg *config.Config, executor, model, protocol, root string, original []byte, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, auths ...*cliproxyauth.Auth) PayloadFinalizer {
-	var auth *cliproxyauth.Auth
+func NewPayloadFinalizer(cfg *config.Config, executor, model, protocol, root string, original []byte, req tosunexecutor.Request, opts tosunexecutor.Options, auths ...*tosunauth.Auth) PayloadFinalizer {
+	var auth *tosunauth.Auth
 	if len(auths) > 0 {
 		auth = auths[0]
 	}
@@ -58,18 +58,18 @@ func NewPayloadFinalizer(cfg *config.Config, executor, model, protocol, root str
 
 // NewPayloadFinalizerWithSourceModels includes intermediate resolved model IDs
 // when a provider makes a second model selection after alias resolution.
-func NewPayloadFinalizerWithSourceModels(cfg *config.Config, executor, model, protocol, root string, original []byte, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, sourceModels ...string) PayloadFinalizer {
+func NewPayloadFinalizerWithSourceModels(cfg *config.Config, executor, model, protocol, root string, original []byte, req tosunexecutor.Request, opts tosunexecutor.Options, sourceModels ...string) PayloadFinalizer {
 	return newPayloadFinalizer(cfg, executor, model, protocol, root, original, req, opts, nil, append([]string(nil), sourceModels...))
 }
 
-func newPayloadFinalizer(cfg *config.Config, executor, model, protocol, root string, original []byte, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, auth *cliproxyauth.Auth, sourceModels []string) PayloadFinalizer {
+func newPayloadFinalizer(cfg *config.Config, executor, model, protocol, root string, original []byte, req tosunexecutor.Request, opts tosunexecutor.Options, auth *tosunauth.Auth, sourceModels []string) PayloadFinalizer {
 	requestedModel := PayloadRequestedModel(opts, req.Model)
 	requestPath := PayloadRequestPath(opts)
 	headers := opts.Headers.Clone()
 	source := append([]byte(nil), original...)
 	var formatCallback func(string)
 	if opts.Metadata != nil {
-		formatCallback, _ = opts.Metadata[cliproxyexecutor.FinalizedResponseFormatCallbackMetadataKey].(func(string))
+		formatCallback, _ = opts.Metadata[tosunexecutor.FinalizedResponseFormatCallbackMetadataKey].(func(string))
 	}
 	fn := PayloadFinalizer(func(body []byte) []byte {
 		if len(body) == 0 && cap(body) == 1 {

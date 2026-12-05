@@ -14,8 +14,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -61,7 +61,7 @@ func TestGeminiVertexInteractions_ServiceAccount_Execute(t *testing.T) {
 	transport.Proxy = nil
 	t.Cleanup(transport.CloseIdleConnections)
 
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", issue6258RedirectTransport{
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", issue6258RedirectTransport{
 		target: targetURL,
 		base:   transport,
 	})
@@ -71,7 +71,7 @@ func TestGeminiVertexInteractions_ServiceAccount_Execute(t *testing.T) {
 		t.Fatal(errUnmarshal)
 	}
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-sa-interactions",
 		Provider: "vertex",
 		Metadata: map[string]any{
@@ -83,11 +83,11 @@ func TestGeminiVertexInteractions_ServiceAccount_Execute(t *testing.T) {
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi vertex interactions"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -157,7 +157,7 @@ func TestGeminiVertexInteractions_ServiceAccount_ExecuteStream(t *testing.T) {
 	transport.Proxy = nil
 	t.Cleanup(transport.CloseIdleConnections)
 
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", issue6258RedirectTransport{
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", issue6258RedirectTransport{
 		target: targetURL,
 		base:   transport,
 	})
@@ -167,7 +167,7 @@ func TestGeminiVertexInteractions_ServiceAccount_ExecuteStream(t *testing.T) {
 		t.Fatal(errUnmarshal)
 	}
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-sa-interactions-stream",
 		Provider: "vertex",
 		Metadata: map[string]any{
@@ -179,11 +179,11 @@ func TestGeminiVertexInteractions_ServiceAccount_ExecuteStream(t *testing.T) {
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi vertex interactions stream"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -246,7 +246,7 @@ func TestGeminiVertexInteractions_ServiceAccount_WithoutOptIn_UsesGenerateConten
 	transport.Proxy = nil
 	t.Cleanup(transport.CloseIdleConnections)
 
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", issue6258RedirectTransport{
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", issue6258RedirectTransport{
 		target: targetURL,
 		base:   transport,
 	})
@@ -257,7 +257,7 @@ func TestGeminiVertexInteractions_ServiceAccount_WithoutOptIn_UsesGenerateConten
 	}
 
 	// Service account has location: "global" but NO explicit interactions opt-in
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-sa-global-no-optin",
 		Provider: "vertex",
 		Metadata: map[string]any{
@@ -268,11 +268,11 @@ func TestGeminiVertexInteractions_ServiceAccount_WithoutOptIn_UsesGenerateConten
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi no optin"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -318,7 +318,7 @@ func TestGeminiVertexInteractions_RegionalServiceAccount_UsesStandardBridge(t *t
 	transport.Proxy = nil
 	t.Cleanup(transport.CloseIdleConnections)
 
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", issue6258RedirectTransport{
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", issue6258RedirectTransport{
 		target: targetURL,
 		base:   transport,
 	})
@@ -329,7 +329,7 @@ func TestGeminiVertexInteractions_RegionalServiceAccount_UsesStandardBridge(t *t
 	}
 
 	// Regional service account without explicit interactions opt-in
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-sa-regional",
 		Provider: "vertex",
 		Metadata: map[string]any{
@@ -340,11 +340,11 @@ func TestGeminiVertexInteractions_RegionalServiceAccount_UsesStandardBridge(t *t
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi regional"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -387,7 +387,7 @@ func TestGeminiVertexInteractions_APIKey_Execute(t *testing.T) {
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-apikey-interactions",
 		Provider: "vertex",
 		Attributes: map[string]string{
@@ -398,11 +398,11 @@ func TestGeminiVertexInteractions_APIKey_Execute(t *testing.T) {
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi vertex key"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -444,7 +444,7 @@ func TestGeminiVertexInteractions_APIKey_WithoutOptIn_UsesGenerateContent(t *tes
 	defer server.Close()
 
 	// Third-party relay API key without interactions: true
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-relay-key",
 		Provider: "vertex",
 		Attributes: map[string]string{
@@ -454,11 +454,11 @@ func TestGeminiVertexInteractions_APIKey_WithoutOptIn_UsesGenerateContent(t *tes
 	}
 
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.8-flash",
 		Payload: []byte(`{"model":"gemini-3.8-flash","input":"hi relay"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}
@@ -509,7 +509,7 @@ func TestGeminiVertexInteractions_PayloadRulesOrdering(t *testing.T) {
 			},
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-apikey-interactions-rules",
 		Provider: "vertex",
 		Attributes: map[string]string{
@@ -518,7 +518,7 @@ func TestGeminiVertexInteractions_PayloadRulesOrdering(t *testing.T) {
 			"interactions": "true",
 		},
 	}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.8-flash",
 		Payload: []byte(`{
 			"model":"gemini-3.8-flash",
@@ -526,7 +526,7 @@ func TestGeminiVertexInteractions_PayloadRulesOrdering(t *testing.T) {
 		}`),
 	}
 
-	_, errExecute := exec.Execute(context.Background(), auth, req, cliproxyexecutor.Options{
+	_, errExecute := exec.Execute(context.Background(), auth, req, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	})

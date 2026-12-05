@@ -1,4 +1,4 @@
-// Package api provides the HTTP API server implementation for the CLI Proxy API.
+// Package api provides the HTTP API server implementation for the tosun-gateway.
 // It includes the main server struct, routing setup, middleware for CORS and authentication,
 // and integration with various AI API handlers (OpenAI, Claude, Gemini).
 // The server supports hot-reloading of clients and configuration.
@@ -33,7 +33,7 @@ import (
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"golang.org/x/net/http2"
 	"gopkg.in/yaml.v3"
 )

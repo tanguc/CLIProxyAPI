@@ -18,9 +18,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type directResponseTestError struct {
@@ -636,7 +636,7 @@ func TestExtractUpstreamErrorSummary_SanitizationAndTruncation(t *testing.T) {
 		},
 		{
 			name:         "opt unix path redacted",
-			input:        `open /opt/cli-proxy/auth/alice.json: failed`,
+			input:        `open /opt/tosun-gateway/auth/alice.json: failed`,
 			wantMask:     "[REDACTED_PATH]",
 			forbiddenRaw: "alice",
 		},

@@ -44,7 +44,7 @@ __attribute__((constructor)) static void tosunTestSigkillOnDlopen(void) {
 #include <sys/file.h>
 #include <sys/wait.h>
 __attribute__((constructor)) static void tosunTestInheritedStdioGrandchildOnDlopen(void) {
-	const char* pid_path = getenv("CLIPROXY_TEST_GRANDCHILD_PID_FILE");
+	const char* pid_path = getenv("TOSUN_TEST_GRANDCHILD_PID_FILE");
 	if (pid_path == NULL || pid_path[0] == '\0') {
 		return;
 	}
@@ -53,7 +53,7 @@ __attribute__((constructor)) static void tosunTestInheritedStdioGrandchildOnDlop
 		_exit(1);
 	}
 	int lock_fd = -1;
-	const char* lock_path = getenv("CLIPROXY_TEST_GRANDCHILD_LOCK_FILE");
+	const char* lock_path = getenv("TOSUN_TEST_GRANDCHILD_LOCK_FILE");
 	if (lock_path != NULL && lock_path[0] != '\0') {
 		lock_fd = open(lock_path, O_CREAT | O_RDWR, 0600);
 		if (lock_fd < 0 || flock(lock_fd, LOCK_SH) != 0) {

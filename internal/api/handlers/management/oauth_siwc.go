@@ -19,8 +19,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/proxyutil"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 const siwcBindTTL = 5 * time.Minute

@@ -11,8 +11,8 @@ import (
 )
 
 func TestWithFileLockExcludesOtherProcesses(t *testing.T) {
-	const pathEnv = "CLI_PROXY_TEST_CODEX_LOCK_PATH"
-	const availableEnv = "CLI_PROXY_TEST_CODEX_LOCK_AVAILABLE"
+	const pathEnv = "TOSUN_TEST_CODEX_LOCK_PATH"
+	const availableEnv = "TOSUN_TEST_CODEX_LOCK_AVAILABLE"
 
 	if path := os.Getenv(pathEnv); path != "" {
 		lock := flock.New(path)

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func (h *Host) callHostAffinityLookup(ctx context.Context, request []byte) ([]byte, error) {

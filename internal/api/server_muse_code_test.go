@@ -21,9 +21,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/home"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func registeredRouteEngine(t *testing.T, server *Server, method, path string) *gin.Engine {

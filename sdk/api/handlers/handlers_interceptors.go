@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"golang.org/x/net/context"
 )
 
@@ -696,7 +696,7 @@ func (h *BaseAPIHandler) applyResponseInterceptors(ctx context.Context, kind, re
 }
 
 // ModelDetailIDContextKey requests selection from the final, plugin-filtered catalog.
-const ModelDetailIDContextKey = "cliproxy.model_detail_id"
+const ModelDetailIDContextKey = "tosun.model_detail_id"
 
 // Metadata keys carrying downstream caller identity to model-directory interceptors.
 const (

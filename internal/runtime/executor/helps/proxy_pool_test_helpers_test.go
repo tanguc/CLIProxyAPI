@@ -2,27 +2,27 @@ package helps
 
 import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // Pooling is configured per api-key credential, so tests opt in through the auth
 // override instead of a global config block.
-func poolEnabled() *cliproxyauth.ProxyConnectionPoolOverride {
+func poolEnabled() *tosunauth.ProxyConnectionPoolOverride {
 	enabled := true
-	return &cliproxyauth.ProxyConnectionPoolOverride{Enabled: &enabled}
+	return &tosunauth.ProxyConnectionPoolOverride{Enabled: &enabled}
 }
 
-func poolOptInAuth(id string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{ID: id, ProxyConnectionPool: poolEnabled()}
+func poolOptInAuth(id string) *tosunauth.Auth {
+	return &tosunauth.Auth{ID: id, ProxyConnectionPool: poolEnabled()}
 }
 
-func poolAuth(id string, override *cliproxyauth.ProxyConnectionPoolOverride) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{ID: id, ProxyConnectionPool: override}
+func poolAuth(id string, override *tosunauth.ProxyConnectionPoolOverride) *tosunauth.Auth {
+	return &tosunauth.Auth{ID: id, ProxyConnectionPool: override}
 }
 
 // poolBlock is the block with no fields: the opt-in that uses the defaults.
-func poolBlock() *cliproxyauth.ProxyConnectionPoolOverride {
-	return &cliproxyauth.ProxyConnectionPoolOverride{}
+func poolBlock() *tosunauth.ProxyConnectionPoolOverride {
+	return &tosunauth.ProxyConnectionPoolOverride{}
 }
 
 func testConfig() *config.Config { return &config.Config{} }

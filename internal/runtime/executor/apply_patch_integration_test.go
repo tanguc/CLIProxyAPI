@@ -20,10 +20,10 @@ import (
 	chatresponses "github.com/tanguc/tosun-gateway/v8/internal/translator/openai/openai/responses"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	"google.golang.org/protobuf/encoding/protowire"
 )
@@ -86,7 +86,7 @@ func task6ProviderFixture(provider, mode, toolName string) string {
 	}
 }
 
-func task6Executor(provider string) cliproxyauth.ProviderExecutor {
+func task6Executor(provider string) tosunauth.ProviderExecutor {
 	cfg := &config.Config{}
 	switch provider {
 	case "claude", "claude-oauth":
@@ -114,7 +114,7 @@ func assertTask6PatchError(t *testing.T, err error) {
 	}
 }
 
-func assertTask6FailedStream(t *testing.T, chunks <-chan cliproxyexecutor.StreamChunk) {
+func assertTask6FailedStream(t *testing.T, chunks <-chan tosunexecutor.StreamChunk) {
 	t.Helper()
 	var output []byte
 	errors := 0
@@ -136,7 +136,7 @@ func assertTask6FailedStream(t *testing.T, chunks <-chan cliproxyexecutor.Stream
 	}
 }
 
-func assertTask6ZeroOutputStream(t *testing.T, chunks <-chan cliproxyexecutor.StreamChunk) {
+func assertTask6ZeroOutputStream(t *testing.T, chunks <-chan tosunexecutor.StreamChunk) {
 	t.Helper()
 	var output []byte
 	errors := 0
@@ -148,7 +148,7 @@ func assertTask6ZeroOutputStream(t *testing.T, chunks <-chan cliproxyexecutor.St
 				StatusCode() int
 				ErrorCode() string
 			})
-			if !okStatus || status.StatusCode() != http.StatusBadGateway || status.ErrorCode() != cliproxyauth.ErrorCodeTransientTransport || chunk.Err.Error() != "upstream stream closed with zero output" {
+			if !okStatus || status.StatusCode() != http.StatusBadGateway || status.ErrorCode() != tosunauth.ErrorCodeTransientTransport || chunk.Err.Error() != "upstream stream closed with zero output" {
 				t.Fatalf("expected transient zero-output 502, got %T %v", chunk.Err, chunk.Err)
 			}
 		}
@@ -190,7 +190,7 @@ func TestApplyPatchActualProviderErrorAndEOF(t *testing.T) {
 				}))
 				defer server.Close()
 				exec := task6Executor(provider)
-				auth := &cliproxyauth.Auth{ID: "task6", Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+				auth := &tosunauth.Auth{ID: "task6", Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 				if provider == "claude-oauth" {
 					auth.Attributes["api_key"] = "sk-ant-oat-test"
 					auth.Metadata = map[string]any{"account_uuid": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}
@@ -200,11 +200,11 @@ func TestApplyPatchActualProviderErrorAndEOF(t *testing.T) {
 				}
 				checkUsage := task6CaptureFailureUsage(t, auth.ID)
 				defer checkUsage()
-				req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}
+				req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}
 				if strings.HasPrefix(provider, "claude") {
 					req.Model = "claude-sonnet-4-6"
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 				if provider == "kimi-chat" {
 					opts.SourceFormat = sdktranslator.FormatOpenAI
 					opts.ResponseFormat = sdktranslator.FormatOpenAIResponse
@@ -276,11 +276,11 @@ func TestApplyPatchDevinErrorAndEOF(t *testing.T) {
 				}))
 				defer server.Close()
 				exec := NewDevinExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{ID: "task6-devin", Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+				auth := &tosunauth.Auth{ID: "task6-devin", Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 				checkUsage := task6CaptureFailureUsage(t, auth.ID)
 				defer checkUsage()
-				req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+				req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 				if stream {
 					result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, req, opts)
 					if errExecuteStream != nil {
@@ -351,7 +351,7 @@ func TestApplyPatchResponsesInvalidTerminalUsage(t *testing.T) {
 				_, _ = io.WriteString(w, "data: {\"type\":\"response.created\",\"response\":{\"id\":\"r\"}}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"output\":[{\"type\":\"function_call\",\"id\":\"c\",\"name\":\"apply_patch\",\"arguments\":\"{}\"}],\"usage\":{\"input_tokens\":5,\"output_tokens\":3}}}\n\n")
 			}))
 			defer server.Close()
-			var exec cliproxyauth.ProviderExecutor
+			var exec tosunauth.ProviderExecutor
 			switch provider {
 			case "xai":
 				exec = NewXAIExecutor(&config.Config{})
@@ -360,11 +360,11 @@ func TestApplyPatchResponsesInvalidTerminalUsage(t *testing.T) {
 			case "kimi":
 				exec = NewKimiExecutor(&config.Config{})
 			}
-			auth := &cliproxyauth.Auth{ID: "task6-invalid-terminal", Provider: provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: "task6-invalid-terminal", Provider: provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 			checkUsage := task6CaptureFailureUsage(t, auth.ID)
 			defer checkUsage()
-			req := cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}
-			result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload})
+			req := tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}
+			result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload})
 			if errExecuteStream != nil {
 				t.Fatal(errExecuteStream)
 			}
@@ -373,12 +373,12 @@ func TestApplyPatchResponsesInvalidTerminalUsage(t *testing.T) {
 	}
 }
 
-func task6Gateway(t *testing.T, exec cliproxyauth.ProviderExecutor, auth *cliproxyauth.Auth, stream bool) *httptest.ResponseRecorder {
+func task6Gateway(t *testing.T, exec tosunauth.ProviderExecutor, auth *tosunauth.Auth, stream bool) *httptest.ResponseRecorder {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(exec)
-	auth.Status = cliproxyauth.StatusActive
+	auth.Status = tosunauth.StatusActive
 	if _, errRegister := manager.Register(t.Context(), auth); errRegister != nil {
 		t.Fatal(errRegister)
 	}
@@ -428,20 +428,20 @@ data: {"type":"response.completed","response":{"output":[{"type":"function_call"
 			}))
 			defer server.Close()
 
-			var exec cliproxyauth.ProviderExecutor
+			var exec tosunauth.ProviderExecutor
 			if tc.provider == "meta" {
 				exec = NewMetaExecutor(&config.Config{})
 			} else {
 				exec = NewXAIExecutor(&config.Config{})
 			}
-			auth := &cliproxyauth.Auth{ID: "task6-usage-" + tc.name, Provider: tc.provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: "task6-usage-" + tc.name, Provider: tc.provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 			checkUsage := task6CaptureFailureUsageWithCheck(t, auth.ID, func(record usage.Record) {
 				if record.Detail.InputTokens != 5 || record.Detail.OutputTokens != 3 {
 					t.Errorf("failure usage = %+v, want input/output 5/3", record.Detail)
 				}
 			})
-			req := cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+			req := tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 			if tc.compact {
 				opts.Alt = "responses/compact"
 			}
@@ -520,7 +520,7 @@ func TestApplyPatchHTTPGatewayErrorMatrix(t *testing.T) {
 				case "kimi":
 					exec = NewKimiExecutor(&config.Config{})
 				}
-				auth := &cliproxyauth.Auth{ID: "task6-http-" + provider + mode, Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+				auth := &tosunauth.Auth{ID: "task6-http-" + provider + mode, Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 				if provider == "claude-oauth" {
 					auth.Attributes["api_key"] = "sk-ant-oat-test"
 					auth.Metadata = map[string]any{"account_uuid": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}
@@ -569,8 +569,8 @@ func TestApplyPatchSDKOriginalRequestFallback(t *testing.T) {
 			}))
 			defer server.Close()
 			exec := task6Executor(provider)
-			auth := &cliproxyauth.Auth{Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
-			response, errExecute := exec.Execute(t.Context(), auth, cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+			auth := &tosunauth.Auth{Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+			response, errExecute := exec.Execute(t.Context(), auth, tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 			if len(response.Payload) > 0 {
 				t.Error("SDK lost original declaration and returned successful raw arguments")
 			}
@@ -596,9 +596,9 @@ func TestApplyPatchFailureStopsConsumptionAndNextAttemptIsFresh(t *testing.T) {
 	}))
 	defer server.Close()
 	exec := NewOpenAICompatExecutor("custom-compat", &config.Config{})
-	auth := &cliproxyauth.Auth{Provider: "custom-compat", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
-	req := cliproxyexecutor.Request{Model: "patch-model", Payload: []byte(task6PatchRequest)}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+	auth := &tosunauth.Auth{Provider: "custom-compat", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+	req := tosunexecutor.Request{Model: "patch-model", Payload: []byte(task6PatchRequest)}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 	stream, errExecuteStream := exec.ExecuteStream(t.Context(), auth, req, opts)
 	if errExecuteStream != nil {
 		t.Fatal(errExecuteStream)
@@ -643,7 +643,7 @@ func TestApplyPatchXAIWebsocketFailureMatrix(t *testing.T) {
 				defer server.Close()
 				exec := NewXAIWebsocketsExecutor(&config.Config{})
 				exec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-				auth := &cliproxyauth.Auth{ID: "task6-ws-" + t.Name(), Provider: "xai", Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
+				auth := &tosunauth.Auth{ID: "task6-ws-" + t.Name(), Provider: "xai", Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
 				checkUsage := task6CaptureFailureUsage(t, auth.ID)
 				defer checkUsage()
 				if !raw {
@@ -654,7 +654,7 @@ func TestApplyPatchXAIWebsocketFailureMatrix(t *testing.T) {
 					}
 					return
 				}
-				result, errExecuteStream := exec.ExecuteStream(cliproxyexecutor.WithDownstreamWebsocket(t.Context()), auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+				result, errExecuteStream := exec.ExecuteStream(tosunexecutor.WithDownstreamWebsocket(t.Context()), auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 				if errExecuteStream != nil {
 					t.Fatal(errExecuteStream)
 				}
@@ -694,10 +694,10 @@ func TestApplyPatchNonStreamNativeNilWithoutErrorIs502(t *testing.T) {
 	}))
 	defer server.Close()
 	exec := NewOpenAICompatExecutor("custom-compat", &config.Config{})
-	auth := &cliproxyauth.Auth{ID: "task6-nil-translation", Provider: "custom-compat", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+	auth := &tosunauth.Auth{ID: "task6-nil-translation", Provider: "custom-compat", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 	checkUsage := task6CaptureFailureUsage(t, auth.ID)
 	defer checkUsage()
-	response, errExecute := exec.Execute(t.Context(), auth, cliproxyexecutor.Request{Model: "m", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+	response, errExecute := exec.Execute(t.Context(), auth, tosunexecutor.Request{Model: "m", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if len(response.Payload) != 0 {
 		t.Errorf("native nil recovered via usage normalization: %s", response.Payload)
 	}
@@ -717,9 +717,9 @@ func TestApplyPatchDevinLegacyOtherToolsPreserved(t *testing.T) {
 			}))
 			defer server.Close()
 			exec := NewDevinExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
-			req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(fmt.Sprintf(`{"input":"hi","tools":[{"type":%q,"name":%q}]}`, kind, name))}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}
+			auth := &tosunauth.Auth{Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+			req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(fmt.Sprintf(`{"input":"hi","tools":[{"type":%q,"name":%q}]}`, kind, name))}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}
 			response, errExecute := exec.Execute(t.Context(), auth, req, opts)
 			if errExecute != nil {
 				t.Fatal(errExecute)
@@ -763,18 +763,18 @@ func TestApplyPatchInteractionsSourceFailureIsSealed(t *testing.T) {
 			}))
 			defer server.Close()
 			exec := NewGeminiInteractionsExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{ID: "task6-source-failed", Provider: "gemini-interactions", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: "task6-source-failed", Provider: "gemini-interactions", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 			checkUsage := task6CaptureFailureUsage(t, auth.ID)
 			defer checkUsage()
 			if !streaming {
-				response, errExecute := exec.Execute(t.Context(), auth, cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+				response, errExecute := exec.Execute(t.Context(), auth, tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 				if len(response.Payload) > 0 {
 					t.Errorf("upstream failed response returned success: %s", response.Payload)
 				}
 				assertTask6PatchError(t, errExecute)
 				return
 			}
-			stream, errExecuteStream := exec.ExecuteStream(t.Context(), auth, cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+			stream, errExecuteStream := exec.ExecuteStream(t.Context(), auth, tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 			if errExecuteStream != nil {
 				t.Fatal(errExecuteStream)
 			}
@@ -798,16 +798,16 @@ func TestApplyPatchDevinLateFailureStopsConsumption(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	exec := NewDevinExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{ID: "task6-devin-late", Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+	auth := &tosunauth.Auth{ID: "task6-devin-late", Provider: "devin", Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
 	checkUsage := task6CaptureFailureUsage(t, auth.ID)
 	defer checkUsage()
-	stream, errExecuteStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+	stream, errExecuteStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if errExecuteStream != nil {
 		t.Fatal(errExecuteStream)
 	}
-	consumed := make(chan []cliproxyexecutor.StreamChunk, 1)
+	consumed := make(chan []tosunexecutor.StreamChunk, 1)
 	go func() {
-		var chunks []cliproxyexecutor.StreamChunk
+		var chunks []tosunexecutor.StreamChunk
 		for chunk := range stream.Chunks {
 			chunks = append(chunks, chunk)
 		}
@@ -815,7 +815,7 @@ func TestApplyPatchDevinLateFailureStopsConsumption(t *testing.T) {
 	}()
 	select {
 	case chunks := <-consumed:
-		buffered := make(chan cliproxyexecutor.StreamChunk, len(chunks))
+		buffered := make(chan tosunexecutor.StreamChunk, len(chunks))
 		for _, chunk := range chunks {
 			buffered <- chunk
 		}

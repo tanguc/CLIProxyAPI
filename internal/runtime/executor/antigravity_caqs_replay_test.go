@@ -15,8 +15,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/signature/signaturetest"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -57,11 +57,11 @@ func TestAntigravityExecutorCAQSTwoTurnReplay(t *testing.T) {
 					}))
 					defer server.Close()
 					executor := NewAntigravityExecutor(&config.Config{})
-					auth := &cliproxyauth.Auth{ID: "caqs-replay-" + t.Name(), Metadata: map[string]any{"access_token": "test-token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "test-project"}, Attributes: map[string]string{"base_url": server.URL}}
-					opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: streaming}
+					auth := &tosunauth.Auth{ID: "caqs-replay-" + t.Name(), Metadata: map[string]any{"access_token": "test-token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "test-project"}, Attributes: map[string]string{"base_url": server.URL}}
+					opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: streaming}
 					call := func(payload []byte) []byte {
 						t.Helper()
-						req := cliproxyexecutor.Request{Model: model, Payload: payload}
+						req := tosunexecutor.Request{Model: model, Payload: payload}
 						if !streaming {
 							res, errExecute := executor.Execute(context.Background(), auth, req, opts)
 							if errExecute != nil {

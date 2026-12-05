@@ -12,7 +12,7 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/google/uuid"
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type antigravityAgentSession struct {
@@ -29,11 +29,11 @@ type antigravityAgentSessionKey struct {
 var antigravityAgentSessions = cache.NewBoundedLRU[antigravityAgentSessionKey, *antigravityAgentSession](4096, nil)
 
 // ApplyAntigravityAgentEnvelope correlates request and label IDs within the active credential-scoped session.
-func ApplyAntigravityAgentEnvelope(doc *ojson.Doc, auth *cliproxyauth.Auth, sessionID, modelName, modelEnum string) {
+func ApplyAntigravityAgentEnvelope(doc *ojson.Doc, auth *tosunauth.Auth, sessionID, modelName, modelEnum string) {
 	key := antigravityAgentSessionKey{sessionID: sessionID}
 	if auth != nil {
 		key.authID = auth.ID
-		key.homeScope = strings.TrimSpace(auth.Attributes[cliproxyauth.AntigravityModelEnumHomeScopeAttribute])
+		key.homeScope = strings.TrimSpace(auth.Attributes[tosunauth.AntigravityModelEnumHomeScopeAttribute])
 		if key.homeScope == "" {
 			key.epoch = auth.RegistrationEpoch
 			if key.epoch == 0 {
@@ -78,7 +78,7 @@ func ApplyAntigravityAgentEnvelope(doc *ojson.Doc, auth *cliproxyauth.Auth, sess
 
 // antigravityAgentGrantScope derives a hashed, refresh-stable credential scope
 // for Home-mode auths (RegistrationEpoch == 0) that lack antigravity_model_enum_scope.
-func antigravityAgentGrantScope(auth *cliproxyauth.Auth) string {
+func antigravityAgentGrantScope(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return ""
 	}
@@ -107,7 +107,7 @@ func antigravityAgentGrantScope(auth *cliproxyauth.Auth) string {
 	if accessToken == "" {
 		accessToken = antigravityAuthMetaString(auth, "accessToken")
 	}
-	apiKey := antigravityAuthAttrString(auth, cliproxyauth.AttributeAPIKey)
+	apiKey := antigravityAuthAttrString(auth, tosunauth.AttributeAPIKey)
 	if apiKey == "" {
 		apiKey = antigravityAuthMetaString(auth, "api_key")
 	}
@@ -118,7 +118,7 @@ func antigravityAgentGrantScope(auth *cliproxyauth.Auth) string {
 	return ""
 }
 
-func antigravityAuthMetaString(auth *cliproxyauth.Auth, key string) string {
+func antigravityAuthMetaString(auth *tosunauth.Auth, key string) string {
 	if auth == nil || auth.Metadata == nil {
 		return ""
 	}
@@ -126,7 +126,7 @@ func antigravityAuthMetaString(auth *cliproxyauth.Auth, key string) string {
 	return strings.TrimSpace(value)
 }
 
-func antigravityAuthAttrString(auth *cliproxyauth.Auth, key string) string {
+func antigravityAuthAttrString(auth *tosunauth.Auth, key string) string {
 	if auth == nil || auth.Attributes == nil {
 		return ""
 	}

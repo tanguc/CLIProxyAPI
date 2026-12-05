@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -72,21 +72,21 @@ func TestClaudeIssue7591AdvisorToolModelSuffixStripped(t *testing.T) {
 
 	authConfigs := []struct {
 		name      string
-		newAuth   func() *cliproxyauth.Auth
+		newAuth   func() *tosunauth.Auth
 		wantAuthz string
 		wantKey   string
 	}{
 		{
 			name: "api_key",
-			newAuth: func() *cliproxyauth.Auth {
-				return &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-7591"}}
+			newAuth: func() *tosunauth.Auth {
+				return &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-7591"}}
 			},
 			wantKey: "key-7591",
 		},
 		{
 			name: "oauth",
-			newAuth: func() *cliproxyauth.Auth {
-				return &cliproxyauth.Auth{
+			newAuth: func() *tosunauth.Auth {
+				return &tosunauth.Auth{
 					Metadata: map[string]any{
 						"access_token": "sk-ant-oat-issue-7591",
 						"account_uuid": "11111111-1111-4111-8111-111111111111",
@@ -131,15 +131,15 @@ func TestClaudeIssue7591AdvisorToolModelSuffixStripped(t *testing.T) {
 						}, nil
 					})
 
-					ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+					ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 					executor := NewClaudeExecutor(&config.Config{})
 					auth := authCfg.newAuth()
 					stream := method == "ExecuteStream"
-					req := cliproxyexecutor.Request{
+					req := tosunexecutor.Request{
 						Model:   tc.reqModel,
 						Payload: claudeIssue7591Payload(tc.reqModel, tc.advisorModel, stream),
 					}
-					opts := cliproxyexecutor.Options{
+					opts := tosunexecutor.Options{
 						SourceFormat: sdktranslator.FormatClaude,
 						Stream:       stream,
 					}
@@ -197,15 +197,15 @@ func TestClaudeIssue7591AdvisorToolModelSuffixStripped(t *testing.T) {
 
 func TestClaudeIssue7591LocalCountTokens(t *testing.T) {
 	executor := NewClaudeExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"api_key":  "key-7591-local",
 		"base_url": "https://custom.gateway.example",
 	}}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "claude-opus-5-5(high)",
 		Payload: claudeIssue7591Payload("claude-opus-5-5(high)", "claude-opus-5-5(high)", false),
 	}
-	resp, err := executor.CountTokens(context.Background(), auth, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude})
+	resp, err := executor.CountTokens(context.Background(), auth, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude})
 	if err != nil {
 		t.Fatalf("local CountTokens() error = %v", err)
 	}
@@ -240,7 +240,7 @@ func TestClaudeIssue7591PayloadRuleWinsOverAdvisorSanitizer(t *testing.T) {
 					Request:    req,
 				}, nil
 			})
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 			cfg := &config.Config{
 				Payload: config.PayloadConfig{
 					Override: []config.PayloadRule{{
@@ -250,12 +250,12 @@ func TestClaudeIssue7591PayloadRuleWinsOverAdvisorSanitizer(t *testing.T) {
 				},
 			}
 			executor := NewClaudeExecutor(cfg)
-			auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-7591"}}
-			req := cliproxyexecutor.Request{
+			auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-7591"}}
+			req := tosunexecutor.Request{
 				Model:   "claude-opus-5-5(high)",
 				Payload: claudeIssue7591Payload("claude-opus-5-5(high)", "claude-opus-5-5(high)", stream),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat: sdktranslator.FormatClaude,
 				Stream:       stream,
 			}

@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -44,13 +44,13 @@ func TestClaudeAndKimiPayloadCacheOptionsAreFinal(t *testing.T) {
 					Override: []config.PayloadRule{{Models: []config.PayloadModelRule{{Name: "*", NotExist: []string{"prompt_cache_options"}}}, Params: map[string]any{"prompt_cache_options.mode": "explicit", "betas": []string{"final-beta"}}}},
 					Filter:   []config.PayloadFilterRule{{Models: []config.PayloadModelRule{{Name: "*"}}, Params: []string{"messages.*.content.*.cache_control", "system.*.cache_control", "cache_control"}}},
 				}}
-				var executor cliproxyauth.ProviderExecutor = NewClaudeExecutor(cfg)
+				var executor tosunauth.ProviderExecutor = NewClaudeExecutor(cfg)
 				if provider == "kimi" {
 					executor = NewKimiExecutor(cfg)
 				}
-				auth := &cliproxyauth.Auth{ID: t.Name(), Provider: provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
-				req := cliproxyexecutor.Request{Model: "claude-sonnet-4-5", Payload: []byte(`{"model":"claude-sonnet-4-5","betas":["obsolete-beta"],"prompt_cache_options":{"mode":"explicit"},"messages":[{"role":"user","content":[{"type":"text","text":"hello"}]}]}`)}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+				auth := &tosunauth.Auth{ID: t.Name(), Provider: provider, Attributes: map[string]string{"api_key": "test", "base_url": server.URL}}
+				req := tosunexecutor.Request{Model: "claude-sonnet-4-5", Payload: []byte(`{"model":"claude-sonnet-4-5","betas":["obsolete-beta"],"prompt_cache_options":{"mode":"explicit"},"messages":[{"role":"user","content":[{"type":"text","text":"hello"}]}]}`)}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 				before := helps.PayloadConfigEvaluationCount()
 				var errExecute error
 				switch operation {

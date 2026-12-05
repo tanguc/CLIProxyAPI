@@ -10,7 +10,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/kimi"
 	"github.com/tanguc/tosun-gateway/v8/internal/browser"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // kimiRefreshLead is the duration before token expiry when refresh should occur.
@@ -57,7 +57,7 @@ func (KimiAuthenticator) RefreshLead() *time.Duration {
 // Login initiates the Kimi device flow authentication.
 func (a KimiAuthenticator) Login(ctx context.Context, cfg *config.Config, opts *LoginOptions) (*coreauth.Auth, error) {
 	if cfg == nil {
-		return nil, fmt.Errorf("cliproxy auth: configuration is required")
+		return nil, fmt.Errorf("tosun auth: configuration is required")
 	}
 	if opts == nil {
 		opts = &LoginOptions{}

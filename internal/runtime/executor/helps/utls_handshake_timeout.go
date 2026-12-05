@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // tlsHandshakeTimeoutContextKey carries the opt-in TLS establishment bound
@@ -91,5 +91,5 @@ func classifyHandshakeError(parentCtx, handshakeCtx context.Context, err error) 
 	if !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return err
 	}
-	return cliproxyexecutor.NewConfiguredTLSHandshakeTimeoutError(err)
+	return tosunexecutor.NewConfiguredTLSHandshakeTimeoutError(err)
 }

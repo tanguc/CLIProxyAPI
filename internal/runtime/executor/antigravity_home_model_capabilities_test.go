@@ -11,9 +11,9 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -36,13 +36,13 @@ func (d *antigravityHomeModelCapabilityDispatcher) RPopAuth(context.Context, str
 			},
 			"user_defined": false,
 		},
-		"auth": cliproxyauth.Auth{
+		"auth": tosunauth.Auth{
 			ID:       "home-antigravity-3.8-auth",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Attributes: map[string]string{
-				cliproxyauth.AttributeAuthKind: cliproxyauth.AuthKindOAuth,
-				"base_url":                     d.baseURL,
+				tosunauth.AttributeAuthKind: tosunauth.AuthKindOAuth,
+				"base_url":                  d.baseURL,
 			},
 			Metadata: map[string]any{
 				"access_token": "token",
@@ -71,16 +71,16 @@ func TestAntigravityHomeModelThinkingLevelRemainsLevel(t *testing.T) {
 
 	cfg := &config.Config{RequestRetry: 1}
 	cfg.Home.Enabled = true
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetConfig(cfg)
 	manager.RegisterExecutor(NewAntigravityExecutor(cfg))
 	manager.PublishHomeDispatch(&antigravityHomeModelCapabilityDispatcher{baseURL: server.URL}, executionregistry.New(), 1)
 
 	payload := []byte(`{"model":"gemini-3.8-flash-high","reasoning_effort":"medium","messages":[{"role":"user","content":"hello"}]}`)
-	_, errExecute := manager.Execute(context.Background(), []string{"antigravity"}, cliproxyexecutor.Request{
+	_, errExecute := manager.Execute(context.Background(), []string{"antigravity"}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAI,
 		ResponseFormat:  sdktranslator.FormatOpenAI,
 		OriginalRequest: payload,

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -100,12 +100,12 @@ func TestAntigravityIssue7918ExecuteStreamFlushesFilterBeforeRealCodeOutput(t *t
 	}
 }
 
-func executeIssue7918AntigravityStream(t *testing.T, exec *AntigravityExecutor, auth *cliproxyauth.Auth) (string, error) {
+func executeIssue7918AntigravityStream(t *testing.T, exec *AntigravityExecutor, auth *tosunauth.Auth) (string, error) {
 	t.Helper()
-	result, errExecute := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3-flash",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})

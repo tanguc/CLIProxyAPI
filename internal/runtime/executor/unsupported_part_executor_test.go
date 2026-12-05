@@ -9,8 +9,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -39,17 +39,17 @@ func TestExecutorsRefuseAFileOnlyTurnBeforeCallingUpstream(t *testing.T) {
 		// The only new user turn is a remote image URL, so the earlier turn must not be answered in its place.
 		openAIImageURL = `{"model":"m","messages":[{"role":"user","content":"hello"},{"role":"assistant","content":"hi"},{"role":"user","content":[{"type":"image_url","image_url":{"url":"https://x.test/a.png"}}]}]}`
 	)
-	keyAuth := func(provider string, extra map[string]string) *cliproxyauth.Auth {
+	keyAuth := func(provider string, extra map[string]string) *tosunauth.Auth {
 		attrs := map[string]string{"api_key": "k", "base_url": server.URL}
 		for k, v := range extra {
 			attrs[k] = v
 		}
-		return &cliproxyauth.Auth{Provider: provider, Attributes: attrs}
+		return &tosunauth.Auth{Provider: provider, Attributes: attrs}
 	}
 	targets := []struct {
 		name     string
-		exec     cliproxyauth.ProviderExecutor
-		auth     *cliproxyauth.Auth
+		exec     tosunauth.ProviderExecutor
+		auth     *tosunauth.Auth
 		source   string
 		payload  string
 		wantPart string
@@ -68,9 +68,9 @@ func TestExecutorsRefuseAFileOnlyTurnBeforeCallingUpstream(t *testing.T) {
 		{"interactions developer type to codex", NewCodexExecutor(&config.Config{}), keyAuth("codex", map[string]string{"plan_type": "pro"}), "interactions", interactionsCodexAudioTypeDeveloper, "audio"},
 	}
 	for _, target := range targets {
-		req := cliproxyexecutor.Request{Model: "m", Payload: []byte(target.payload)}
-		opts := func(stream bool) cliproxyexecutor.Options {
-			return cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString(target.source), Stream: stream}
+		req := tosunexecutor.Request{Model: "m", Payload: []byte(target.payload)}
+		opts := func(stream bool) tosunexecutor.Options {
+			return tosunexecutor.Options{SourceFormat: sdktranslator.FromString(target.source), Stream: stream}
 		}
 		calls := map[string]func() error{
 			"Execute": func() error {

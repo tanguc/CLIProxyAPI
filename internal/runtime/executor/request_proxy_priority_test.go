@@ -6,18 +6,18 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestRequestProxyOverridesCredentialProxyForWebsocketAndAntigravity(t *testing.T) {
 	t.Parallel()
 
 	const requestProxy = "http://request-proxy.example:8081"
-	ctx := cliproxyexecutor.WithRequestProxyURL(context.Background(), requestProxy)
+	ctx := tosunexecutor.WithRequestProxyURL(context.Background(), requestProxy)
 	cfg := &config.Config{SDKConfig: sdkconfig.SDKConfig{ProxyURL: "http://global-proxy.example:8082"}}
-	auth := &cliproxyauth.Auth{ProxyURL: "http://auth-proxy.example:8080"}
+	auth := &tosunauth.Auth{ProxyURL: "http://auth-proxy.example:8080"}
 
 	if got := antigravityProxyURL(ctx, cfg, auth); got != requestProxy {
 		t.Fatalf("antigravity proxy = %q, want %q", got, requestProxy)

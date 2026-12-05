@@ -1,5 +1,5 @@
 // Package main demonstrates how to create a custom AI provider executor
-// and integrate it with the CLI Proxy API server. This example shows how to:
+// and integrate it with the tosun-gateway server. This example shows how to:
 // - Create a custom executor that implements the Executor interface
 // - Register custom translators for request/response transformation
 // - Integrate the custom provider with the SDK server
@@ -26,11 +26,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	clipexec "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/logging"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	clipexec "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -185,19 +185,19 @@ func main() {
 	core := coreauth.NewManager(tokenStore, nil, nil)
 	core.RegisterExecutor(MyExecutor{})
 
-	hooks := cliproxy.Hooks{
-		OnAfterStart: func(s *cliproxy.Service) {
+	hooks := tosun.Hooks{
+		OnAfterStart: func(s *tosun.Service) {
 			// Register demo models for the custom provider so they appear in /v1/models.
-			models := []*cliproxy.ModelInfo{{ID: "myprov-pro-1", Object: "model", Type: providerKey, DisplayName: "MyProv Pro 1"}}
+			models := []*tosun.ModelInfo{{ID: "myprov-pro-1", Object: "model", Type: providerKey, DisplayName: "MyProv Pro 1"}}
 			for _, a := range core.List() {
 				if strings.EqualFold(a.Provider, providerKey) {
-					cliproxy.GlobalModelRegistry().RegisterClient(a.ID, providerKey, models)
+					tosun.GlobalModelRegistry().RegisterClient(a.ID, providerKey, models)
 				}
 			}
 		},
 	}
 
-	svc, err := cliproxy.NewBuilder().
+	svc, err := tosun.NewBuilder().
 		WithConfig(cfg).
 		WithConfigPath("config.yaml").
 		WithCoreAuthManager(core).

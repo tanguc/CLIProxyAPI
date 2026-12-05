@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/misc"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // AntigravityAuthenticator implements OAuth login for the antigravity provider.
@@ -34,7 +34,7 @@ func (AntigravityAuthenticator) RefreshLead() *time.Duration {
 // Login launches a local OAuth flow to obtain antigravity tokens and persists them.
 func (AntigravityAuthenticator) Login(ctx context.Context, cfg *config.Config, opts *LoginOptions) (*coreauth.Auth, error) {
 	if cfg == nil {
-		return nil, fmt.Errorf("cliproxy auth: configuration is required")
+		return nil, fmt.Errorf("tosun auth: configuration is required")
 	}
 	if ctx == nil {
 		ctx = context.Background()

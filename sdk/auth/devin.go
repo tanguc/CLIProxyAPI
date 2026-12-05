@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/misc"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // DevinAuthenticator implements OAuth and headless authentication for Devin / Cognition.
@@ -43,7 +43,7 @@ func (a *DevinAuthenticator) RefreshLead() *time.Duration {
 // Login executes the interactive browser-based or headless manual authentication flow for Devin.
 func (a *DevinAuthenticator) Login(ctx context.Context, cfg *config.Config, opts *LoginOptions) (*coreauth.Auth, error) {
 	if cfg == nil {
-		return nil, fmt.Errorf("cliproxy auth: configuration is required")
+		return nil, fmt.Errorf("tosun auth: configuration is required")
 	}
 	if ctx == nil {
 		ctx = context.Background()

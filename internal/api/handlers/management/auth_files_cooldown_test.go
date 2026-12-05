@@ -17,8 +17,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type authFilesCooldownResponse struct {
@@ -1266,20 +1266,20 @@ type failingRefreshManagementExecutor struct {
 
 func (e *failingRefreshManagementExecutor) Identifier() string { return e.provider }
 
-func (e *failingRefreshManagementExecutor) Execute(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	return cliproxyexecutor.Response{}, nil
+func (e *failingRefreshManagementExecutor) Execute(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (tosunexecutor.Response, error) {
+	return tosunexecutor.Response{}, nil
 }
 
-func (e *failingRefreshManagementExecutor) ExecuteStream(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *failingRefreshManagementExecutor) ExecuteStream(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	if e.streamErr != nil {
 		return nil, e.streamErr
 	}
-	ch := make(chan cliproxyexecutor.StreamChunk, len(e.streamPayloads))
+	ch := make(chan tosunexecutor.StreamChunk, len(e.streamPayloads))
 	for _, p := range e.streamPayloads {
-		ch <- cliproxyexecutor.StreamChunk{Payload: p}
+		ch <- tosunexecutor.StreamChunk{Payload: p}
 	}
 	close(ch)
-	return &cliproxyexecutor.StreamResult{Chunks: ch}, nil
+	return &tosunexecutor.StreamResult{Chunks: ch}, nil
 }
 
 func (e *failingRefreshManagementExecutor) Refresh(_ context.Context, auth *coreauth.Auth) (*coreauth.Auth, error) {
@@ -1296,8 +1296,8 @@ func (e *failingRefreshManagementExecutor) Refresh(_ context.Context, auth *core
 	return auth, nil
 }
 
-func (e *failingRefreshManagementExecutor) CountTokens(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	return cliproxyexecutor.Response{}, nil
+func (e *failingRefreshManagementExecutor) CountTokens(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (tosunexecutor.Response, error) {
+	return tosunexecutor.Response{}, nil
 }
 
 func (e *failingRefreshManagementExecutor) HttpRequest(context.Context, *coreauth.Auth, *http.Request) (*http.Response, error) {

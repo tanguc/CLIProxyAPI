@@ -19,7 +19,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"gopkg.in/yaml.v3"
 )
 

@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	_ "github.com/tanguc/tosun-gateway/v8/sdk/translator/builtin"
 )
@@ -21,7 +21,7 @@ func TestAntigravityBuildRequest_ClaudePreservesToolChoiceNoneAcrossFormats(t *t
 	t.Parallel()
 
 	exec := NewAntigravityExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-issue-7792",
 		Provider: "antigravity",
 		Metadata: map[string]any{"project_id": "project-7792"},
@@ -155,7 +155,7 @@ func TestAntigravityBuildRequest_ClaudePreservesToolChoiceNoneProtoAliases(t *te
 	t.Parallel()
 
 	exec := NewAntigravityExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-issue-7792-aliases",
 		Provider: "antigravity",
 		Metadata: map[string]any{"project_id": "project-7792"},
@@ -275,7 +275,7 @@ func TestAntigravityExecute_ClaudeToolChoiceNoneRespectsFinalPayloadRules(t *tes
 				}
 
 				exec := NewAntigravityExecutor(cfg)
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:       "auth-issue-7792-rules-" + operation + "-" + ruleMode,
 					Provider: "antigravity",
 					Metadata: map[string]any{
@@ -290,9 +290,9 @@ func TestAntigravityExecute_ClaudeToolChoiceNoneRespectsFinalPayloadRules(t *tes
 					"tools":[{"type":"function","function":{"name":"bash","description":"Run shell","parameters":{"type":"object","properties":{"cmd":{"type":"string"}},"required":["cmd"]}}}],
 					"tool_choice":"none"
 				}`)
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", rt)
-				req := cliproxyexecutor.Request{Model: "claude-sonnet-4-6", Payload: payload}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, ResponseFormat: sdktranslator.FormatOpenAI}
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", rt)
+				req := tosunexecutor.Request{Model: "claude-sonnet-4-6", Payload: payload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, ResponseFormat: sdktranslator.FormatOpenAI}
 
 				switch operation {
 				case "execute":

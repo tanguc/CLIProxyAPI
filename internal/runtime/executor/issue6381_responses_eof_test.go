@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -52,7 +52,7 @@ func TestOpenAICompatExecutorResponsesEOFAfterFinishReasonCompletesStream(t *tes
 	exec, auth, _ := newApplyPatchCompatTestExecutor(t, reply)
 	request := []byte(`{"model":"test","input":[{"role":"user","content":[{"type":"input_text","text":"hello"}]}],"stream":true}`)
 
-	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, cliproxyexecutor.Request{Model: "test", Payload: request}, cliproxyexecutor.Options{
+	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, tosunexecutor.Request{Model: "test", Payload: request}, tosunexecutor.Options{
 		SourceFormat:    translator.FormatOpenAIResponse,
 		ResponseFormat:  translator.FormatOpenAIResponse,
 		OriginalRequest: request,
@@ -83,7 +83,7 @@ func TestOpenAICompatExecutorResponsesEOFAfterApplyPatchFinishReasonCompletesStr
 	exec, auth, _ := newApplyPatchCompatTestExecutor(t, first+last)
 	request := applyPatchTestRequest()
 
-	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, cliproxyexecutor.Request{Model: "test", Payload: request}, cliproxyexecutor.Options{
+	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, tosunexecutor.Request{Model: "test", Payload: request}, tosunexecutor.Options{
 		SourceFormat:    translator.FormatOpenAIResponse,
 		ResponseFormat:  translator.FormatOpenAIResponse,
 		OriginalRequest: request,
@@ -116,8 +116,8 @@ func TestOpenAICompatExecutorResponsesScannerErrorDoesNotSynthesizeCompletion(t 
 		"",
 	}, "\n")
 	exec := NewOpenAICompatExecutor("custom-compat", &config.Config{})
-	auth := &cliproxyauth.Auth{Provider: "custom-compat", Attributes: map[string]string{"base_url": "http://responses.test/v1", "api_key": "test"}}
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", issue6381RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	auth := &tosunauth.Auth{Provider: "custom-compat", Attributes: map[string]string{"base_url": "http://responses.test/v1", "api_key": "test"}}
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", issue6381RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: http.StatusOK,
 			Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
@@ -130,7 +130,7 @@ func TestOpenAICompatExecutorResponsesScannerErrorDoesNotSynthesizeCompletion(t 
 	}))
 	request := []byte(`{"model":"test","input":[{"role":"user","content":[{"type":"input_text","text":"hello"}]}],"stream":true}`)
 
-	result, errExecuteStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "test", Payload: request}, cliproxyexecutor.Options{
+	result, errExecuteStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "test", Payload: request}, tosunexecutor.Options{
 		SourceFormat:    translator.FormatOpenAIResponse,
 		ResponseFormat:  translator.FormatOpenAIResponse,
 		OriginalRequest: request,
@@ -165,7 +165,7 @@ func TestOpenAICompatExecutorResponsesEOFBeforeFinishReasonFailsStream(t *testin
 	exec, auth, _ := newApplyPatchCompatTestExecutor(t, reply)
 	request := []byte(`{"model":"test","input":[{"role":"user","content":[{"type":"input_text","text":"hello"}]}],"stream":true}`)
 
-	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, cliproxyexecutor.Request{Model: "test", Payload: request}, cliproxyexecutor.Options{
+	result, errExecuteStream := exec.ExecuteStream(t.Context(), auth, tosunexecutor.Request{Model: "test", Payload: request}, tosunexecutor.Options{
 		SourceFormat:    translator.FormatOpenAIResponse,
 		ResponseFormat:  translator.FormatOpenAIResponse,
 		OriginalRequest: request,

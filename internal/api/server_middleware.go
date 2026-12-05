@@ -21,7 +21,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/safemode"
 	sdkaccess "github.com/tanguc/tosun-gateway/v8/sdk/access"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 var corsExposedResponseHeaders = []string{

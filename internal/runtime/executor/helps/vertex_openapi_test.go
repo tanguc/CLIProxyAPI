@@ -3,7 +3,7 @@ package helps
 import (
 	"testing"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestVertexDefaultLocation(t *testing.T) {
@@ -18,7 +18,7 @@ func TestVertexDefaultLocation(t *testing.T) {
 			t.Errorf("base URL for %q = %q", location, got)
 		}
 	}
-	auth := &cliproxyauth.Auth{Metadata: map[string]any{"location": "us-central1"}}
+	auth := &tosunauth.Auth{Metadata: map[string]any{"location": "us-central1"}}
 	if got := VertexOpenAPILocation(auth, ""); got != "us-central1" {
 		t.Fatalf("explicit location = %q", got)
 	}
@@ -74,13 +74,13 @@ func TestShouldExecuteVertexOpenAPI(t *testing.T) {
 	if !ShouldExecuteVertexOpenAPI(nil, "deepseek-ai/deepseek-v4.1-flash-maas") {
 		t.Fatal("expected automatic OpenAPI selection for deepseek-ai/deepseek-v4.1-flash-maas")
 	}
-	disabledAuth := &cliproxyauth.Auth{
+	disabledAuth := &tosunauth.Auth{
 		Metadata: map[string]any{"openapi": false},
 	}
 	if ShouldExecuteVertexOpenAPI(disabledAuth, "deepseek-ai/deepseek-v4.1-flash-maas") {
 		t.Fatal("expected explicit openapi=false to disable OpenAPI routing")
 	}
-	enabledAuth := &cliproxyauth.Auth{
+	enabledAuth := &tosunauth.Auth{
 		Attributes: map[string]string{"openapi": "true"},
 	}
 	if !ShouldExecuteVertexOpenAPI(enabledAuth, "gemini-2.5-pro") {

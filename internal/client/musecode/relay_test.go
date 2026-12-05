@@ -18,7 +18,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func newTestRouter(handler *Handler) *gin.Engine {
@@ -622,7 +622,7 @@ func TestRelayTransportDropsAndClientCancelDoNotCooldownCredential(t *testing.T)
 		registerMetaTestCred(t, manager, cred, "muse-wonder-1.0")
 		router := newTestRouter(NewHandler(manager, cfg))
 
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", museCodeRoundTripper(func(req *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", museCodeRoundTripper(func(req *http.Request) (*http.Response, error) {
 			return nil, &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET}
 		}))
 		req := httptest.NewRequest(http.MethodGet, "/muse-code/config", nil).WithContext(ctx)
@@ -648,7 +648,7 @@ func TestRelayTransportDropsAndClientCancelDoNotCooldownCredential(t *testing.T)
 		registerMetaTestCred(t, manager, cred, "muse-wonder-1.0")
 		router := newTestRouter(NewHandler(manager, cfg))
 
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", museCodeRoundTripper(func(req *http.Request) (*http.Response, error) {
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", museCodeRoundTripper(func(req *http.Request) (*http.Response, error) {
 			return &http.Response{
 				StatusCode: http.StatusOK,
 				Header:     http.Header{"Content-Type": {"application/json"}},

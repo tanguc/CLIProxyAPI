@@ -7,7 +7,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -20,8 +20,8 @@ func TestPayloadReplaceGeminiFinalRoles(t *testing.T) {
 					Target: config.PayloadReplaceTarget{Role: role, All: true}, Replacements: []config.PayloadReplacement{{"hero": "hero!"}},
 				}}}}
 				executor := NewAIStudioExecutor(cfg, "aistudio", nil)
-				req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(`{"instructions":"hero root","input":[{"role":"system","content":"hero system"},{"role":"developer","content":"hero developer"},{"role":"user","content":"hero question"},{"role":"assistant","content":[{"type":"output_text","text":"hero answer"}]},{"role":"user","content":"hero followup"}]}`)}
-				body, _, errTranslate := executor.translateRequest(context.Background(), req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, stream)
+				req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(`{"instructions":"hero root","input":[{"role":"system","content":"hero system"},{"role":"developer","content":"hero developer"},{"role":"user","content":"hero question"},{"role":"assistant","content":[{"type":"output_text","text":"hero answer"}]},{"role":"user","content":"hero followup"}]}`)}
+				body, _, errTranslate := executor.translateRequest(context.Background(), req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, stream)
 				if errTranslate != nil {
 					t.Fatal(errTranslate)
 				}

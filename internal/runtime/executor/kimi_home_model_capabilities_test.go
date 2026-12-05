@@ -11,9 +11,9 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -34,10 +34,10 @@ func (*kimiHomeModelCapabilityDispatcher) RPopAuth(context.Context, string, stri
 			},
 			"user_defined": false,
 		},
-		"auth": cliproxyauth.Auth{
+		"auth": tosunauth.Auth{
 			ID:         "home-kimi-k3-auth",
 			Provider:   "kimi",
-			Status:     cliproxyauth.StatusActive,
+			Status:     tosunauth.StatusActive,
 			Attributes: map[string]string{},
 			Metadata: map[string]any{
 				"access_token": "token",
@@ -61,7 +61,7 @@ func TestKimiHomeModelThinkingCapabilitiesOverrideLocalRegistry(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var upstreamBody []byte
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 				var errRead error
 				upstreamBody, errRead = io.ReadAll(req.Body)
 				if errRead != nil {
@@ -88,14 +88,14 @@ func TestKimiHomeModelThinkingCapabilitiesOverrideLocalRegistry(t *testing.T) {
 
 			cfg := &config.Config{RequestRetry: 1}
 			cfg.Home.Enabled = true
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.SetConfig(cfg)
 			manager.RegisterExecutor(NewKimiExecutor(cfg))
 			manager.PublishHomeDispatch(&kimiHomeModelCapabilityDispatcher{}, executionregistry.New(), 1)
 
 			payload := []byte(`{"model":"kimi-k3","reasoning_effort":"max","messages":[{"role":"user","content":"hello"}]}`)
-			req := cliproxyexecutor.Request{Model: "kimi-k3", Payload: payload}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "kimi-k3", Payload: payload}
+			opts := tosunexecutor.Options{
 				Stream:          tt.stream,
 				SourceFormat:    sdktranslator.FormatOpenAI,
 				ResponseFormat:  sdktranslator.FormatOpenAI,

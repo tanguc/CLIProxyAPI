@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"testing"
 	"time"
 )
@@ -26,7 +26,7 @@ func TestGitSynchronizationWaitsForCrossProcessConfigWriter(t *testing.T) {
 	}
 	// Advance only an auth path. A raw config scan could finish without
 	// reaching a locked config checkout, even while a writer holds the inode.
-	if _, errSave := b.Save(context.Background(), &cliproxyauth.Auth{ID: "peer.json", Metadata: map[string]any{"type": "codex"}}); errSave != nil {
+	if _, errSave := b.Save(context.Background(), &tosunauth.Auth{ID: "peer.json", Metadata: map[string]any{"type": "codex"}}); errSave != nil {
 		t.Fatal(errSave)
 	}
 	file, errOpen := os.OpenFile(a.ConfigPath(), os.O_RDWR, 0)

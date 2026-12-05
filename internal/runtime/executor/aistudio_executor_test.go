@@ -16,19 +16,19 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestAIStudioTranslateRequestPreservesSummaryFromOriginalRequest(t *testing.T) {
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", nil)
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.6-flash",
 		Payload: []byte(`{"model":"gemini-3.6-flash","input":"hi"}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: []byte(`{"model":"gemini-3.6-flash","reasoning":{"summary":"auto"},"input":"hi"}`),
 	}
@@ -43,7 +43,7 @@ func TestAIStudioTranslateRequestPreservesSummaryFromOriginalRequest(t *testing.
 
 func TestAIStudioTranslateRequestNormalizesThinkingLevel(t *testing.T) {
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", nil)
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model: "gemini-3.8-flash",
 		Payload: []byte(`{
 			"contents":[{"role":"user","parts":[{"text":"Human: Hi"}]}],
@@ -51,7 +51,7 @@ func TestAIStudioTranslateRequestNormalizesThinkingLevel(t *testing.T) {
 			"generationConfig":{"thinkingConfig":{"thinkingLevel":"high","includeThoughts":true}}
 		}`),
 	}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
 
 	payload, _, err := executor.translateRequest(context.Background(), req, opts, false)
 	if err != nil {
@@ -70,11 +70,11 @@ func TestAIStudioTranslateRequestPayloadOverrideWinsThinkingNormalization(t *tes
 		Models: []config.PayloadModelRule{{Name: "gemini-3.7-flash", Protocol: "gemini"}},
 		Params: map[string]any{"generationConfig.thinkingConfig.thinkingLevel": "medium"},
 	}}}}, "aistudio", nil)
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}],"model":"gemini-3.7-flash"}`),
 	}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
 
 	payload, _, err := executor.translateRequest(context.Background(), req, opts, false)
 	if err != nil {
@@ -121,10 +121,10 @@ func TestNormalizeAIStudioThinkingLevel(t *testing.T) {
 
 func TestAIStudioTranslateRequestPrependsLeadingUserForIssue4959ResponsesHistory(t *testing.T) {
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", nil)
-	_, body, err := executor.translateRequest(context.Background(), cliproxyexecutor.Request{
+	_, body, err := executor.translateRequest(context.Background(), tosunexecutor.Request{
 		Model:   "gemini-3.7-flash-high",
 		Payload: issue4959ResponsesModelFirstPayload(),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, false)
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, false)
 	if err != nil {
 		t.Fatalf("translateRequest() error = %v", err)
 	}
@@ -133,13 +133,13 @@ func TestAIStudioTranslateRequestPrependsLeadingUserForIssue4959ResponsesHistory
 
 func TestAIStudioTranslateRequestAppendsTrailingUserForTrailingModelTurn(t *testing.T) {
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", nil)
-	_, body, err := executor.translateRequest(context.Background(), cliproxyexecutor.Request{
+	_, body, err := executor.translateRequest(context.Background(), tosunexecutor.Request{
 		Model: "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[` +
 			`{"role":"user","parts":[{"text":"hello"}]},` +
 			`{"role":"model","parts":[{"text":"answer"}]}` +
 			`]}`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}, false)
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}, false)
 	if err != nil {
 		t.Fatalf("translateRequest() error = %v", err)
 	}
@@ -155,14 +155,14 @@ func TestAIStudioTranslateRequestAppendsTrailingUserForTrailingModelTurn(t *test
 func TestAIStudioTranslateRequestCountTokensPreservesTrailingModelTurn(t *testing.T) {
 	executor := NewAIStudioExecutor(&config.Config{}, "aistudio", nil)
 	// When action is countTokens, trailing model turn must not be modified
-	_, body, err := executor.translateRequest(context.Background(), cliproxyexecutor.Request{
+	_, body, err := executor.translateRequest(context.Background(), tosunexecutor.Request{
 		Model: "gemini-3.7-flash",
 		Payload: []byte(`{"contents":[` +
 			`{"role":"user","parts":[{"text":"hello"}]},` +
 			`{"role":"model","parts":[{"text":"answer"}]}` +
 			`]}`),
 		Metadata: map[string]any{"action": "countTokens"},
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}, false)
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}, false)
 	if err != nil {
 		t.Fatalf("translateRequest() error = %v", err)
 	}
@@ -176,12 +176,12 @@ func TestAIStudioExecutorWithoutRelaySessionDoesNotMarkUpstreamAttempt(t *testin
 	const authID = "aistudio-not-connected"
 	relay := wsrelay.NewManager(wsrelay.Options{})
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
-	req := cliproxyexecutor.Request{
+	auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
+	req := tosunexecutor.Request{
 		Model:   "gemini-3.1-pro-preview",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
 	}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini}
 
 	tests := []struct {
 		name string
@@ -222,12 +222,12 @@ func TestAIStudioExecutorWithoutRelaySessionDoesNotMarkUpstreamAttempt(t *testin
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
+			ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
 			errRun := test.run(ctx)
 			if errRun == nil || !strings.Contains(errRun.Error(), "not connected") {
 				t.Fatalf("request error = %v, want provider not connected", errRun)
 			}
-			if cliproxyexecutor.UpstreamAttempted(ctx) {
+			if tosunexecutor.UpstreamAttempted(ctx) {
 				t.Fatal("missing relay session was marked as an upstream attempt")
 			}
 		})
@@ -306,15 +306,15 @@ func TestAIStudioExecutorExecuteStartsTTFTBeforeRelayWait(t *testing.T) {
 	plugin := &captureAIStudioUsagePlugin{records: make(chan usage.Record, 16)}
 	usage.RegisterPlugin(plugin)
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	ctx := cliproxyexecutor.WithUpstreamAttemptTracker(context.Background())
-	_, errExecute := exec.Execute(ctx, &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}, cliproxyexecutor.Request{
+	ctx := tosunexecutor.WithUpstreamAttemptTracker(context.Background())
+	_, errExecute := exec.Execute(ctx, &tosunauth.Auth{ID: authID, Provider: "aistudio"}, tosunexecutor.Request{
 		Model:   "gemini-3.1-pro-preview",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatGemini})
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatGemini})
 	if errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
-	if !cliproxyexecutor.UpstreamAttempted(ctx) {
+	if !tosunexecutor.UpstreamAttempted(ctx) {
 		t.Fatal("relay request did not mark an upstream attempt")
 	}
 	if errClient := <-clientDone; errClient != nil {
@@ -423,9 +423,9 @@ func TestAIStudioApplyPatchExecutorReuse(t *testing.T) {
 		clientDone <- nil
 	}()
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
-	req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(executorPatchRequest)}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+	auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
+	req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(executorPatchRequest)}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 	response, errExecute := exec.Execute(context.Background(), auth, req, opts)
 	if errExecute != nil {
 		t.Fatal(errExecute)
@@ -503,9 +503,9 @@ func task6AIStudioFailure(t *testing.T, mode string, gateway ...bool) {
 		clientDone <- nil
 	}()
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
-	req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(executorPatchRequest)}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
+	auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
+	req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: []byte(executorPatchRequest)}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: req.Payload}
 	if len(gateway) > 0 && gateway[0] {
 		nonstream := task6Gateway(t, exec, auth, false)
 		if mode != "eof" && (nonstream.Code != http.StatusBadGateway || strings.Contains(nonstream.Body.String(), "RAW_SECRET")) {
@@ -627,12 +627,12 @@ func TestAIStudioExecutorClaudeMalformedFunctionCallReturnsRetryableError(t *tes
 	})
 
 	exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-	auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
-	req := cliproxyexecutor.Request{
+	auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
+	req := tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: []byte(`{"model":"gemini-4-argon","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}`),
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	}
@@ -763,9 +763,9 @@ func TestAIStudioExecutorClaudeMalformedFunctionCallCancelAfterErrorRecordsCondu
 			})
 
 			exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-			auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio", Status: cliproxyauth.StatusActive}
-			resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan cliproxyauth.Result, 1)}
-			manager := cliproxyauth.NewManager(nil, nil, resultHook)
+			auth := &tosunauth.Auth{ID: authID, Provider: "aistudio", Status: tosunauth.StatusActive}
+			resultHook := &malformedFunctionCallResultHook{authID: auth.ID, results: make(chan tosunauth.Result, 1)}
+			manager := tosunauth.NewManager(nil, nil, resultHook)
 			manager.RegisterExecutor(exec)
 			if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 				t.Fatalf("Register() error = %v", errRegister)
@@ -777,11 +777,11 @@ func TestAIStudioExecutorClaudeMalformedFunctionCallCancelAfterErrorRecordsCondu
 
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: []byte(`{"model":"gemini-4-argon","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,

@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/copilot"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	x "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	x "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	tr "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -53,7 +53,7 @@ func TestCopilotClaudeResponsesPrivateHistory(t *testing.T) {
 					ev(`{"type":"response.completed","response":{"id":"resp1","status":"completed","output":[]}}`)
 					up = b.String()
 				}
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 					return &http.Response{StatusCode: 200, Header: make(http.Header), Request: r, Body: io.NopCloser(strings.NewReader(up))}, nil
 				}))
 				req := x.Request{Model: model, Payload: []byte(prompt)}
@@ -183,7 +183,7 @@ func TestCopilotClaudeResponsesReplayAcrossToolBatches(t *testing.T) {
 	opts := x.Options{SourceFormat: tr.FormatClaude, Metadata: map[string]any{x.CanonicalSessionIDMetadataKey: "session", x.CallerScopeMetadataKey: "caller"}}
 	d := ojson.NewDocString(`{"messages":[{"role":"user","content":"test"}]}`)
 	var output string
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 200, Header: make(http.Header), Request: r, Body: io.NopCloser(strings.NewReader(`{"id":"r","model":"grok-4.6","status":"completed","output":` + output + "}"))}, nil
 	}))
 	prepare := func(doc *ojson.Doc) string {

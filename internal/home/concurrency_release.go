@@ -6,7 +6,7 @@ import (
 	"time"
 
 	internalconfig "github.com/tanguc/tosun-gateway/v8/internal/config"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
 )
 
 // ConcurrencyReleaseFrame is the cumulative release accepted by Home for one credential and model.

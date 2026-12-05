@@ -17,7 +17,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestSaveTokenRecord_PostPersistHookReceivesCanonicalClaudeOAuth(t *testing.T) {

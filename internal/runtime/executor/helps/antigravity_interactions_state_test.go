@@ -5,8 +5,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestIssue5190ContinuationIsolation(t *testing.T) {
@@ -18,9 +18,9 @@ func TestIssue5190ContinuationIsolation(t *testing.T) {
 	for _, name := range []string{"match", "caller", "credential", "key", "model", "call", "prefix", "explicit", "environment", "missing", "partial", "failed"} {
 		t.Run(name, func(t *testing.T) {
 			antigravityInteractionsSessions = cache.NewInteractionsSessionCache()
-			auth := &cliproxyauth.Auth{ID: "credential", Provider: "gemini-interactions", Attributes: map[string]string{"api_key": "secret"}}
-			opts := cliproxyexecutor.Options{Metadata: map[string]any{cliproxyexecutor.CallerScopeMetadataKey: "caller"}}
-			req := cliproxyexecutor.Request{}
+			auth := &tosunauth.Auth{ID: "credential", Provider: "gemini-interactions", Attributes: map[string]string{"api_key": "secret"}}
+			opts := tosunexecutor.Options{Metadata: map[string]any{tosunexecutor.CallerScopeMetadataKey: "caller"}}
+			req := tosunexecutor.Request{}
 			state, _ := PrepareAntigravityInteractions(auth, req, opts, model, []byte(initial))
 			response := `{"id":"interaction_1","environment_id":"env_1","status":"requires_action","steps":[{"type":"function_call","id":"call_1"}]}`
 			if name == "partial" {
@@ -37,7 +37,7 @@ func TestIssue5190ContinuationIsolation(t *testing.T) {
 			case "match":
 				want = "interaction_1"
 			case "caller":
-				opts.Metadata[cliproxyexecutor.CallerScopeMetadataKey] = "other"
+				opts.Metadata[tosunexecutor.CallerScopeMetadataKey] = "other"
 			case "credential":
 				auth.ID = "other"
 			case "key":

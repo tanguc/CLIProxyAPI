@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -147,9 +147,9 @@ func TestApplyPatchNamedLateIdentityActualTransports(t *testing.T) {
 						exec, auth := applyPatchIdentityExecutor(t, transport, source)
 						ctx := t.Context()
 						if transport == "ws-raw" {
-							ctx = cliproxyexecutor.WithDownstreamWebsocket(ctx)
+							ctx = tosunexecutor.WithDownstreamWebsocket(ctx)
 						}
-						stream, errExecuteStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+						stream, errExecuteStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 						if errExecuteStream != nil {
 							t.Fatal(errExecuteStream)
 						}
@@ -176,7 +176,7 @@ func TestApplyPatchNamedLateIdentityActualTransports(t *testing.T) {
 	}
 }
 
-func applyPatchIdentityExecutor(t *testing.T, transport string, source [][]byte) (cliproxyauth.ProviderExecutor, *cliproxyauth.Auth) {
+func applyPatchIdentityExecutor(t *testing.T, transport string, source [][]byte) (tosunauth.ProviderExecutor, *tosunauth.Auth) {
 	t.Helper()
 	ws := strings.HasPrefix(transport, "ws-")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -214,7 +214,7 @@ func applyPatchIdentityExecutor(t *testing.T, transport string, source [][]byte)
 		wsExec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
 		exec = wsExec
 	}
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: exec.Identifier(), Attributes: map[string]string{"api_key": "test", "base_url": server.URL, "websockets": "true"}}
 	return exec, auth
 }
 
@@ -254,9 +254,9 @@ func TestApplyPatchNamedLateIdentityActualFailures(t *testing.T) {
 				defer checkUsage()
 				ctx := t.Context()
 				if transport == "ws-raw" {
-					ctx = cliproxyexecutor.WithDownstreamWebsocket(ctx)
+					ctx = tosunexecutor.WithDownstreamWebsocket(ctx)
 				}
-				stream, errExecuteStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+				stream, errExecuteStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 				if errExecuteStream != nil {
 					t.Fatal(errExecuteStream)
 				}
@@ -334,9 +334,9 @@ func TestApplyPatchNamedLateIdentityActualInterleaved(t *testing.T) {
 			exec, auth := applyPatchIdentityExecutor(t, transport, source)
 			ctx := t.Context()
 			if transport == "ws-raw" {
-				ctx = cliproxyexecutor.WithDownstreamWebsocket(ctx)
+				ctx = tosunexecutor.WithDownstreamWebsocket(ctx)
 			}
-			stream, errExecuteStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+			stream, errExecuteStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "grok-4", Payload: []byte(task6PatchRequest)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 			if errExecuteStream != nil {
 				t.Fatal(errExecuteStream)
 			}

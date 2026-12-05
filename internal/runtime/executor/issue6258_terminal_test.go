@@ -15,8 +15,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -26,7 +26,7 @@ const issue6258ExecutorUsage = `{"usageMetadata":{"promptTokenCount":100,"candid
 var issue6258Providers = []string{"gemini", "vertex_api_key", "vertex_service_account", "antigravity"}
 
 type issue6258StreamExecutor interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
 }
 
 type issue6258RedirectTransport struct {
@@ -43,11 +43,11 @@ func (transport issue6258RedirectTransport) RoundTrip(request *http.Request) (*h
 	return transport.base.RoundTrip(local)
 }
 
-func issue6258Executor(t *testing.T, provider, baseURL string) (context.Context, issue6258StreamExecutor, *cliproxyauth.Auth) {
+func issue6258Executor(t *testing.T, provider, baseURL string) (context.Context, issue6258StreamExecutor, *tosunauth.Auth) {
 	t.Helper()
 	ctx := t.Context()
 	cfg := &config.Config{RequestRetry: 1}
-	auth := &cliproxyauth.Auth{ID: t.Name(), Attributes: map[string]string{"api_key": "test-key", "base_url": baseURL}}
+	auth := &tosunauth.Auth{ID: t.Name(), Attributes: map[string]string{"api_key": "test-key", "base_url": baseURL}}
 	switch provider {
 	case "gemini":
 		return ctx, NewGeminiExecutor(cfg), auth
@@ -67,7 +67,7 @@ func issue6258Executor(t *testing.T, provider, baseURL string) (context.Context,
 		transport := http.DefaultTransport.(*http.Transport).Clone()
 		transport.Proxy = nil
 		t.Cleanup(transport.CloseIdleConnections)
-		ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+		ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 		return ctx, NewGeminiVertexExecutor(cfg), auth
 	case "antigravity":
 		auth.Attributes = map[string]string{"base_url": baseURL}
@@ -79,10 +79,10 @@ func issue6258Executor(t *testing.T, provider, baseURL string) (context.Context,
 	}
 }
 
-func issue6258StartStream(t *testing.T, ctx context.Context, executor issue6258StreamExecutor, auth *cliproxyauth.Auth, payload string) <-chan cliproxyexecutor.StreamChunk {
+func issue6258StartStream(t *testing.T, ctx context.Context, executor issue6258StreamExecutor, auth *tosunauth.Auth, payload string) <-chan tosunexecutor.StreamChunk {
 	t.Helper()
-	request := cliproxyexecutor.Request{Model: "gemini-3.7-flash", Payload: []byte(payload)}
-	stream, errExecuteStream := executor.ExecuteStream(ctx, auth, request, cliproxyexecutor.Options{
+	request := tosunexecutor.Request{Model: "gemini-3.7-flash", Payload: []byte(payload)}
+	stream, errExecuteStream := executor.ExecuteStream(ctx, auth, request, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: request.Payload, Stream: true,
 	})
@@ -105,7 +105,7 @@ func issue6258Events(payload []byte) []ojson.Result {
 	return events
 }
 
-func issue6258ExecutorTerminal(t *testing.T, chunks <-chan cliproxyexecutor.StreamChunk) ojson.Result {
+func issue6258ExecutorTerminal(t *testing.T, chunks <-chan tosunexecutor.StreamChunk) ojson.Result {
 	t.Helper()
 	var response ojson.Result
 	terminals := 0

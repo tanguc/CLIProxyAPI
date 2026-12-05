@@ -8,7 +8,7 @@ import (
 
 // claudeToolSearchLegacyPrefixes and claudeToolSearchLegacyModels list the
 // Anthropic models that predate tool search: Claude Opus 4.1 and earlier do not
-// accept defer_loading tools or tool_reference blocks. CLIProxyAPIHome keeps the
+// accept defer_loading tools or tool_reference blocks. tosun-gateway Home keeps the
 // same list in internal/home/claude_tool_search.go.
 var claudeToolSearchLegacyPrefixes = []string{"claude-3", "claude-2", "claude-instant"}
 

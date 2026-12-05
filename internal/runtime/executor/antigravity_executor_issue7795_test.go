@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityCreditsStateDoesNotCrossRegistrationEpoch(t *testing.T) {
 	resetAntigravityCreditsRetryState()
 	t.Cleanup(resetAntigravityCreditsRetryState)
 
-	oldAuth := &cliproxyauth.Auth{
+	oldAuth := &tosunauth.Auth{
 		ID:                "antigravity-issue7795-reuse.json",
 		Provider:          "antigravity",
 		RegistrationEpoch: 1,
@@ -29,11 +29,11 @@ func TestAntigravityCreditsStateDoesNotCrossRegistrationEpoch(t *testing.T) {
 		t.Fatalf("markAntigravityShortCooldownRequired() error = %v", errMark)
 	}
 	t.Cleanup(func() {
-		cliproxyauth.SetAntigravityCreditsHint(oldAuth.ID, cliproxyauth.AntigravityCreditsHint{}, oldAuth.RegistrationEpoch)
-		cliproxyauth.SetAntigravityCreditsHint(newAuth.ID, cliproxyauth.AntigravityCreditsHint{}, newAuth.RegistrationEpoch)
+		tosunauth.SetAntigravityCreditsHint(oldAuth.ID, tosunauth.AntigravityCreditsHint{}, oldAuth.RegistrationEpoch)
+		tosunauth.SetAntigravityCreditsHint(newAuth.ID, tosunauth.AntigravityCreditsHint{}, newAuth.RegistrationEpoch)
 	})
 
-	if _, loaded := antigravityCreditsFailureByAuth.Load(newAntigravityCreditsCacheKey(newAuth.ID, cliproxyauth.AntigravityCreditsScope(newAuth))); loaded {
+	if _, loaded := antigravityCreditsFailureByAuth.Load(newAntigravityCreditsCacheKey(newAuth.ID, tosunauth.AntigravityCreditsScope(newAuth))); loaded {
 		t.Error("replacement auth inherited permanent credits failure state")
 	}
 	inCooldown, _, errCooldown := antigravityIsInShortCooldownRequired(context.Background(), newAuth, "gemini-3-flash", time.Now())
@@ -50,13 +50,13 @@ func TestAntigravityCreditsStateDoesNotCrossRegistrationEpoch(t *testing.T) {
 	if !hasCredits {
 		t.Error("replacement auth inherited exhausted credits balance")
 	}
-	if hint, ok := cliproxyauth.GetAntigravityCreditsHintForAuth(newAuth); ok && hint.Known {
+	if hint, ok := tosunauth.GetAntigravityCreditsHintForAuth(newAuth); ok && hint.Known {
 		t.Errorf("replacement auth inherited credits hint: %+v", hint)
 	}
-	if _, loaded := antigravityCreditsFailureByAuth.Load(newAntigravityCreditsCacheKey(oldAuth.ID, cliproxyauth.AntigravityCreditsScope(oldAuth))); loaded {
+	if _, loaded := antigravityCreditsFailureByAuth.Load(newAntigravityCreditsCacheKey(oldAuth.ID, tosunauth.AntigravityCreditsScope(oldAuth))); loaded {
 		t.Error("old registration failure state was not reclaimed")
 	}
-	if _, loaded := antigravityCreditsBalanceByAuth.Load(newAntigravityCreditsCacheKey(oldAuth.ID, cliproxyauth.AntigravityCreditsScope(oldAuth))); loaded {
+	if _, loaded := antigravityCreditsBalanceByAuth.Load(newAntigravityCreditsCacheKey(oldAuth.ID, tosunauth.AntigravityCreditsScope(oldAuth))); loaded {
 		t.Error("old registration balance state was not reclaimed")
 	}
 }

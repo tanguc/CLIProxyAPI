@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	"google.golang.org/protobuf/encoding/protowire"
 )
@@ -59,7 +59,7 @@ func devinCompactionContext(frames []byte, seenBodies *[][]byte) context.Context
 			Body:       io.NopCloser(bytes.NewReader(frames)),
 		}, nil
 	})
-	return context.WithValue(context.Background(), "cliproxy.roundtripper", mockRT)
+	return context.WithValue(context.Background(), "tosun.roundtripper", mockRT)
 }
 
 // devinCompactionWireField returns the first length-delimited field value.
@@ -182,7 +182,7 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 			}},
 		},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "devin-compaction",
 		Provider: "devin",
 		Attributes: map[string]string{
@@ -205,10 +205,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 		]
 	}`)
 
-	streamResult, errStream := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	streamResult, errStream := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: triggerPayload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		Stream:          true,
@@ -244,10 +244,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 	}
 	devinCompactionAssertSummaryRequest(t, seenBodies[0], "streaming")
 
-	nonStreamResp, errExec := executor.Execute(ctx, auth, cliproxyexecutor.Request{
+	nonStreamResp, errExec := executor.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: triggerPayload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: triggerPayload,
@@ -283,10 +283,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 		]
 	}`, itemID, capsule))
 
-	replayStream, errReplay := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	replayStream, errReplay := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: replayPayload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		Stream:          true,
@@ -328,10 +328,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 		]
 	}`, itemID, capsule))
 
-	secondResp, errSecond := executor.Execute(ctx, auth, cliproxyexecutor.Request{
+	secondResp, errSecond := executor.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: secondTriggerPayload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: secondTriggerPayload,
@@ -383,10 +383,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 			}
 		]
 	}`, secondItemID, secondCapsule))
-	if _, errSecondReplay := executor.Execute(ctx, auth, cliproxyexecutor.Request{
+	if _, errSecondReplay := executor.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: secondReplayPayload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: secondReplayPayload,
@@ -404,10 +404,10 @@ func TestDevinExecutor_ResponsesCompactionTriggerAndReplay_Issue7291(t *testing.
 	// OriginalRequest-only trigger: the pipeline may deliver a translated
 	// payload without the trigger while the original Responses request still
 	// carries it; compaction must still be synthesized.
-	origOnlyResp, errOrigOnly := executor.Execute(ctx, auth, cliproxyexecutor.Request{
+	origOnlyResp, errOrigOnly := executor.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "devin/swe-2",
 		Payload: []byte(`{"model":"devin/swe-2"}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: triggerPayload,

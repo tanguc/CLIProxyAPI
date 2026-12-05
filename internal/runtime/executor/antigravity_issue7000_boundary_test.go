@@ -14,8 +14,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -229,9 +229,9 @@ func TestIssue7000AntigravityExecutionAndFinalPayloadRules(t *testing.T) {
 					}
 					payload := payloadDoc.Bytes()
 					exec := NewAntigravityExecutor(cfg)
-					auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "antigravity", Attributes: map[string]string{"base_url": server.URL}, Metadata: map[string]any{"access_token": "token", "project_id": "project-test", "expired": time.Now().Add(time.Hour).Format(time.RFC3339)}}
-					req := cliproxyexecutor.Request{Model: model, Payload: payload}
-					opts := cliproxyexecutor.Options{SourceFormat: format}
+					auth := &tosunauth.Auth{ID: t.Name(), Provider: "antigravity", Attributes: map[string]string{"base_url": server.URL}, Metadata: map[string]any{"access_token": "token", "project_id": "project-test", "expired": time.Now().Add(time.Hour).Format(time.RFC3339)}}
+					req := tosunexecutor.Request{Model: model, Payload: payload}
+					opts := tosunexecutor.Options{SourceFormat: format}
 					switch operation {
 					case "execute":
 						if _, errExecute := exec.Execute(context.Background(), auth, req, opts); errExecute != nil {

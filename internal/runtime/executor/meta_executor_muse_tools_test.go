@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -45,9 +45,9 @@ func TestMetaExecutor_MuseToolsReachUpstream(t *testing.T) {
 					payload = []byte(`{"model":"muse-wonder-full-1.0-contributor","messages":[{"role":"user","content":"hello"}],"tools":[{"type":"function","function":{"name":"client_lookup","parameters":{"type":"object","properties":{"query":{"type":"string"}}}}}]}`)
 				}
 				exec := NewMetaExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
-				req := cliproxyexecutor.Request{Model: "muse-wonder-full-1.0-contributor", Payload: payload}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString(format), Stream: stream}
+				auth := &tosunauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+				req := tosunexecutor.Request{Model: "muse-wonder-full-1.0-contributor", Payload: payload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString(format), Stream: stream}
 				if stream {
 					result, err := exec.ExecuteStream(context.Background(), auth, req, opts)
 					if err != nil {
@@ -92,9 +92,9 @@ func TestMetaExecutor_MuseToolsPayloadRulesRemainFinal(t *testing.T) {
 				}))
 				defer server.Close()
 				exec := NewMetaExecutor(cfg)
-				auth := &cliproxyauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
-				req := cliproxyexecutor.Request{Model: "muse-wonder-full-1.0", Payload: []byte(`{"input":"hello","tools":[{"type":"function","name":"lookup","parameters":{"type":"object"}}]}`)}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("codex"), Stream: stream}
+				auth := &tosunauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+				req := tosunexecutor.Request{Model: "muse-wonder-full-1.0", Payload: []byte(`{"input":"hello","tools":[{"type":"function","name":"lookup","parameters":{"type":"object"}}]}`)}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString("codex"), Stream: stream}
 				if stream {
 					result, err := exec.ExecuteStream(context.Background(), auth, req, opts)
 					if err != nil {

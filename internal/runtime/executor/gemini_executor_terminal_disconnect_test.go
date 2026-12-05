@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -97,16 +97,16 @@ func TestGeminiStream_TerminalDisconnectUsage(t *testing.T) {
 				})
 				ctx, cancel := context.WithCancel(context.Background())
 				defer cancel()
-				result, errExecute := NewGeminiExecutor(&config.Config{}).ExecuteStream(ctx, &cliproxyauth.Auth{
+				result, errExecute := NewGeminiExecutor(&config.Config{}).ExecuteStream(ctx, &tosunauth.Auth{
 					ID: capture.authID,
 					Attributes: map[string]string{
 						"api_key":  "test-key",
 						"base_url": server.URL,
 					},
-				}, cliproxyexecutor.Request{
+				}, tosunexecutor.Request{
 					Model:   model,
 					Payload: []byte(fmt.Sprintf(`{"model":%q,"input":"Reply only OK.","stream":true,"max_output_tokens":32}`, model)),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatOpenAIResponse,
 					ResponseFormat: sdktranslator.FormatOpenAIResponse,
 					Stream:         true,

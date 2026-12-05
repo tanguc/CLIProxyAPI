@@ -10,9 +10,9 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -60,7 +60,7 @@ func TestAntigravityStream_ClientDisconnectAfterTerminalChunkDoesNotReportFailur
 	ctx, cancel := context.WithCancel(deliveryCtx)
 	defer cancel()
 
-	result, errExecute := executor.ExecuteStream(ctx, &cliproxyauth.Auth{
+	result, errExecute := executor.ExecuteStream(ctx, &tosunauth.Auth{
 		ID: authID,
 		Metadata: map[string]any{
 			"access_token": "token-123",
@@ -68,10 +68,10 @@ func TestAntigravityStream_ClientDisconnectAfterTerminalChunkDoesNotReportFailur
 			"project_id":   "project-1",
 		},
 		Attributes: map[string]string{"base_url": server.URL},
-	}, cliproxyexecutor.Request{
+	}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: []byte(`{"model":"gemini-3.8-flash-high","input":"hello","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
@@ -151,7 +151,7 @@ func TestAntigravityStream_ClientDisconnectPlainContextAfterTerminalChunkDoesNot
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	result, errExecute := executor.ExecuteStream(ctx, &cliproxyauth.Auth{
+	result, errExecute := executor.ExecuteStream(ctx, &tosunauth.Auth{
 		ID: authID,
 		Metadata: map[string]any{
 			"access_token": "token-123",
@@ -159,10 +159,10 @@ func TestAntigravityStream_ClientDisconnectPlainContextAfterTerminalChunkDoesNot
 			"project_id":   "project-1",
 		},
 		Attributes: map[string]string{"base_url": server.URL},
-	}, cliproxyexecutor.Request{
+	}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: []byte(`{"model":"gemini-3.8-flash-high","input":"hello","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAIResponse,
 		ResponseFormat: sdktranslator.FormatOpenAIResponse,
 		Stream:         true,
@@ -239,7 +239,7 @@ func TestAntigravityStream_OpenAIChatCompletions_ClientDisconnectAfterStopChunkD
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	result, errExecute := executor.ExecuteStream(ctx, &cliproxyauth.Auth{
+	result, errExecute := executor.ExecuteStream(ctx, &tosunauth.Auth{
 		ID: authID,
 		Metadata: map[string]any{
 			"access_token": "token-123",
@@ -247,10 +247,10 @@ func TestAntigravityStream_OpenAIChatCompletions_ClientDisconnectAfterStopChunkD
 			"project_id":   "project-1",
 		},
 		Attributes: map[string]string{"base_url": server.URL},
-	}, cliproxyexecutor.Request{
+	}, tosunexecutor.Request{
 		Model:   "gemini-3.8-flash-high",
 		Payload: []byte(`{"model":"gemini-3.8-flash-high","messages":[{"role":"user","content":"hello"}],"stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatOpenAI,
 		ResponseFormat: sdktranslator.FormatOpenAI,
 		Stream:         true,

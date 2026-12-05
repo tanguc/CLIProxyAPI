@@ -15,14 +15,14 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 // ExecuteStream performs a streaming request to the Antigravity API.
-func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (_ *cliproxyexecutor.StreamResult, err error) {
+func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (_ *tosunexecutor.StreamResult, err error) {
 	if opts.Alt == "responses/compact" {
 		return nil, statusErr{code: http.StatusBadRequest, msg: "streaming not supported for /responses/compact"}
 	}
@@ -54,7 +54,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 	reporter := helps.NewExecutorUsageReporter(ctx, e, baseModel, auth)
 
 	from := opts.SourceFormat
-	responseFormat := cliproxyexecutor.ResponseFormatOrSource(opts)
+	responseFormat := tosunexecutor.ResponseFormatOrSource(opts)
 	to := sdktranslator.FromString("antigravity")
 
 	prepared, errPrepare := e.prepareAntigravityRequest(ctx, auth, req, opts, baseModel, true, false)
@@ -86,7 +86,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 	sanitizeAntigravityGeminiRequestSignaturesDoc(selection.ID, doc)
 	_ = doc.Delete("request.stream")
 
-	useCredits := cliproxyauth.AntigravityCreditsRequested(ctx) && antigravityCreditsRetryEnabled(e.cfg)
+	useCredits := tosunauth.AntigravityCreditsRequested(ctx) && antigravityCreditsRetryEnabled(e.cfg)
 
 	baseURL := resolveAntigravityRequestBaseURL(auth)
 	httpClient := newAntigravityHTTPClient(ctx, e.cfg, auth, 0)
@@ -156,7 +156,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 		replayRequestPayload = requestPayload
 	}
 	replayAccumulator := newAntigravityReasoningReplayAccumulator(replayScope, replayRequestPayload)
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	stopDeliverySupport := usage.SupportStreamDelivery(ctx)
 	go func(resp *http.Response) {
 		defer func() {
@@ -237,7 +237,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 				reporter.PublishFailure(ctx, streamErr)
 			}
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: streamErr}:
+			case out <- tosunexecutor.StreamChunk{Err: streamErr}:
 			case <-ctx.Done():
 			}
 			return false
@@ -262,7 +262,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 				stopDeliverySupport()
 				helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Err: streamErr}:
+				case out <- tosunexecutor.StreamChunk{Err: streamErr}:
 				case <-ctx.Done():
 				}
 				return
@@ -325,7 +325,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 				}
 				for i := range chunks {
 					select {
-					case out <- cliproxyexecutor.StreamChunk{Payload: chunks[i]}:
+					case out <- tosunexecutor.StreamChunk{Payload: chunks[i]}:
 						if len(chunks[i]) > 0 {
 							zeroOutputGuard.MarkEmitted()
 						}
@@ -388,7 +388,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 			stopDeliverySupport()
 			helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: streamErr}:
+			case out <- tosunexecutor.StreamChunk{Err: streamErr}:
 			case <-ctx.Done():
 			}
 			return
@@ -407,7 +407,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 				tailErr := helps.TranslateStreamWithClaudeInputTokens(ctx, to, responseFormat, req.Model, helps.ApplyPatchOriginalRequest(req, opts), translated, errFrame, &param, claudeInputTokens)
 				for i := range tailErr {
 					select {
-					case out <- cliproxyexecutor.StreamChunk{Payload: tailErr[i]}:
+					case out <- tosunexecutor.StreamChunk{Payload: tailErr[i]}:
 					case <-ctx.Done():
 						return
 					}
@@ -437,7 +437,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 			stopDeliverySupport()
 			helps.RecordAPIResponseError(ctx, e.cfg, errScan)
 			select {
-			case out <- cliproxyexecutor.StreamChunk{Err: errScan}:
+			case out <- tosunexecutor.StreamChunk{Err: errScan}:
 			case <-ctx.Done():
 			}
 		} else if ctx.Err() == nil {
@@ -454,7 +454,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 				tailErr := helps.TranslateStreamWithClaudeInputTokens(ctx, to, responseFormat, req.Model, helps.ApplyPatchOriginalRequest(req, opts), translated, errFrame, &param, claudeInputTokens)
 				for i := range tailErr {
 					select {
-					case out <- cliproxyexecutor.StreamChunk{Payload: tailErr[i]}:
+					case out <- tosunexecutor.StreamChunk{Payload: tailErr[i]}:
 					case <-ctx.Done():
 						return
 					}
@@ -472,7 +472,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 					shellChunks := helps.TranslateStreamWithClaudeInputTokens(ctx, to, responseFormat, req.Model, helps.ApplyPatchOriginalRequest(req, opts), translated, bytes.Clone(shellFiltered), &param, claudeInputTokens)
 					for i := range shellChunks {
 						select {
-						case out <- cliproxyexecutor.StreamChunk{Payload: shellChunks[i]}:
+						case out <- tosunexecutor.StreamChunk{Payload: shellChunks[i]}:
 						case <-ctx.Done():
 							return
 						}
@@ -500,7 +500,7 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 			}
 			for i := range tail {
 				select {
-				case out <- cliproxyexecutor.StreamChunk{Payload: tail[i]}:
+				case out <- tosunexecutor.StreamChunk{Payload: tail[i]}:
 				case <-ctx.Done():
 					return
 				}
@@ -513,10 +513,10 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 			terminalDelivered = true
 		}
 	}(httpResp)
-	return &cliproxyexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
+	return &tosunexecutor.StreamResult{Headers: httpResp.Header.Clone(), Chunks: out}, nil
 }
 
-func (e *AntigravityExecutor) executeCompactionStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *AntigravityExecutor) executeCompactionStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	payload := req.Payload
 	if len(payload) == 0 && len(opts.OriginalRequest) > 0 {
@@ -524,7 +524,7 @@ func (e *AntigravityExecutor) executeCompactionStream(ctx context.Context, auth 
 	}
 	summaryPayload := helps.PrepareAntigravityCompactionSummaryPayload(payload, baseModel)
 
-	summaryReq := cliproxyexecutor.Request{
+	summaryReq := tosunexecutor.Request{
 		Model:    req.Model,
 		Payload:  summaryPayload,
 		Metadata: req.Metadata,
@@ -549,9 +549,9 @@ func (e *AntigravityExecutor) executeCompactionStream(ctx context.Context, auth 
 	if errChunks != nil {
 		return nil, statusErr{code: http.StatusBadGateway, msg: errChunks.Error()}
 	}
-	out := make(chan cliproxyexecutor.StreamChunk, len(chunks))
+	out := make(chan tosunexecutor.StreamChunk, len(chunks))
 	for _, chunk := range chunks {
-		out <- cliproxyexecutor.StreamChunk{Payload: chunk}
+		out <- tosunexecutor.StreamChunk{Payload: chunk}
 	}
 	close(out)
 
@@ -561,7 +561,7 @@ func (e *AntigravityExecutor) executeCompactionStream(ctx context.Context, auth 
 	}
 	headers.Set("Content-Type", "text/event-stream")
 
-	return &cliproxyexecutor.StreamResult{
+	return &tosunexecutor.StreamResult{
 		Headers: headers,
 		Chunks:  out,
 	}, nil

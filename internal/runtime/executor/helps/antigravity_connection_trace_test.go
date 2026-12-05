@@ -12,7 +12,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityConnectionTrace(t *testing.T) {
@@ -35,7 +35,7 @@ func TestAntigravityConnectionTrace(t *testing.T) {
 	transport := &http.Transport{}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport}
-	auth := &cliproxyauth.Auth{Index: "safe-index", ID: "secret-identity", Metadata: map[string]any{"access_token": "secret-token"}}
+	auth := &tosunauth.Auth{Index: "safe-index", ID: "secret-identity", Metadata: map[string]any{"access_token": "secret-token"}}
 
 	logger.SetLevel(log.InfoLevel)
 	req, errReq := http.NewRequest(http.MethodGet, server.URL, nil)

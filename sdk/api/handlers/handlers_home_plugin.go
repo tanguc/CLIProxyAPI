@@ -9,9 +9,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/homeplugins"
 	"github.com/tanguc/tosun-gateway/v8/internal/interfaces"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	coreexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	"golang.org/x/net/context"
 )
 

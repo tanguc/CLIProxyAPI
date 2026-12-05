@@ -13,8 +13,8 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -62,56 +62,56 @@ func (e *CodexAutoExecutor) UsesConfig(cfg *config.Config) bool {
 	return e != nil && e.httpExec != nil && e.httpExec.cfg == cfg
 }
 
-func (e *CodexAutoExecutor) PrepareRequest(req *http.Request, auth *cliproxyauth.Auth) error {
+func (e *CodexAutoExecutor) PrepareRequest(req *http.Request, auth *tosunauth.Auth) error {
 	if e == nil || e.httpExec == nil {
 		return nil
 	}
 	return e.httpExec.PrepareRequest(req, auth)
 }
 
-func (e *CodexAutoExecutor) HttpRequest(ctx context.Context, auth *cliproxyauth.Auth, req *http.Request) (*http.Response, error) {
+func (e *CodexAutoExecutor) HttpRequest(ctx context.Context, auth *tosunauth.Auth, req *http.Request) (*http.Response, error) {
 	if e == nil || e.httpExec == nil {
 		return nil, fmt.Errorf("codex auto executor: http executor is nil")
 	}
 	return e.httpExec.HttpRequest(ctx, auth, req)
 }
 
-func (e *CodexAutoExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *CodexAutoExecutor) Execute(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	if e == nil || e.httpExec == nil || e.wsExec == nil {
-		return cliproxyexecutor.Response{}, fmt.Errorf("codex auto executor: executor is nil")
+		return tosunexecutor.Response{}, fmt.Errorf("codex auto executor: executor is nil")
 	}
-	if cliproxyexecutor.DownstreamWebsocket(ctx) && codexWebsocketsEnabled(auth) {
+	if tosunexecutor.DownstreamWebsocket(ctx) && codexWebsocketsEnabled(auth) {
 		return e.wsExec.Execute(ctx, auth, req, opts)
 	}
-	if cliproxyexecutor.RequiredUpstreamWebsocket(ctx) {
-		return cliproxyexecutor.Response{}, cliproxyexecutor.NewUpstreamWebsocketReplayRequiredError()
+	if tosunexecutor.RequiredUpstreamWebsocket(ctx) {
+		return tosunexecutor.Response{}, tosunexecutor.NewUpstreamWebsocketReplayRequiredError()
 	}
 	return e.httpExec.Execute(ctx, auth, req, opts)
 }
 
-func (e *CodexAutoExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *CodexAutoExecutor) ExecuteStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	if e == nil || e.httpExec == nil || e.wsExec == nil {
 		return nil, fmt.Errorf("codex auto executor: executor is nil")
 	}
-	if cliproxyexecutor.DownstreamWebsocket(ctx) && codexWebsocketsEnabled(auth) {
+	if tosunexecutor.DownstreamWebsocket(ctx) && codexWebsocketsEnabled(auth) {
 		return e.wsExec.ExecuteStream(ctx, auth, req, opts)
 	}
-	if cliproxyexecutor.RequiredUpstreamWebsocket(ctx) {
-		return nil, cliproxyexecutor.NewUpstreamWebsocketReplayRequiredError()
+	if tosunexecutor.RequiredUpstreamWebsocket(ctx) {
+		return nil, tosunexecutor.NewUpstreamWebsocketReplayRequiredError()
 	}
 	return e.httpExec.ExecuteStream(ctx, auth, req, opts)
 }
 
-func (e *CodexAutoExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) (*cliproxyauth.Auth, error) {
+func (e *CodexAutoExecutor) Refresh(ctx context.Context, auth *tosunauth.Auth) (*tosunauth.Auth, error) {
 	if e == nil || e.httpExec == nil {
 		return nil, fmt.Errorf("codex auto executor: http executor is nil")
 	}
 	return e.httpExec.Refresh(ctx, auth)
 }
 
-func (e *CodexAutoExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *CodexAutoExecutor) CountTokens(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	if e == nil || e.httpExec == nil {
-		return cliproxyexecutor.Response{}, fmt.Errorf("codex auto executor: http executor is nil")
+		return tosunexecutor.Response{}, fmt.Errorf("codex auto executor: http executor is nil")
 	}
 	return e.httpExec.CountTokens(ctx, auth, req, opts)
 }
@@ -123,7 +123,7 @@ func (e *CodexAutoExecutor) CloseExecutionSession(sessionID string) {
 	e.wsExec.CloseExecutionSession(sessionID)
 }
 
-func (e *CodexAutoExecutor) SharesExecutionSessionsWith(other cliproxyauth.ProviderExecutor) bool {
+func (e *CodexAutoExecutor) SharesExecutionSessionsWith(other tosunauth.ProviderExecutor) bool {
 	if e == nil || e.wsExec == nil {
 		return false
 	}
@@ -144,7 +144,7 @@ func (e *CodexAutoExecutor) UpstreamDisconnectChan(sessionID string) <-chan erro
 	return e.wsExec.UpstreamDisconnectChan(sessionID)
 }
 
-func codexWebsocketsEnabled(auth *cliproxyauth.Auth) bool {
+func codexWebsocketsEnabled(auth *tosunauth.Auth) bool {
 	if auth == nil {
 		return false
 	}
@@ -185,7 +185,7 @@ func (e *CodexAutoExecutor) SupportsApplyPatch() bool {
 // current upstream socket. It does not dial, replay, or select another credential.
 func (e *CodexAutoExecutor) InterruptExecutionSession(ctx context.Context, sessionID string, payload []byte) error {
 	if e == nil || e.wsExec == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	return e.wsExec.InterruptExecutionSession(ctx, sessionID, payload)
 }
@@ -195,7 +195,7 @@ func (e *CodexAutoExecutor) InterruptExecutionSession(ctx context.Context, sessi
 // must not rewrite response_id, mode, or extension fields.
 func (e *CodexWebsocketsExecutor) InterruptExecutionSession(ctx context.Context, sessionID string, payload []byte) error {
 	if e == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	if ctx != nil {
 		if errCtx := ctx.Err(); errCtx != nil {
@@ -204,7 +204,7 @@ func (e *CodexWebsocketsExecutor) InterruptExecutionSession(ctx context.Context,
 	}
 	sessionID = strings.TrimSpace(sessionID)
 	if sessionID == "" {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	store := e.store
 	if store == nil {
@@ -214,22 +214,22 @@ func (e *CodexWebsocketsExecutor) InterruptExecutionSession(ctx context.Context,
 	sess := store.sessions[sessionID]
 	store.mu.Unlock()
 	if sess == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	sess.connMu.Lock()
 	conn := sess.conn
 	authID := sess.authID
 	sess.connMu.Unlock()
 	if conn == nil {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	// Account checks may call back into the auth manager; do not hold session
 	// locks across them. Take the lifecycle snapshot only after they finish.
-	authEnabled := cliproxyexecutor.WebsocketAuthEnabled(ctx, authID)
+	authEnabled := tosunexecutor.WebsocketAuthEnabled(ctx, authID)
 	sess.connMu.Lock()
 	if sess.conn != conn {
 		sess.connMu.Unlock()
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	sess.activeMu.Lock()
 	targetID := ojson.GetBytesNoCopy(payload, "response_id").String()
@@ -261,13 +261,13 @@ func (e *CodexWebsocketsExecutor) InterruptExecutionSession(ctx context.Context,
 	// A retained socket from an earlier turn is not the current upstream.
 	// HTTP turns must fall through to local cancellation instead.
 	if !liveChannel {
-		return cliproxyexecutor.ErrNoActiveUpstreamWebsocket
+		return tosunexecutor.ErrNoActiveUpstreamWebsocket
 	}
 	// The socket owns this turn, but the frame does not target its running
 	// response. Reject outright: a local HTTP fallback would fabricate an
 	// incomplete event and cancel the healthy websocket turn.
 	if !active {
-		return cliproxyexecutor.ErrUpstreamWebsocketInterruptRejected
+		return tosunexecutor.ErrUpstreamWebsocketInterruptRejected
 	}
 	if !authEnabled {
 		return fmt.Errorf("websocket credential is no longer enabled")

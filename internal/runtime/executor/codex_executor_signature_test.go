@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -25,8 +25,8 @@ func validCodexReasoningEncryptedContentForTest() string {
 	return base64.RawURLEncoding.EncodeToString(payload)
 }
 
-func newCodexSignatureTestAuth(serverURL string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{Attributes: map[string]string{
+func newCodexSignatureTestAuth(serverURL string) *tosunauth.Auth {
+	return &tosunauth.Auth{Attributes: map[string]string{
 		"base_url": serverURL,
 		"api_key":  "test",
 	}}
@@ -47,7 +47,7 @@ func TestCodexExecutorDropsInvalidReasoningEncryptedContentFromFinalRequest(t *t
 	defer server.Close()
 
 	executor := NewCodexExecutor(&config.Config{})
-	_, err := executor.Execute(context.Background(), newCodexSignatureTestAuth(server.URL), cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), newCodexSignatureTestAuth(server.URL), tosunexecutor.Request{
 		Model: "gpt-5.4",
 		Payload: []byte(`{"model":"gpt-5.4","input":[` +
 			`{"id":"rs_bad","type":"reasoning","encrypted_content":"gAAAAABqFTIa\u2026abc","summary":[]},` +
@@ -55,7 +55,7 @@ func TestCodexExecutorDropsInvalidReasoningEncryptedContentFromFinalRequest(t *t
 			`{"id":"rs_good","type":"reasoning","encrypted_content":"` + validEncryptedContent + `","summary":[]},` +
 			`{"role":"user","content":"hello","encrypted_content":"leave-message-alone"}` +
 			`]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       false,
 	})
@@ -97,10 +97,10 @@ func TestCodexExecutorExecuteStreamDropsInvalidReasoningEncryptedContentFromFina
 	defer server.Close()
 
 	executor := NewCodexExecutor(&config.Config{})
-	result, err := executor.ExecuteStream(context.Background(), newCodexSignatureTestAuth(server.URL), cliproxyexecutor.Request{
+	result, err := executor.ExecuteStream(context.Background(), newCodexSignatureTestAuth(server.URL), tosunexecutor.Request{
 		Model:   "gpt-5.4",
 		Payload: []byte(`{"model":"gpt-5.4","stream":true,"input":[{"id":"rs_bad","type":"reasoning","encrypted_content":"bad","summary":[]}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       true,
 	})
@@ -128,10 +128,10 @@ func TestCodexExecutorCompactDropsInvalidReasoningEncryptedContentFromFinalReque
 	defer server.Close()
 
 	executor := NewCodexExecutor(&config.Config{})
-	_, err := executor.Execute(context.Background(), newCodexSignatureTestAuth(server.URL), cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), newCodexSignatureTestAuth(server.URL), tosunexecutor.Request{
 		Model:   "gpt-5.4",
 		Payload: []byte(`{"model":"gpt-5.4","input":[{"id":"rs_bad","type":"reasoning","encrypted_content":"bad","summary":[]}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Alt:          "responses/compact",
 		Stream:       false,
@@ -173,7 +173,7 @@ func TestCodexExecutorPreservesReasoningTextForCompatModelInResponsesRequest(t *
 		},
 	}
 	executor := NewCodexExecutor(cfg)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -187,10 +187,10 @@ func TestCodexExecutorPreservesReasoningTextForCompatModelInResponsesRequest(t *
 		`{"id":"output_1","type":"function_call_output","call_id":"call_1","output":"tool result"}` +
 		`]}`)
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "deepseek-v4.1-flash",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       false,
 	})
@@ -240,7 +240,7 @@ func TestCodexExecutorExecuteStreamPreservesReasoningTextForCompatModelInRespons
 		},
 	}
 	executor := NewCodexExecutor(cfg)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -253,10 +253,10 @@ func TestCodexExecutorExecuteStreamPreservesReasoningTextForCompatModelInRespons
 		`{"id":"call_1","type":"function_call","name":"tool_1","arguments":"{}"}` +
 		`]}`)
 
-	streamResult, err := executor.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamResult, err := executor.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "deepseek-v4.1-flash",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       true,
 	})
@@ -308,7 +308,7 @@ func TestCodexExecutorCompactPreservesReasoningTextForCompatModelInResponsesRequ
 		},
 	}
 	executor := NewCodexExecutor(cfg)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -321,10 +321,10 @@ func TestCodexExecutorCompactPreservesReasoningTextForCompatModelInResponsesRequ
 		`{"id":"call_1","type":"function_call","name":"tool_1","arguments":"{}"}` +
 		`]}`)
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "deepseek-v4.1-flash",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Alt:          "responses/compact",
 		Stream:       false,
@@ -375,7 +375,7 @@ func TestCodexExecutorHonorsAuthoritativeResolvedModelInfoIsCompatFalse(t *testi
 		},
 	}
 	executor := NewCodexExecutor(cfg)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -387,13 +387,13 @@ func TestCodexExecutorHonorsAuthoritativeResolvedModelInfoIsCompatFalse(t *testi
 		`{"id":"rs_native","type":"reasoning","summary":[],"content":[{"type":"reasoning_text","text":"should be promoted and cleared"}]}` +
 		`]}`)
 
-	_, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gpt-5.4",
 		Payload: payload,
 		Metadata: map[string]any{
-			"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: false},
+			"tosun.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: false},
 		},
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       false,
 	})
@@ -444,16 +444,16 @@ func TestCodexExecutorDisambiguatesConfigIndex(t *testing.T) {
 	executor := NewCodexExecutor(cfg)
 
 	// Auth pointing to index 1 (IsCompat: true)
-	authCompat := &cliproxyauth.Auth{
+	authCompat := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
-			cliproxyauth.AttributeAuthKind:    cliproxyauth.AuthKindAPIKey,
-			cliproxyauth.AttributeConfigIndex: "1",
-			"base_url":                        server.URL,
-			"api_key":                         "shared-key",
+			tosunauth.AttributeAuthKind:    tosunauth.AuthKindAPIKey,
+			tosunauth.AttributeConfigIndex: "1",
+			"base_url":                     server.URL,
+			"api_key":                      "shared-key",
 		},
 		Metadata: map[string]any{
-			"auth_source": cliproxyauth.AuthSourceConfig,
+			"auth_source": tosunauth.AuthSourceConfig,
 		},
 	}
 
@@ -461,10 +461,10 @@ func TestCodexExecutorDisambiguatesConfigIndex(t *testing.T) {
 		`{"id":"rs_1","type":"reasoning","summary":[],"content":[{"type":"reasoning_text","text":"keep me"}]}` +
 		`]}`)
 
-	_, err := executor.Execute(context.Background(), authCompat, cliproxyexecutor.Request{
+	_, err := executor.Execute(context.Background(), authCompat, tosunexecutor.Request{
 		Model:   "model-a",
 		Payload: payload,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-response"),
 		Stream:       false,
 	})

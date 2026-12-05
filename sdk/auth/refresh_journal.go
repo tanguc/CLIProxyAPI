@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // RefreshJournalFor snapshots the authoritative directory for this refresh. A

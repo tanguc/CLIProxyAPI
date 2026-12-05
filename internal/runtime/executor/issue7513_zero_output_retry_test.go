@@ -16,9 +16,9 @@ import (
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -75,7 +75,7 @@ func TestIssue7513_AntigravityZeroOutputAbnormalFinishReturns502BeforeBootstrap(
 					}))
 					defer server.Close()
 
-					auth := &cliproxyauth.Auth{
+					auth := &tosunauth.Auth{
 						ID:       "ag-" + t.Name(),
 						Provider: "antigravity",
 						Metadata: map[string]any{
@@ -92,11 +92,11 @@ func TestIssue7513_AntigravityZeroOutputAbnormalFinishReturns502BeforeBootstrap(
 					})
 
 					exec := NewAntigravityExecutor(&config.Config{})
-					nonStreamReq := cliproxyexecutor.Request{
+					nonStreamReq := tosunexecutor.Request{
 						Model:   model,
 						Payload: issue7513RequestPayload(format, model, false),
 					}
-					nonStreamOpts := cliproxyexecutor.Options{
+					nonStreamOpts := tosunexecutor.Options{
 						SourceFormat:   format,
 						ResponseFormat: format,
 					}
@@ -110,11 +110,11 @@ func TestIssue7513_AntigravityZeroOutputAbnormalFinishReturns502BeforeBootstrap(
 					}
 					assertMalformedFunctionCallFailedUsage(t, capture.records)
 
-					streamReq := cliproxyexecutor.Request{
+					streamReq := tosunexecutor.Request{
 						Model:   model,
 						Payload: issue7513RequestPayload(format, model, true),
 					}
-					streamOpts := cliproxyexecutor.Options{
+					streamOpts := tosunexecutor.Options{
 						SourceFormat:   format,
 						ResponseFormat: format,
 						Stream:         true,
@@ -162,7 +162,7 @@ func TestIssue7513_AntigravityLeadingEmptyAndSplitUsageZeroOutputReturns502Witho
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -179,10 +179,10 @@ func TestIssue7513_AntigravityLeadingEmptyAndSplitUsageZeroOutputReturns502Witho
 	})
 
 	exec := NewAntigravityExecutor(&config.Config{})
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         true,
@@ -215,11 +215,11 @@ func TestIssue7513_AntigravityLeadingEmptyAndSplitUsageZeroOutputReturns502Witho
 	assertMalformedFunctionCallFailedUsage(t, capture.records)
 }
 
-func issue7513GeminiOrVertexExecutor(t *testing.T, provider, baseURL, authID string) (context.Context, cliproxyauth.ProviderExecutor, *cliproxyauth.Auth) {
+func issue7513GeminiOrVertexExecutor(t *testing.T, provider, baseURL, authID string) (context.Context, tosunauth.ProviderExecutor, *tosunauth.Auth) {
 	t.Helper()
 	ctx := t.Context()
 	cfg := &config.Config{}
-	auth := &cliproxyauth.Auth{ID: authID, Attributes: map[string]string{"api_key": "test-key", "base_url": baseURL}}
+	auth := &tosunauth.Auth{ID: authID, Attributes: map[string]string{"api_key": "test-key", "base_url": baseURL}}
 	switch provider {
 	case "gemini":
 		auth.Provider = "gemini"
@@ -248,7 +248,7 @@ func issue7513GeminiOrVertexExecutor(t *testing.T, provider, baseURL, authID str
 		transport := http.DefaultTransport.(*http.Transport).Clone()
 		transport.Proxy = nil
 		t.Cleanup(transport.CloseIdleConnections)
-		ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+		ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 		return ctx, NewGeminiVertexExecutor(cfg), auth
 	default:
 		t.Fatalf("unknown provider %q", provider)
@@ -293,10 +293,10 @@ func TestIssue7513_GeminiVertexAIStudioZeroOutputAbnormalFinishReturns502BeforeB
 						usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 					})
 
-					_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+					_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 						Model:   "gemini-4-argon",
 						Payload: issue7513RequestPayload(format, "gemini-4-argon", false),
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   format,
 						ResponseFormat: format,
 					})
@@ -309,10 +309,10 @@ func TestIssue7513_GeminiVertexAIStudioZeroOutputAbnormalFinishReturns502BeforeB
 					}
 					assertMalformedFunctionCallFailedUsage(t, capture.records)
 
-					streamRes, errStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+					streamRes, errStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 						Model:   "gemini-4-argon",
 						Payload: issue7513RequestPayload(format, "gemini-4-argon", true),
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   format,
 						ResponseFormat: format,
 						Stream:         true,
@@ -429,12 +429,12 @@ func TestIssue7513_AIStudioZeroOutputAbnormalFinishReturns502BeforeBootstrap(t *
 				})
 
 				exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-				auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
+				auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
 
-				_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+				_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: issue7513RequestPayload(format, "gemini-4-argon", false),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   format,
 					ResponseFormat: format,
 				})
@@ -448,10 +448,10 @@ func TestIssue7513_AIStudioZeroOutputAbnormalFinishReturns502BeforeBootstrap(t *
 				assertMalformedFunctionCallFailedUsage(t, capture.records)
 
 				for _, mode := range []string{"stream_chunk", "http_resp"} {
-					streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+					streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 						Model:   "gemini-4-argon",
 						Payload: issue7513RequestPayload(format, "gemini-4-argon", true),
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   format,
 						ResponseFormat: format,
 						Stream:         true,
@@ -504,7 +504,7 @@ func TestIssue7513_ZeroOutputGuardsPreserveValidContentAndToolCalls(t *testing.T
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -516,10 +516,10 @@ func TestIssue7513_ZeroOutputGuardsPreserveValidContentAndToolCalls(t *testing.T
 	}
 	exec := NewAntigravityExecutor(&config.Config{})
 
-	resp, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	resp, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", false),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 	})
@@ -530,10 +530,10 @@ func TestIssue7513_ZeroOutputGuardsPreserveValidContentAndToolCalls(t *testing.T
 		t.Fatalf("functionCall.name = %q, want bash; payload=%s", got, resp.Payload)
 	}
 
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         true,
@@ -562,7 +562,7 @@ func TestIssue7513_AntigravityPostThinkingZeroOutputEmitsTerminalError(t *testin
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -579,10 +579,10 @@ func TestIssue7513_AntigravityPostThinkingZeroOutputEmitsTerminalError(t *testin
 	})
 
 	exec := NewAntigravityExecutor(&config.Config{})
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         true,
@@ -632,13 +632,13 @@ func TestIssue7513_PostThinkingSplitUsageClaudeEmitsBlockStopAndError(t *testing
 			}))
 			defer server.Close()
 
-			var exec cliproxyauth.ProviderExecutor
-			var auth *cliproxyauth.Auth
+			var exec tosunauth.ProviderExecutor
+			var auth *tosunauth.Auth
 			model := "gemini-4-argon"
 			if provider == "antigravity" {
 				model = "gemini-4-hydrogen"
 				exec = NewAntigravityExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:       "split-ag-" + t.Name(),
 					Provider: "antigravity",
 					Metadata: map[string]any{
@@ -650,7 +650,7 @@ func TestIssue7513_PostThinkingSplitUsageClaudeEmitsBlockStopAndError(t *testing
 				}
 			} else {
 				exec = NewGeminiExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:         "split-gem-" + t.Name(),
 					Provider:   "gemini",
 					Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL},
@@ -663,10 +663,10 @@ func TestIssue7513_PostThinkingSplitUsageClaudeEmitsBlockStopAndError(t *testing
 				usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 			})
 
-			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   model,
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, model, true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,
@@ -722,13 +722,13 @@ func TestIssue7513_EarlyPreliminaryUsageDoesNotLoseFinalUsageOnZeroOutputFailure
 			}))
 			defer server.Close()
 
-			var exec cliproxyauth.ProviderExecutor
-			var auth *cliproxyauth.Auth
+			var exec tosunauth.ProviderExecutor
+			var auth *tosunauth.Auth
 			model := "gemini-4-argon"
 			if provider == "antigravity" {
 				model = "gemini-4-hydrogen"
 				exec = NewAntigravityExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:       "prelim-ag-" + t.Name(),
 					Provider: "antigravity",
 					Metadata: map[string]any{
@@ -740,7 +740,7 @@ func TestIssue7513_EarlyPreliminaryUsageDoesNotLoseFinalUsageOnZeroOutputFailure
 				}
 			} else {
 				exec = NewGeminiExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:         "prelim-gem-" + t.Name(),
 					Provider:   "gemini",
 					Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL},
@@ -753,10 +753,10 @@ func TestIssue7513_EarlyPreliminaryUsageDoesNotLoseFinalUsageOnZeroOutputFailure
 				usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 			})
 
-			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   model,
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, model, true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,
@@ -801,11 +801,11 @@ func TestIssue7513_EmptyFunctionCallPlaceholderReturns502(t *testing.T) {
 			}))
 			defer server.Close()
 
-			var exec cliproxyauth.ProviderExecutor
-			var auth *cliproxyauth.Auth
+			var exec tosunauth.ProviderExecutor
+			var auth *tosunauth.Auth
 			if provider == "antigravity" {
 				exec = NewAntigravityExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:       "empty-fc-ag-" + t.Name(),
 					Provider: "antigravity",
 					Metadata: map[string]any{
@@ -817,17 +817,17 @@ func TestIssue7513_EmptyFunctionCallPlaceholderReturns502(t *testing.T) {
 				}
 			} else {
 				exec = NewGeminiExecutor(&config.Config{})
-				auth = &cliproxyauth.Auth{
+				auth = &tosunauth.Auth{
 					ID:         "empty-fc-gem-" + t.Name(),
 					Provider:   "gemini",
 					Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL},
 				}
 			}
 
-			resp, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+			resp, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 				Model:   model,
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, model, false),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 			})
@@ -839,10 +839,10 @@ func TestIssue7513_EmptyFunctionCallPlaceholderReturns502(t *testing.T) {
 				t.Fatalf("Execute() error = %T %v, want 502", errExec, errExec)
 			}
 
-			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   model,
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, model, true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,
@@ -850,7 +850,7 @@ func TestIssue7513_EmptyFunctionCallPlaceholderReturns502(t *testing.T) {
 			if errStream != nil {
 				t.Fatalf("ExecuteStream() error = %v", errStream)
 			}
-			var chunks []cliproxyexecutor.StreamChunk
+			var chunks []tosunexecutor.StreamChunk
 			var streamErr error
 			for chunk := range streamRes.Chunks {
 				if chunk.Err != nil {
@@ -899,11 +899,11 @@ func TestIssue7513_PartialVisibleTextWithAbnormalFinishIsPreserved(t *testing.T)
 				}))
 				defer server.Close()
 
-				var exec cliproxyauth.ProviderExecutor
-				var auth *cliproxyauth.Auth
+				var exec tosunauth.ProviderExecutor
+				var auth *tosunauth.Auth
 				if provider == "antigravity" {
 					exec = NewAntigravityExecutor(&config.Config{})
-					auth = &cliproxyauth.Auth{
+					auth = &tosunauth.Auth{
 						ID:       "partial-ag-" + t.Name(),
 						Provider: "antigravity",
 						Metadata: map[string]any{
@@ -915,17 +915,17 @@ func TestIssue7513_PartialVisibleTextWithAbnormalFinishIsPreserved(t *testing.T)
 					}
 				} else {
 					exec = NewGeminiExecutor(&config.Config{})
-					auth = &cliproxyauth.Auth{
+					auth = &tosunauth.Auth{
 						ID:         "partial-gem-" + t.Name(),
 						Provider:   "gemini",
 						Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL},
 					}
 				}
 
-				resp, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+				resp, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 					Model:   model,
 					Payload: issue7513RequestPayload(format, model, false),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   format,
 					ResponseFormat: format,
 				})
@@ -936,10 +936,10 @@ func TestIssue7513_PartialVisibleTextWithAbnormalFinishIsPreserved(t *testing.T)
 					t.Fatalf("Execute() payload missing partial answer: %s", resp.Payload)
 				}
 
-				streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+				streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 					Model:   model,
 					Payload: issue7513RequestPayload(format, model, true),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   format,
 					ResponseFormat: format,
 					Stream:         true,
@@ -985,7 +985,7 @@ func TestIssue7513_ThoughtChunkStreamsSynchronouslyBeforeNextChunkForTTFT(t *tes
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -996,10 +996,10 @@ func TestIssue7513_ThoughtChunkStreamsSynchronouslyBeforeNextChunkForTTFT(t *tes
 		Attributes: map[string]string{"base_url": server.URL},
 	}
 	exec := NewAntigravityExecutor(&config.Config{})
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         true,
@@ -1047,7 +1047,7 @@ func TestIssue7513_ZeroOutputAbnormalFinishDoesNotCommitReasoningReplay(t *testi
 	}))
 	defer server.Close()
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       t.Name(),
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -1058,13 +1058,13 @@ func TestIssue7513_ZeroOutputAbnormalFinishDoesNotCommitReasoningReplay(t *testi
 		Attributes: map[string]string{"base_url": server.URL},
 	}
 	exec := NewAntigravityExecutor(&config.Config{})
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
-		Metadata:       map[string]any{cliproxyexecutor.ExecutionSessionMetadataKey: sessionKey},
+		Metadata:       map[string]any{tosunexecutor.ExecutionSessionMetadataKey: sessionKey},
 	}
 
-	_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3-flash-agent",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-3-flash-agent", false),
 	}, opts)
@@ -1076,7 +1076,7 @@ func TestIssue7513_ZeroOutputAbnormalFinishDoesNotCommitReasoningReplay(t *testi
 	}
 
 	opts.Stream = true
-	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gemini-3-flash-agent",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-3-flash-agent", true),
 	}, opts)
@@ -1136,11 +1136,11 @@ func TestIssue7513_AIStudioMixedStreamChunkAndHTTPResp(t *testing.T) {
 		}()
 
 		exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-		auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
-		streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+		auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
+		streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: issue7513RequestPayload(format, "gemini-4-argon", true),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   format,
 			ResponseFormat: format,
 			Stream:         true,
@@ -1258,10 +1258,10 @@ func TestIssue7513_ThoughtMediaOnlyWithMalformedResponseReturns502(t *testing.T)
 		usage.RegisterNamedPlugin(t.Name(), malformedFunctionCallUsageNoop{})
 	})
 
-	resp, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+	resp, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", false),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 	})
@@ -1274,10 +1274,10 @@ func TestIssue7513_ThoughtMediaOnlyWithMalformedResponseReturns502(t *testing.T)
 	}
 	assertMalformedFunctionCallFailedUsage(t, capture.records)
 
-	streamRes, errStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	streamRes, errStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-4-argon",
 		Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", true),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 		Stream:         true,

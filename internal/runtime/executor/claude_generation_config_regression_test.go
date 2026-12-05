@@ -12,8 +12,8 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	_ "github.com/tanguc/tosun-gateway/v8/sdk/translator/builtin"
 )
@@ -195,7 +195,7 @@ func TestGeminiAndVertexExecutors_ClaudeGenerationConfigAndMaxTokens(t *testing.
 		}
 	}
 
-	collectClaudeStreamText := func(t *testing.T, chunks <-chan cliproxyexecutor.StreamChunk) string {
+	collectClaudeStreamText := func(t *testing.T, chunks <-chan tosunexecutor.StreamChunk) string {
 		t.Helper()
 		var text strings.Builder
 		for chunk := range chunks {
@@ -256,12 +256,12 @@ func TestGeminiAndVertexExecutors_ClaudeGenerationConfigAndMaxTokens(t *testing.
 				defer server.Close()
 
 				exec := NewGeminiExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{Attributes: map[string]string{
+				auth := &tosunauth.Auth{Attributes: map[string]string{
 					"api_key":  "test-key",
 					"base_url": server.URL,
 				}}
-				req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: claudePayload}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: stream}
+				req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: claudePayload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: stream}
 				if stream {
 					res, errStream := exec.ExecuteStream(context.Background(), auth, req, opts)
 					if errStream != nil {
@@ -352,15 +352,15 @@ func TestGeminiAndVertexExecutors_ClaudeGenerationConfigAndMaxTokens(t *testing.
 					}
 				}
 				exec := NewGeminiInteractionsExecutor(cfg)
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					Provider: "gemini-interactions",
 					Attributes: map[string]string{
 						"api_key":  "test-key",
 						"base_url": server.URL,
 					},
 				}
-				req := cliproxyexecutor.Request{Model: "gemini-4-neon", Payload: claudePayload}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: tc.stream}
+				req := tosunexecutor.Request{Model: "gemini-4-neon", Payload: claudePayload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: tc.stream}
 				if tc.stream {
 					res, errStream := exec.ExecuteStream(context.Background(), auth, req, opts)
 					if errStream != nil {
@@ -451,7 +451,7 @@ func TestGeminiAndVertexExecutors_ClaudeGenerationConfigAndMaxTokens(t *testing.
 					}
 					exec := NewGeminiVertexExecutor(cfg)
 					ctx := context.Background()
-					auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "vertex"}
+					auth := &tosunauth.Auth{ID: t.Name(), Provider: "vertex"}
 					if authMode == "api_key" {
 						auth.Attributes = map[string]string{
 							"api_key":  "test-vertex-key",
@@ -474,11 +474,11 @@ func TestGeminiAndVertexExecutors_ClaudeGenerationConfigAndMaxTokens(t *testing.
 						transport := http.DefaultTransport.(*http.Transport).Clone()
 						transport.Proxy = nil
 						t.Cleanup(transport.CloseIdleConnections)
-						ctx = context.WithValue(ctx, "cliproxy.roundtripper", issue6258RedirectTransport{target: target, base: transport})
+						ctx = context.WithValue(ctx, "tosun.roundtripper", issue6258RedirectTransport{target: target, base: transport})
 					}
 
-					req := cliproxyexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: claudePayload}
-					opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: tc.stream}
+					req := tosunexecutor.Request{Model: "gemini-3.1-pro-preview", Payload: claudePayload}
+					opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, ResponseFormat: sdktranslator.FormatClaude, Stream: tc.stream}
 					if tc.stream {
 						res, errStream := exec.ExecuteStream(ctx, auth, req, opts)
 						if errStream != nil {

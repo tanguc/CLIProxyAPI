@@ -6,8 +6,8 @@ on:
       - v*
 
 env:
-  APP_NAME: CLIProxyAPI
-  DOCKERHUB_REPO: eceasy/cli-proxy-api
+  APP_NAME: tosun-gateway
+  DOCKERHUB_REPO: tanguc/tosun-gateway
 
 jobs:
   docker_amd64:

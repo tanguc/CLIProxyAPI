@@ -6,12 +6,12 @@ import (
 
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // WithAntigravityHTTPClientTrace traces each actual request, including redirects.
 // The client copy keeps the original pooled transport and client settings.
-func WithAntigravityHTTPClientTrace(client *http.Client, auth *cliproxyauth.Auth, operation string) *http.Client {
+func WithAntigravityHTTPClientTrace(client *http.Client, auth *tosunauth.Auth, operation string) *http.Client {
 	if client == nil {
 		return nil
 	}
@@ -25,14 +25,14 @@ func WithAntigravityHTTPClientTrace(client *http.Client, auth *cliproxyauth.Auth
 		authIndex = auth.Index
 	}
 	clone.Transport = &antigravityConnectionTraceTransport{
-		base: base, auth: cliproxyauth.Auth{Index: authIndex}, operation: operation,
+		base: base, auth: tosunauth.Auth{Index: authIndex}, operation: operation,
 	}
 	return &clone
 }
 
 type antigravityConnectionTraceTransport struct {
 	base      http.RoundTripper
-	auth      cliproxyauth.Auth
+	auth      tosunauth.Auth
 	operation string
 }
 
@@ -49,7 +49,7 @@ func (t *antigravityConnectionTraceTransport) CloseIdleConnections() {
 
 // WithAntigravityConnectionTrace reports upstream connection reuse only in debug mode.
 // It preserves existing trace hooks and never logs URLs, headers, or credential material.
-func WithAntigravityConnectionTrace(req *http.Request, auth *cliproxyauth.Auth, operation string) *http.Request {
+func WithAntigravityConnectionTrace(req *http.Request, auth *tosunauth.Auth, operation string) *http.Request {
 	if req == nil || req.URL == nil || !log.IsLevelEnabled(log.DebugLevel) {
 		return req
 	}

@@ -12,36 +12,36 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
-const claudeReplayResolvedModelInfoKey = "cliproxy.resolved_api_key_model_info"
+const claudeReplayResolvedModelInfoKey = "tosun.resolved_api_key_model_info"
 
-func claudeReplayTestAuth(baseURL string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func claudeReplayTestAuth(baseURL string) *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:       "claude-replay-auth",
 		Provider: "claude",
 		Attributes: map[string]string{
-			cliproxyauth.AttributeAPIKey:   "key-claude-replay",
-			cliproxyauth.AttributeAuthKind: cliproxyauth.AuthKindAPIKey,
+			tosunauth.AttributeAPIKey:   "key-claude-replay",
+			tosunauth.AttributeAuthKind: tosunauth.AuthKindAPIKey,
 			"base_url":                     baseURL,
 		},
 	}
 }
 
-func claudeReplayTestRequest(payload []byte, sessionID string, isCompat bool, source sdktranslator.Format) (cliproxyexecutor.Request, cliproxyexecutor.Options) {
-	return cliproxyexecutor.Request{
+func claudeReplayTestRequest(payload []byte, sessionID string, isCompat bool, source sdktranslator.Format) (tosunexecutor.Request, tosunexecutor.Options) {
+	return tosunexecutor.Request{
 			Model:   "claude-synthetic-4772",
 			Payload: payload,
 			Metadata: map[string]any{
 				claudeReplayResolvedModelInfoKey: &registry.ModelInfo{IsCompat: isCompat},
 			},
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat: source,
 			Metadata: map[string]any{
-				cliproxyexecutor.ExecutionSessionMetadataKey: sessionID,
+				tosunexecutor.ExecutionSessionMetadataKey: sessionID,
 			},
 		}
 }
@@ -52,9 +52,9 @@ func TestClaudeThinkingReplayEnabledRequiresCompatClaudeAPIKey(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		auth       *cliproxyauth.Auth
-		request    cliproxyexecutor.Request
-		options    cliproxyexecutor.Options
+		auth       *tosunauth.Auth
+		request    tosunexecutor.Request
+		options    tosunexecutor.Options
 		wantEnable bool
 	}{
 		{
@@ -67,7 +67,7 @@ func TestClaudeThinkingReplayEnabledRequiresCompatClaudeAPIKey(t *testing.T) {
 		{
 			name: "non compat model",
 			auth: baseAuth,
-			request: func() cliproxyexecutor.Request {
+			request: func() tosunexecutor.Request {
 				request, _ := claudeReplayTestRequest([]byte(`{"messages":[]}`), "scope-non-compat", false, sdktranslator.FormatClaude)
 				return request
 			}(),
@@ -76,10 +76,10 @@ func TestClaudeThinkingReplayEnabledRequiresCompatClaudeAPIKey(t *testing.T) {
 		},
 		{
 			name: "OAuth credential",
-			auth: func() *cliproxyauth.Auth {
+			auth: func() *tosunauth.Auth {
 				auth := baseAuth.Clone()
-				auth.Attributes[cliproxyauth.AttributeAuthKind] = cliproxyauth.AuthKindOAuth
-				auth.Attributes[cliproxyauth.AttributeAPIKey] = "sk-ant-oat-replay"
+				auth.Attributes[tosunauth.AttributeAuthKind] = tosunauth.AuthKindOAuth
+				auth.Attributes[tosunauth.AttributeAPIKey] = "sk-ant-oat-replay"
 				return auth
 			}(),
 			request:    baseRequest,
@@ -88,7 +88,7 @@ func TestClaudeThinkingReplayEnabledRequiresCompatClaudeAPIKey(t *testing.T) {
 		},
 		{
 			name: "other provider",
-			auth: func() *cliproxyauth.Auth {
+			auth: func() *tosunauth.Auth {
 				auth := baseAuth.Clone()
 				auth.Provider = "kimi"
 				return auth
@@ -101,7 +101,7 @@ func TestClaudeThinkingReplayEnabledRequiresCompatClaudeAPIKey(t *testing.T) {
 			name:    "OpenAI source format",
 			auth:    baseAuth,
 			request: baseRequest,
-			options: func() cliproxyexecutor.Options {
+			options: func() tosunexecutor.Options {
 				options := baseOptions
 				options.SourceFormat = sdktranslator.FormatOpenAI
 				return options

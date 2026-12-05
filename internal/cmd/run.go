@@ -1,4 +1,4 @@
-// Package cmd provides command-line interface functionality for the CLI Proxy API server.
+// Package cmd provides command-line interface functionality for the tosun-gateway server.
 // It includes authentication flows for various AI service providers, service startup,
 // and other command-line operations.
 package cmd
@@ -14,7 +14,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/api"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun"
 )
 
 // StartService builds and runs the proxy service using the exported SDK.
@@ -32,7 +32,7 @@ func StartService(cfg *config.Config, configPath string, localPassword string) e
 // StartServiceWithPluginHost builds and runs the proxy service with a shared plugin host.
 // Startup and runtime failures are returned after cleanup; cancellation is a normal shutdown.
 func StartServiceWithPluginHost(cfg *config.Config, configPath string, localPassword string, host *pluginhost.Host, serverOptions ...api.ServerOption) error {
-	builder := cliproxy.NewBuilder().
+	builder := tosun.NewBuilder().
 		WithConfig(cfg).
 		WithConfigPath(configPath).
 		WithLocalManagementPassword(localPassword)
@@ -78,7 +78,7 @@ func StartServiceBackground(cfg *config.Config, configPath string, localPassword
 
 // StartServiceBackgroundWithPluginHost starts the proxy service with a shared plugin host.
 func StartServiceBackgroundWithPluginHost(cfg *config.Config, configPath string, localPassword string, host *pluginhost.Host, serverOptions ...api.ServerOption) (cancel func(), done <-chan struct{}) {
-	builder := cliproxy.NewBuilder().
+	builder := tosun.NewBuilder().
 		WithConfig(cfg).
 		WithConfigPath(configPath).
 		WithLocalManagementPassword(localPassword)

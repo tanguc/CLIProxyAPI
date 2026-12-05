@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
 )
 
 func TestFenceDispatchRejectsRequestPausedBeforeRegistration(t *testing.T) {

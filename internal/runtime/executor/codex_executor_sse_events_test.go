@@ -15,8 +15,8 @@ import (
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -25,10 +25,10 @@ func codexStreamChunks(t *testing.T, stream string, buffered bool) []string {
 	cfg := &config.Config{}
 	cfg.Codex.StreamBootstrapBuffering = buffered
 	executor := NewCodexExecutor(cfg)
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,10 +103,10 @@ func TestCodexExecuteNonStreamReadsAnEventSplitAcrossDataLines(t *testing.T) {
 	cut := strings.Index(completed, `"output":`)
 	stream := "event: response.completed\r\ndata: " + completed[:cut] + "\r\ndata: " + completed[cut:] + "\r\n\r\n"
 	executor := NewCodexExecutor(&config.Config{})
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	resp, err := executor.Execute(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	resp, err := executor.Execute(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatalf("Execute error: %v", err)
 	}
@@ -197,10 +197,10 @@ func TestCodexExecuteStreamSplitHandshakeExceedingLineBudgetReleasesBootstrapWit
 	cfg := &config.Config{}
 	cfg.Codex.StreamBootstrapBuffering = true
 	executor := NewCodexExecutor(cfg)
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream.String()})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream.String()})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatalf("expected stream to be released without failover error: %v", err)
 	}
@@ -242,10 +242,10 @@ func TestCodexExecuteStreamEventExceedsBudgetWhileAssemblingReleasesStream(t *te
 	cfg := &config.Config{}
 	cfg.Codex.StreamBootstrapBuffering = true
 	executor := NewCodexExecutor(cfg)
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream.String()})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream.String()})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatalf("expected stream to be released without failover error: %v", err)
 	}
@@ -398,10 +398,10 @@ func TestCodexExecuteStreamMixedFramingCommentInsideSplitEventCountsBudget(t *te
 	cfg := &config.Config{}
 	cfg.Codex.StreamBootstrapBuffering = true
 	executor := NewCodexExecutor(cfg)
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream.String()})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream.String()})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatalf("expected stream to be released without failover error: %v", err)
 	}
@@ -435,10 +435,10 @@ func TestCodexExecuteStreamEventExceedsByteBudgetWhileAssemblingReleasesStream(t
 	cfg := &config.Config{}
 	cfg.Codex.StreamBootstrapBuffering = true
 	executor := NewCodexExecutor(cfg)
-	ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream.String()})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-	result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
-		cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
+	ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream.String()})
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+	result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)},
+		tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse})
 	if err != nil {
 		t.Fatalf("expected stream to be released without failover error: %v", err)
 	}
@@ -489,15 +489,15 @@ func TestCodexVerifyInferenceTranslatesPayloadAndRequiresCompletedEvent_Issue578
 
 	cfg := &config.Config{}
 	executor := NewCodexExecutor(cfg)
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(executor)
 
-	ctx := cliproxyauth.WithSkipPersist(context.WithValue(t.Context(), "cliproxy.roundtripper", rt))
-	auth := &cliproxyauth.Auth{
+	ctx := tosunauth.WithSkipPersist(context.WithValue(t.Context(), "tosun.roundtripper", rt))
+	auth := &tosunauth.Auth{
 		ID:       "codex-real-verify.json",
 		FileName: "codex-real-verify.json",
 		Provider: "codex",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Metadata: map[string]any{
 			"type":          "codex",
 			"email":         "verify@example.com",
@@ -528,11 +528,11 @@ func TestCodexVerifyInferenceTranslatesPayloadAndRequiresCompletedEvent_Issue578
 	chatStreamRes, errChatStream := manager.ExecuteStream(
 		ctx,
 		[]string{"codex"},
-		cliproxyexecutor.Request{
+		tosunexecutor.Request{
 			Model:   "gpt-5.4",
 			Payload: []byte(`{"model":"gpt-5.4","messages":[{"role":"user","content":"hello"}],"stream":true}`),
 		},
-		cliproxyexecutor.Options{
+		tosunexecutor.Options{
 			Stream:         true,
 			SourceFormat:   sdktranslator.FormatOpenAI,
 			ResponseFormat: sdktranslator.FormatOpenAI,
@@ -555,11 +555,11 @@ func TestCodexVerifyInferenceTranslatesPayloadAndRequiresCompletedEvent_Issue578
 	bufferedChatRes, errBufChat := manager.ExecuteStream(
 		ctx,
 		[]string{"codex"},
-		cliproxyexecutor.Request{
+		tosunexecutor.Request{
 			Model:   "gpt-5.4",
 			Payload: []byte(`{"model":"gpt-5.4","messages":[{"role":"user","content":"hello"}],"stream":true}`),
 		},
-		cliproxyexecutor.Options{
+		tosunexecutor.Options{
 			Stream:         true,
 			SourceFormat:   sdktranslator.FormatOpenAI,
 			ResponseFormat: sdktranslator.FormatOpenAI,

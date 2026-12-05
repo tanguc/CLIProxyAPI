@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/gorilla/websocket"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type countingWebsocketLifecycle struct {
@@ -24,7 +24,7 @@ func TestCodexWebsocketSessionBindsSameLifecycleAndConnectionOnce(t *testing.T) 
 	closer := newWebsocketConnectionCloser(conn)
 	sess := &codexWebsocketSession{conn: conn, connCloser: closer}
 	lifecycle := &countingWebsocketLifecycle{}
-	opts := cliproxyexecutor.Options{ExecutionLifecycle: lifecycle}
+	opts := tosunexecutor.Options{ExecutionLifecycle: lifecycle}
 
 	if errBind := sess.bindExecutionLifecycle(opts, conn, closer, "gpt-5-codex"); errBind != nil {
 		t.Fatalf("first bindExecutionLifecycle() error = %v", errBind)

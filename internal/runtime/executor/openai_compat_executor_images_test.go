@@ -11,9 +11,9 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -75,7 +75,7 @@ func TestOpenAICompatExecutor_ImageStreamChunkBoundaryObservability(t *testing.T
 					Name: "compat",
 				}},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider: "openai-compatibility",
 				Attributes: map[string]string{
 					"base_url":     server.URL,
@@ -87,10 +87,10 @@ func TestOpenAICompatExecutor_ImageStreamChunkBoundaryObservability(t *testing.T
 
 			ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
 			payload := []byte(`{"model":"dall-e-3","prompt":"a sunset over mountains"}`)
-			streamRes, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			streamRes, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "dall-e-3",
 				Payload: payload,
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString("openai-image"),
 				Stream:       true,
 			})
@@ -136,7 +136,7 @@ func TestOpenAICompatExecutor_ImageEndpointPath_HonorsOverriddenRequestPath_Issu
 			Name: "compat",
 		}},
 	})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "openai-compatibility",
 		Attributes: map[string]string{
 			"base_url":     server.URL,
@@ -148,13 +148,13 @@ func TestOpenAICompatExecutor_ImageEndpointPath_HonorsOverriddenRequestPath_Issu
 
 	payload := []byte(`{"model":"gpt-image-2.5","prompt":"a red apple"}`)
 	// Case 1: default inbound path is edits
-	optsEdits := cliproxyexecutor.Options{
+	optsEdits := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-image"),
 		Metadata: map[string]any{
-			cliproxyexecutor.RequestPathMetadataKey: "/v1/images/edits",
+			tosunexecutor.RequestPathMetadataKey: "/v1/images/edits",
 		},
 	}
-	if _, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	if _, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gpt-image-2.5",
 		Payload: payload,
 	}, optsEdits); err != nil {
@@ -165,13 +165,13 @@ func TestOpenAICompatExecutor_ImageEndpointPath_HonorsOverriddenRequestPath_Issu
 	}
 
 	// Case 2: interceptor rewrites to generations
-	optsGenerations := cliproxyexecutor.Options{
+	optsGenerations := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FromString("openai-image"),
 		Metadata: map[string]any{
-			cliproxyexecutor.RequestPathMetadataKey: "/v1/images/generations",
+			tosunexecutor.RequestPathMetadataKey: "/v1/images/generations",
 		},
 	}
-	resp, err := executor.Execute(context.Background(), auth, cliproxyexecutor.Request{
+	resp, err := executor.Execute(context.Background(), auth, tosunexecutor.Request{
 		Model:   "gpt-image-2.5",
 		Payload: payload,
 	}, optsGenerations)
@@ -205,15 +205,15 @@ func TestOpenAICompatImageStreamAccountsLargeCompletedEvents(t *testing.T) {
 				coreusage.RegisterNamedPlugin(t.Name(), multiProviderNoopUsagePlugin{})
 			})
 			exec := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider:   "openai-compatibility",
 				Attributes: map[string]string{"base_url": server.URL, "api_key": "test"},
 			}
 			ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
-			res, err := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			res, err := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "gpt-image-2",
 				Payload: []byte(`{"model":"gpt-image-2","prompt":"test"}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString("openai-image"),
 				Stream:       true,
 			})
@@ -258,21 +258,21 @@ func TestOpenAICompatAndCodexImageStreamReadFailurePreservesObservedUsage(t *tes
 				coreusage.RegisterNamedPlugin(t.Name(), multiProviderNoopUsagePlugin{})
 			})
 			ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gpt-image-2",
 				Payload: []byte(`{"model":"gpt-image-2","prompt":"test"}`),
 			}
 			var (
-				res *cliproxyexecutor.StreamResult
+				res *tosunexecutor.StreamResult
 				err error
 			)
 			if provider == "codex" {
 				res, err = NewCodexExecutor(&config.Config{}).ExecuteStream(ctx, newCodexOpenAIImageTestAuth(server.URL), req, codexOpenAIImageTestOptions(codexImagesGenerationsPath, true))
 			} else {
-				res, err = NewOpenAICompatExecutor("openai-compatibility", &config.Config{}).ExecuteStream(ctx, &cliproxyauth.Auth{
+				res, err = NewOpenAICompatExecutor("openai-compatibility", &config.Config{}).ExecuteStream(ctx, &tosunauth.Auth{
 					Provider:   "openai-compatibility",
 					Attributes: map[string]string{"base_url": server.URL, "api_key": "test"},
-				}, req, cliproxyexecutor.Options{
+				}, req, tosunexecutor.Options{
 					SourceFormat: sdktranslator.FromString("openai-image"),
 					Stream:       true,
 				})
@@ -357,16 +357,16 @@ func TestOpenAICompatMultipartImageEditExtractsRequestedImageDetails(t *testing.
 			})
 			ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
 			exec := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				Provider:   "openai-compatibility",
 				Attributes: map[string]string{"base_url": server.URL, "api_key": "test"},
 			}
-			req := cliproxyexecutor.Request{Model: "gpt-image-2", Payload: body.Bytes()}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "gpt-image-2", Payload: body.Bytes()}
+			opts := tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString("openai-image"),
 				Stream:       stream,
 				Headers:      http.Header{"Content-Type": []string{writer.FormDataContentType()}},
-				Metadata:     map[string]any{cliproxyexecutor.RequestPathMetadataKey: "/v1/images/edits"},
+				Metadata:     map[string]any{tosunexecutor.RequestPathMetadataKey: "/v1/images/edits"},
 			}
 			if stream {
 				res, errExec := exec.ExecuteStream(ctx, auth, req, opts)
@@ -415,14 +415,14 @@ func TestOpenAICompatMultilineSSEAndXAIOutputItemDoneUsage(t *testing.T) {
 		})
 		ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
 		exec := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			Provider:   "openai-compatibility",
 			Attributes: map[string]string{"base_url": srv.URL, "api_key": "test"},
 		}
-		res, err := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+		res, err := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 			Model:   "gpt-4o",
 			Payload: []byte(`{"model":"gpt-4o","messages":[{"role":"user","content":"hi"}],"stream":true}`),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat: sdktranslator.FormatOpenAI,
 			Stream:       true,
 		})
@@ -466,15 +466,15 @@ func TestOpenAICompatMultilineSSEAndXAIOutputItemDoneUsage(t *testing.T) {
 				})
 				ctx := coreusage.WithRequestedModelAlias(context.Background(), alias)
 				exec := NewXAIExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					Provider:   "xai",
 					Attributes: map[string]string{"base_url": srv.URL, "api_key": "xai-test"},
 				}
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   "grok-4",
 					Payload: []byte(`{"model":"grok-4","input":"hi","tools":[{"type":"function","name":"lookup","parameters":{"type":"object"}}]}`),
 				}
-				opts := cliproxyexecutor.Options{
+				opts := tosunexecutor.Options{
 					SourceFormat: sdktranslator.FormatOpenAIResponse,
 					Stream:       stream,
 				}

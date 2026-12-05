@@ -14,9 +14,9 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestVertexAccessTokenUsesCredentialProxyNotRequestProxy(t *testing.T) {
@@ -40,14 +40,14 @@ func TestVertexAccessTokenUsesCredentialProxyNotRequestProxy(t *testing.T) {
 	defer globalProxy.Close()
 
 	ctx, cancel := context.WithTimeout(
-		cliproxyexecutor.WithRequestProxyURL(context.Background(), requestProxy.URL),
+		tosunexecutor.WithRequestProxyURL(context.Background(), requestProxy.URL),
 		3*time.Second,
 	)
 	defer cancel()
 	_, _ = vertexAccessToken(
 		ctx,
 		&config.Config{SDKConfig: sdkconfig.SDKConfig{ProxyURL: globalProxy.URL}},
-		&cliproxyauth.Auth{ProxyURL: authProxy.URL},
+		&tosunauth.Auth{ProxyURL: authProxy.URL},
 		testVertexServiceAccountJSON(t, "https://oauth2.googleapis.com/token"),
 	)
 

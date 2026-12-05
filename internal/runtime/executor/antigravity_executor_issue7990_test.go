@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -35,11 +35,11 @@ func TestAntigravityIssue7990ExecuteStreamRejectsHTTP200WithoutSSEJSON(t *testin
 			auth := newIssue7882Auth(t.Name(), server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 			markAntigravityCreditsPermanentlyDisabled(auth)
-			ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-			result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			ctx := tosunauth.WithAntigravityCredits(context.Background())
+			result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "gemini-3.7-flash",
 				Payload: []byte(`{"model":"gemini-3.7-flash","stream":true,"messages":[{"role":"user","content":"hello"}]}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatOpenAI,
 				ResponseFormat: sdktranslator.FormatOpenAI,
 				Stream:         true,
@@ -64,8 +64,8 @@ func TestAntigravityIssue7990ExecuteStreamRejectsHTTP200WithoutSSEJSON(t *testin
 			if !ok || statusError.StatusCode() != http.StatusBadGateway {
 				t.Fatalf("ExecuteStream() stream error = %v (%T), want 502", streamErr, streamErr)
 			}
-			if statusError.ErrorCode() != cliproxyauth.ErrorCodeTransientTransport {
-				t.Fatalf("ExecuteStream() error code = %q, want %q", statusError.ErrorCode(), cliproxyauth.ErrorCodeTransientTransport)
+			if statusError.ErrorCode() != tosunauth.ErrorCodeTransientTransport {
+				t.Fatalf("ExecuteStream() error code = %q, want %q", statusError.ErrorCode(), tosunauth.ErrorCodeTransientTransport)
 			}
 			if _, loaded := antigravityCreditsFailureByAuth.Load(auth.ID); !loaded {
 				t.Fatal("invalid upstream response cleared prior credits failure state")

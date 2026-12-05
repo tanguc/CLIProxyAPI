@@ -14,8 +14,8 @@ import (
 	_ "github.com/tanguc/tosun-gateway/v8/internal/thinking/provider/gemini"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/thinking/provider/openai"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -37,11 +37,11 @@ func (e *configuredThinkingExecutor) Identifier() string {
 	return "claude"
 }
 
-func (e *configuredThinkingExecutor) Execute(_ context.Context, _ *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *configuredThinkingExecutor) Execute(_ context.Context, _ *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	e.seenModel = req.Model
-	modelInfo, resolved := cliproxyauth.ResolvedAPIKeyModelInfo(req)
+	modelInfo, resolved := tosunauth.ResolvedAPIKeyModelInfo(req)
 	e.resolved = resolved && modelInfo != nil
-	e.selectedInfo, _ = cliproxyauth.ResolvedModelInfo(req)
+	e.selectedInfo, _ = tosunauth.ResolvedModelInfo(req)
 	body := []byte(`{"thinking":{"type":"adaptive"},"output_config":{"effort":"low"}}`)
 	if e.body != nil {
 		body = e.body
@@ -55,29 +55,29 @@ func (e *configuredThinkingExecutor) Execute(_ context.Context, _ *cliproxyauth.
 		toFormat = "claude"
 	}
 	out, err := helps.ApplyRequestThinking(body, req, opts, opts.SourceFormat.String(), toFormat, e.Identifier())
-	return cliproxyexecutor.Response{Payload: out}, err
+	return tosunexecutor.Response{Payload: out}, err
 }
 
-func (e *configuredThinkingExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *configuredThinkingExecutor) ExecuteStream(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	response, err := e.Execute(ctx, auth, req, opts)
 	if err != nil {
 		return nil, err
 	}
-	chunks := make(chan cliproxyexecutor.StreamChunk, 1)
-	chunks <- cliproxyexecutor.StreamChunk{Payload: response.Payload}
+	chunks := make(chan tosunexecutor.StreamChunk, 1)
+	chunks <- tosunexecutor.StreamChunk{Payload: response.Payload}
 	close(chunks)
-	return &cliproxyexecutor.StreamResult{Chunks: chunks}, nil
+	return &tosunexecutor.StreamResult{Chunks: chunks}, nil
 }
 
-func (*configuredThinkingExecutor) Refresh(_ context.Context, auth *cliproxyauth.Auth) (*cliproxyauth.Auth, error) {
+func (*configuredThinkingExecutor) Refresh(_ context.Context, auth *tosunauth.Auth) (*tosunauth.Auth, error) {
 	return auth, nil
 }
 
-func (e *configuredThinkingExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *configuredThinkingExecutor) CountTokens(ctx context.Context, auth *tosunauth.Auth, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Response, error) {
 	return e.Execute(ctx, auth, req, opts)
 }
 
-func (*configuredThinkingExecutor) HttpRequest(context.Context, *cliproxyauth.Auth, *http.Request) (*http.Response, error) {
+func (*configuredThinkingExecutor) HttpRequest(context.Context, *tosunauth.Auth, *http.Request) (*http.Response, error) {
 	return nil, nil
 }
 
@@ -101,7 +101,7 @@ func TestApplyRequestThinkingConfigurationUpdateSelectedCodexModel(t *testing.T)
 		{name: "unsupported suffix overrides current update", model: "tenant/public(medium)", body: translated, wantTop: "medium"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.SetConfig(&internalconfig.Config{
 				SDKConfig: internalconfig.SDKConfig{ForceModelPrefix: true},
 				CodexKey: []internalconfig.CodexKey{{
@@ -114,12 +114,12 @@ func TestApplyRequestThinkingConfigurationUpdateSelectedCodexModel(t *testing.T)
 			})
 			executor := &configuredThinkingExecutor{provider: "codex", targetFormat: "codex", body: []byte(tc.body)}
 			manager.RegisterExecutor(executor)
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID: "selected-update-auth", Provider: "codex", Prefix: "tenant",
 				Attributes: map[string]string{
-					cliproxyauth.AttributeAuthKind: cliproxyauth.AuthKindAPIKey,
-					cliproxyauth.AttributeAPIKey:   "selected-update-key",
-					cliproxyauth.AttributeSource:   "config:codex[0]",
+					tosunauth.AttributeAuthKind: tosunauth.AuthKindAPIKey,
+					tosunauth.AttributeAPIKey:   "selected-update-key",
+					tosunauth.AttributeSource:   "config:codex[0]",
 				},
 			}
 			modelRegistry := registry.GetGlobalRegistry()
@@ -129,9 +129,9 @@ func TestApplyRequestThinkingConfigurationUpdateSelectedCodexModel(t *testing.T)
 				t.Fatalf("Register() = (%+v, %v), want auth", registered, errRegister)
 			}
 
-			response, errExecute := manager.Execute(t.Context(), []string{"codex"}, cliproxyexecutor.Request{
+			response, errExecute := manager.Execute(t.Context(), []string{"codex"}, tosunexecutor.Request{
 				Model: tc.model, Payload: []byte(current), Format: sdktranslator.FormatOpenAIResponse,
-			}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: []byte(original)})
+			}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: []byte(original)})
 			if errExecute != nil {
 				t.Fatalf("Execute() error = %v", errExecute)
 			}
@@ -182,11 +182,11 @@ func TestApplyRequestThinkingConfigurationUpdateCrossProtocol(t *testing.T) {
 		{name: "empty current payload falls back to original", format: "openai", body: `{"reasoning_effort":"medium","messages":[]}`, path: "reasoning_effort", want: "low", noSource: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := cliproxyexecutor.Request{Model: "task5-unknown-route", Payload: []byte(current)}
+			req := tosunexecutor.Request{Model: "task5-unknown-route", Payload: []byte(current)}
 			if tc.noSource {
 				req.Payload = nil
 			}
-			out, err := helps.ApplyRequestThinking([]byte(tc.body), req, cliproxyexecutor.Options{OriginalRequest: []byte(original)}, "openai-response", tc.format, tc.format)
+			out, err := helps.ApplyRequestThinking([]byte(tc.body), req, tosunexecutor.Options{OriginalRequest: []byte(original)}, "openai-response", tc.format, tc.format)
 			if err != nil {
 				t.Fatalf("ApplyRequestThinking() error = %v", err)
 			}
@@ -198,7 +198,7 @@ func TestApplyRequestThinkingConfigurationUpdateCrossProtocol(t *testing.T) {
 }
 
 func TestApplyRequestThinkingUsesExactClaudeModeForSummaryOnlyRequest(t *testing.T) {
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetConfig(&internalconfig.Config{
 		SDKConfig: internalconfig.SDKConfig{ForceModelPrefix: true},
 		ClaudeKey: []internalconfig.ClaudeKey{{
@@ -216,14 +216,14 @@ func TestApplyRequestThinkingUsesExactClaudeModeForSummaryOnlyRequest(t *testing
 	})
 	executor := &configuredThinkingExecutor{translateRequest: true}
 	manager.RegisterExecutor(executor)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "summary-selected-auth",
 		Provider: "claude",
 		Prefix:   "summary-tenant",
 		Attributes: map[string]string{
-			cliproxyauth.AttributeAuthKind: cliproxyauth.AuthKindAPIKey,
-			cliproxyauth.AttributeAPIKey:   "summary-selected-key",
-			cliproxyauth.AttributeSource:   "config:claude[0]",
+			tosunauth.AttributeAuthKind: tosunauth.AuthKindAPIKey,
+			tosunauth.AttributeAPIKey:   "summary-selected-key",
+			tosunauth.AttributeSource:   "config:claude[0]",
 		},
 	}
 
@@ -246,11 +246,11 @@ func TestApplyRequestThinkingUsesExactClaudeModeForSummaryOnlyRequest(t *testing
 	}
 
 	original := []byte(`{"model":"summary-tenant/summary-public-model","reasoning":{"summary":"auto"},"input":"hi"}`)
-	response, errExecute := manager.Execute(t.Context(), []string{"claude"}, cliproxyexecutor.Request{
+	response, errExecute := manager.Execute(t.Context(), []string{"claude"}, tosunexecutor.Request{
 		Model:   "summary-tenant/summary-public-model",
 		Payload: original,
 		Format:  sdktranslator.FormatOpenAIResponse,
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: original,
 	})
@@ -275,7 +275,7 @@ func TestApplyRequestThinkingUsesExactClaudeModeForSummaryOnlyRequest(t *testing
 }
 
 func TestApplyRequestThinkingUsesSelectedPrefixedAPIKeyModel(t *testing.T) {
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.SetConfig(&internalconfig.Config{
 		SDKConfig: internalconfig.SDKConfig{ForceModelPrefix: true},
 		ClaudeKey: []internalconfig.ClaudeKey{{
@@ -289,14 +289,14 @@ func TestApplyRequestThinkingUsesSelectedPrefixedAPIKeyModel(t *testing.T) {
 	})
 	executor := &configuredThinkingExecutor{}
 	manager.RegisterExecutor(executor)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "selected-auth",
 		Provider: "claude",
 		Prefix:   "tenant",
 		Attributes: map[string]string{
-			cliproxyauth.AttributeAuthKind: cliproxyauth.AuthKindAPIKey,
-			cliproxyauth.AttributeAPIKey:   "selected-key",
-			cliproxyauth.AttributeSource:   "config:claude[0]",
+			tosunauth.AttributeAuthKind: tosunauth.AuthKindAPIKey,
+			tosunauth.AttributeAPIKey:   "selected-key",
+			tosunauth.AttributeSource:   "config:claude[0]",
 		},
 	}
 
@@ -320,12 +320,12 @@ func TestApplyRequestThinkingUsesSelectedPrefixedAPIKeyModel(t *testing.T) {
 	}
 
 	original := []byte(`{"model":"tenant/public-model","reasoning_effort":"max","messages":[{"role":"user","content":"hello"}]}`)
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "tenant/public-model",
 		Payload: original,
 		Format:  sdktranslator.FormatOpenAI,
 	}
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatOpenAI,
 		OriginalRequest: original,
 	}
@@ -370,9 +370,9 @@ func TestApplyRequestThinkingUsesSelectedPrefixedAPIKeyModel(t *testing.T) {
 
 func TestAPIKeyModelIsCompatUsesAuthoritativeHomeCapabilities(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
-		req := cliproxyexecutor.Request{Metadata: map[string]any{
-			"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: !enabled},
-			"cliproxy.resolved_home_model_info":    &registry.ModelInfo{IsCompat: enabled},
+		req := tosunexecutor.Request{Metadata: map[string]any{
+			"tosun.resolved_api_key_model_info": &registry.ModelInfo{IsCompat: !enabled},
+			"tosun.resolved_home_model_info":    &registry.ModelInfo{IsCompat: enabled},
 		}}
 		if got := helps.APIKeyModelIsCompat(req); got != enabled {
 			t.Fatalf("Home compat=%v, got=%v", enabled, got)
@@ -464,14 +464,14 @@ func TestApplyRequestThinkingReconcilesClaudeOpenAICompatToolCallReasoning(t *te
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   tc.model,
 				Payload: []byte(tc.sourceBody),
 				Metadata: map[string]any{
-					"cliproxy.resolved_api_key_model_info": tc.modelInfo,
+					"tosun.resolved_api_key_model_info": tc.modelInfo,
 				},
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				OriginalRequest: []byte(tc.sourceBody),
 			}
 
@@ -545,14 +545,14 @@ func TestApplyRequestThinkingDoc_GeminiToCodexNullBudgetPreservesDefault_Issue80
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gpt-5.1-codex",
 				Payload: []byte(tc.sourceBody),
 				Metadata: map[string]any{
-					"cliproxy.resolved_api_key_model_info": modelInfo,
+					"tosun.resolved_api_key_model_info": modelInfo,
 				},
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				OriginalRequest: []byte(tc.sourceBody),
 			}
 			doc := ojson.NewDocString(tc.translated)

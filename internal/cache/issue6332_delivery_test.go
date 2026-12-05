@@ -21,8 +21,8 @@ import (
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestIssue6332ReplayCommitPrecedesCompletion(t *testing.T) {
@@ -53,9 +53,9 @@ func TestIssue6332ReplayCommitPrecedesCompletion(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.RegisterExecutor(runtimeexecutor.NewAntigravityExecutor(&config.Config{}))
-			auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "antigravity", Status: cliproxyauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: t.Name(), Provider: "antigravity", Status: tosunauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
 			if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 				t.Fatal(errRegister)
 			}

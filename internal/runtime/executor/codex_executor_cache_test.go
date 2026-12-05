@@ -11,8 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -24,7 +24,7 @@ func TestCodexExecutorCacheHelper_OpenAIChatCompletions_StablePromptCacheKeyFrom
 	ctx := context.WithValue(context.Background(), "gin", ginCtx)
 	executor := &CodexExecutor{}
 	rawJSON := []byte(`{"model":"gpt-5.3-codex","stream":true}`)
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-5.3-codex",
 		Payload: []byte(`{"model":"gpt-5.3-codex"}`),
 	}
@@ -73,10 +73,10 @@ func TestCodexExecutorCacheHelper_UsesDerivedSessionUUID(t *testing.T) {
 	t.Parallel()
 
 	executor := &CodexExecutor{}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:    "gpt-5.4",
 		Payload:  []byte(`{"model":"gpt-5.4","messages":[{"role":"user","content":"hello"}]}`),
-		Metadata: map[string]any{cliproxyexecutor.DerivedSessionIDMetadataKey: "ctx:v1:derived-root"},
+		Metadata: map[string]any{tosunexecutor.DerivedSessionIDMetadataKey: "ctx:v1:derived-root"},
 	}
 	expectedKey := helps.DerivedSessionUUID("codex", req.Metadata)
 
@@ -100,7 +100,7 @@ func TestCodexExecutorCacheHelper_ClaudeUsesClaudeCodeSessionID(t *testing.T) {
 	ctx := context.Background()
 	url := "https://example.com/responses"
 	rawJSON := []byte(`{"model":"gpt-5.4","stream":true}`)
-	firstReq := cliproxyexecutor.Request{
+	firstReq := tosunexecutor.Request{
 		Model: "gpt-5.4-claude-cache-session",
 		Payload: []byte(`{
 			"model":"gpt-5.4",
@@ -108,7 +108,7 @@ func TestCodexExecutorCacheHelper_ClaudeUsesClaudeCodeSessionID(t *testing.T) {
 			"messages":[{"role":"user","content":[{"type":"text","text":"first"}]}]
 		}`),
 	}
-	secondReq := cliproxyexecutor.Request{
+	secondReq := tosunexecutor.Request{
 		Model: "gpt-5.4-claude-cache-session",
 		Payload: []byte(`{
 			"model":"gpt-5.4",
@@ -152,7 +152,7 @@ func TestCodexExecutorCacheHelper_ClaudeUsesClaudeCodeSessionID(t *testing.T) {
 
 func TestCodexExecutorCacheHelper_ClaudeRejectsBareUserID(t *testing.T) {
 	executor := &CodexExecutor{}
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "gpt-5.4-claude-cache-bare-user",
 		Payload: []byte(`{"model":"gpt-5.4","metadata":{"user_id":"same-user-across-chats"},"messages":[{"role":"user","content":[{"type":"text","text":"first"}]}]}`),
 	}
@@ -179,7 +179,7 @@ func TestCodexExecutorCacheHelper_ClaudeRejectsBareUserID(t *testing.T) {
 
 func TestApplyCodexHeadersUsesAccountHeaderForOAuth(t *testing.T) {
 	httpReq := httptest.NewRequest("POST", "https://example.com/responses", nil)
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Metadata: map[string]any{"account_id": "acct-1"},
 	}
@@ -199,11 +199,11 @@ func TestCodexExecutorCacheHelper_ClaudeUsesSessionHeader(t *testing.T) {
 	ginCtx.Request.Header.Set(helps.ClaudeCodeSessionHeader, "cache-session-header")
 	ctx := context.WithValue(context.Background(), "gin", ginCtx)
 
-	firstReq := cliproxyexecutor.Request{
+	firstReq := tosunexecutor.Request{
 		Model:   "gpt-5.4-claude-cache-header",
 		Payload: []byte(`{"model":"gpt-5.4","messages":[{"role":"user","content":[{"type":"text","text":"first"}]}]}`),
 	}
-	secondReq := cliproxyexecutor.Request{
+	secondReq := tosunexecutor.Request{
 		Model:   "gpt-5.4-claude-cache-header",
 		Payload: []byte(`{"model":"gpt-5.4","messages":[{"role":"user","content":[{"type":"text","text":"next"}]}]}`),
 	}
@@ -240,7 +240,7 @@ func TestCodexExecutorCacheHelper_ClaudeUsesSessionHeader(t *testing.T) {
 func TestCodexExecutorCacheHelper_ClaudeAgentScopeUsesResolvedModelAcrossHTTPAndWebsocket(t *testing.T) {
 	executor := &CodexExecutor{}
 	url := "https://example.com/responses"
-	req := cliproxyexecutor.Request{
+	req := tosunexecutor.Request{
 		Model:   "requested-alias-high",
 		Payload: []byte(`{"model":"requested-alias","messages":[{"role":"user","content":"hello"}]}`),
 	}

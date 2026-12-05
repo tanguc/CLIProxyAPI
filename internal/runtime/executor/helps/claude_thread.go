@@ -14,12 +14,12 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/tanguc/tosun-gateway/v8/internal/clienterror"
 	"github.com/tanguc/tosun-gateway/v8/internal/kvstore"
-	cliproxysession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunsession "github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 )
 
 const (
 	claudeThreadBetaLimit  = 1024
-	claudeThreadBetaTTL    = cliproxysession.ClaudeThreadStateTTL
+	claudeThreadBetaTTL    = tosunsession.ClaudeThreadStateTTL
 	claudeThreadEventLimit = 52_428_800
 )
 

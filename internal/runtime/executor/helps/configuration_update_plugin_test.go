@@ -12,7 +12,7 @@ import (
 	_ "github.com/tanguc/tosun-gateway/v8/internal/thinking/provider/claude"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/thinking/provider/codex"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -45,8 +45,8 @@ func TestPluginConfigurationUpdateNormalizationIsAuthoritative(t *testing.T) {
 			if !translated.ConfigurationUpdatesChanged {
 				t.Fatal("plugin update edit not reported by translator")
 			}
-			req := cliproxyexecutor.Request{Model: "opaque-route", Payload: []byte(source), Metadata: map[string]any{"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{ID: "opaque-route", Thinking: &registry.ThinkingSupport{Levels: []string{"low", "medium", "high"}}}}}
-			body, errApply := helps.ApplyRequestThinking(translated.Body, req, cliproxyexecutor.Options{}, "openai-response", "codex", "codex", translated.ConfigurationUpdatesChanged)
+			req := tosunexecutor.Request{Model: "opaque-route", Payload: []byte(source), Metadata: map[string]any{"tosun.resolved_api_key_model_info": &registry.ModelInfo{ID: "opaque-route", Thinking: &registry.ThinkingSupport{Levels: []string{"low", "medium", "high"}}}}}
+			body, errApply := helps.ApplyRequestThinking(translated.Body, req, tosunexecutor.Options{}, "openai-response", "codex", "codex", translated.ConfigurationUpdatesChanged)
 			if errApply != nil {
 				t.Fatal(errApply)
 			}
@@ -101,8 +101,8 @@ func TestNativeCrossProtocolTranslationWithoutPluginRetainsSourceUpdate(t *testi
 	if translated.ConfigurationUpdatesChanged {
 		t.Fatal("native translation was incorrectly reported as a plugin edit")
 	}
-	req := cliproxyexecutor.Request{Model: "private-chat", Payload: []byte(source), Metadata: map[string]any{"cliproxy.resolved_api_key_model_info": &registry.ModelInfo{ID: "private-chat", Thinking: &registry.ThinkingSupport{Levels: []string{"low", "medium", "high"}}}}}
-	body, errApply := helps.ApplyRequestThinking(translated.Body, req, cliproxyexecutor.Options{}, "openai-response", "openai", "openai", translated.ConfigurationUpdatesChanged)
+	req := tosunexecutor.Request{Model: "private-chat", Payload: []byte(source), Metadata: map[string]any{"tosun.resolved_api_key_model_info": &registry.ModelInfo{ID: "private-chat", Thinking: &registry.ThinkingSupport{Levels: []string{"low", "medium", "high"}}}}}
+	body, errApply := helps.ApplyRequestThinking(translated.Body, req, tosunexecutor.Options{}, "openai-response", "openai", "openai", translated.ConfigurationUpdatesChanged)
 	if errApply != nil {
 		t.Fatal(errApply)
 	}

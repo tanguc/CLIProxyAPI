@@ -12,8 +12,8 @@ import (
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	internalsignature "github.com/tanguc/tosun-gateway/v8/internal/signature"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -62,11 +62,11 @@ func TestGeminiClaudeCarrierExecutorReplay(t *testing.T) {
 						vertex := NewGeminiVertexExecutor(cfg)
 						execute, executeStream = vertex.Execute, vertex.ExecuteStream
 					}
-					auth := &cliproxyauth.Auth{ID: t.Name(), Provider: backend, Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+					auth := &tosunauth.Auth{ID: t.Name(), Provider: backend, Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
 					request := ojson.NewDocString(`{"model":"gemini-4-carbon","max_tokens":1024,"messages":[{"role":"user","content":"lookup"},{"role":"assistant","content":[{"type":"thinking","thinking":"","signature":""},{"type":"tool_use","id":"call-1","name":"lookup","input":{}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"call-1","content":"ok"}]}]}`)
 					_ = request.Set("messages.1.content.0.signature", signature)
-					req := cliproxyexecutor.Request{Model: "gemini-4-carbon", Payload: request.Bytes()}
-					opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+					req := tosunexecutor.Request{Model: "gemini-4-carbon", Payload: request.Bytes()}
+					opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 					if stream {
 						response, errExecute := executeStream(context.Background(), auth, req, opts)
 						if errExecute != nil {

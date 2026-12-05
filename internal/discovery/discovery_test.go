@@ -258,7 +258,7 @@ func TestValidation_ServiceTypeAndLabels(t *testing.T) {
 	if err := validateServiceType("_ai-gateway._tcp"); err != nil {
 		t.Errorf("expected valid, got: %v", err)
 	}
-	if err := validateServiceType("_cliproxy._tcp"); err != nil {
+	if err := validateServiceType("_tosun._tcp"); err != nil {
 		t.Errorf("expected valid, got: %v", err)
 	}
 

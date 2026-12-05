@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "cliproxy-auth-rust"
+name = "tosun-auth-rust"
 version = "0.1.0"

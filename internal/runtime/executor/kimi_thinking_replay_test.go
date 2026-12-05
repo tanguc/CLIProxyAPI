@@ -11,8 +11,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	internalcache "github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -105,13 +105,13 @@ func TestPrepareKimiThinkingReplayRequestSharesOnlyK3Variants(t *testing.T) {
 	}
 
 	payload := []byte(`{"model":"kimi-k3-256k","messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]}]}`)
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: sessionID,
+			tosunexecutor.ExecutionSessionMetadataKey: sessionID,
 		},
 	}
-	prepared, scope := prepareKimiThinkingReplayRequest(context.Background(), cliproxyexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, opts)
+	prepared, scope := prepareKimiThinkingReplayRequest(context.Background(), tosunexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, opts)
 	if scope.modelFamily != "k3" {
 		t.Fatalf("K3 replay family = %q, want k3", scope.modelFamily)
 	}
@@ -120,7 +120,7 @@ func TestPrepareKimiThinkingReplayRequestSharesOnlyK3Variants(t *testing.T) {
 	}
 
 	k27Payload := []byte(`{"model":"kimi-k2.7-code-highspeed","messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]}]}`)
-	preparedK27, scopeK27 := prepareKimiThinkingReplayRequest(context.Background(), cliproxyexecutor.Request{Model: "kimi-k2.7-code-highspeed", Payload: k27Payload}, opts)
+	preparedK27, scopeK27 := prepareKimiThinkingReplayRequest(context.Background(), tosunexecutor.Request{Model: "kimi-k2.7-code-highspeed", Payload: k27Payload}, opts)
 	if scopeK27.modelFamily != "kimi-for-coding-highspeed" {
 		t.Fatalf("K2.7 replay family = %q, want kimi-for-coding-highspeed", scopeK27.modelFamily)
 	}
@@ -140,17 +140,17 @@ func TestPrepareKimiThinkingReplayRequestSharesK31Variants(t *testing.T) {
 
 			const cached = `[{"type":"thinking","thinking":"reasoning","signature":"kimi-signature"},{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]`
 			payload := []byte(`{"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]}]}`)
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat: sdktranslator.FormatClaude,
 				Metadata: map[string]any{
-					cliproxyexecutor.ExecutionSessionMetadataKey: "k31-family-switch",
+					tosunexecutor.ExecutionSessionMetadataKey: "k31-family-switch",
 				},
 			}
 			ctx := context.Background()
-			_, sourceScope := prepareKimiThinkingReplayRequest(ctx, cliproxyexecutor.Request{Model: models[0], Payload: payload}, opts)
+			_, sourceScope := prepareKimiThinkingReplayRequest(ctx, tosunexecutor.Request{Model: models[0], Payload: payload}, opts)
 			cacheKimiThinkingReplayContent(ctx, sourceScope, []byte(cached))
 
-			prepared, scope := prepareKimiThinkingReplayRequest(ctx, cliproxyexecutor.Request{Model: models[1], Payload: payload}, opts)
+			prepared, scope := prepareKimiThinkingReplayRequest(ctx, tosunexecutor.Request{Model: models[1], Payload: payload}, opts)
 			if scope.modelFamily != "k3.1-pro" || !scope.replayApplied {
 				t.Fatalf("variant switch scope = %+v, want shared K3.1 replay", scope)
 			}
@@ -158,7 +158,7 @@ func TestPrepareKimiThinkingReplayRequestSharesK31Variants(t *testing.T) {
 				t.Fatalf("variant switch did not preserve complete cached content: %s", prepared.Payload)
 			}
 			for _, isolatedModel := range []string{"kimi-k3", "kimi-k3-256k", "kimi-k2.8"} {
-				_, isolatedScope := prepareKimiThinkingReplayRequest(ctx, cliproxyexecutor.Request{Model: isolatedModel, Payload: payload}, opts)
+				_, isolatedScope := prepareKimiThinkingReplayRequest(ctx, tosunexecutor.Request{Model: isolatedModel, Payload: payload}, opts)
 				if isolatedScope.replayApplied {
 					t.Fatalf("%s received K3.1 replay", isolatedModel)
 				}
@@ -172,8 +172,8 @@ func TestKimiThinkingReplayScopeIsolatesClaudeCodeCallers(t *testing.T) {
 	t.Cleanup(internalcache.ClearKimiThinkingReplayCache)
 
 	payload := []byte(`{"model":"kimi-k3","metadata":{"user_id":"{\"session_id\":\"claude-session\"}"},"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]}]}`)
-	req := cliproxyexecutor.Request{Model: "kimi-k3", Payload: payload}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+	req := tosunexecutor.Request{Model: "kimi-k3", Payload: payload}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 	callerAContext := testContextWithAPIKey("caller-a")
 	callerAScope := kimiThinkingReplayScopeFromRequest(callerAContext, req, opts)
 	if !callerAScope.valid() || !strings.Contains(callerAScope.sessionKey, ":claude:claude-session:agent:main") {
@@ -208,7 +208,7 @@ func TestKimiExecutorClaudeNonStreamReplaysThinkingAcrossK3VariantSwitch(t *test
 	const cachedContent = `[{"type":"thinking","thinking":"full reasoning","signature":"kimi-signature"},{"type":"text","text":"Inspecting."},{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]`
 	var upstreamBodies [][]byte
 	callCount := 0
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		body, errRead := io.ReadAll(req.Body)
 		if errRead != nil {
 			return nil, errRead
@@ -227,22 +227,22 @@ func TestKimiExecutorClaudeNonStreamReplaysThinkingAcrossK3VariantSwitch(t *test
 	}))
 
 	executor := NewKimiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
-	opts := cliproxyexecutor.Options{
+	auth := &tosunauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "nonstream-switch",
+			tosunexecutor.ExecutionSessionMetadataKey: "nonstream-switch",
 		},
 	}
 	firstPayload := []byte(`{"model":"kimi-k3-256k","max_tokens":32,"messages":[{"role":"user","content":"inspect"}]}`)
 	opts.OriginalRequest = firstPayload
-	if _, errExecute := executor.Execute(ctx, auth, cliproxyexecutor.Request{Model: "kimi-k3-256k", Payload: firstPayload}, opts); errExecute != nil {
+	if _, errExecute := executor.Execute(ctx, auth, tosunexecutor.Request{Model: "kimi-k3-256k", Payload: firstPayload}, opts); errExecute != nil {
 		t.Fatalf("first Execute() error = %v", errExecute)
 	}
 
 	secondPayload := []byte(`{"model":"kimi-k3","max_tokens":32,"messages":[{"role":"user","content":"inspect"},{"role":"assistant","content":[{"type":"text","text":"Inspecting."},{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"ok"}]}]}`)
 	opts.OriginalRequest = secondPayload
-	if _, errExecute := executor.Execute(ctx, auth, cliproxyexecutor.Request{Model: "kimi-k3", Payload: secondPayload}, opts); errExecute != nil {
+	if _, errExecute := executor.Execute(ctx, auth, tosunexecutor.Request{Model: "kimi-k3", Payload: secondPayload}, opts); errExecute != nil {
 		t.Fatalf("second Execute() error = %v", errExecute)
 	}
 	if len(upstreamBodies) != 2 {
@@ -284,7 +284,7 @@ func TestKimiExecutorClaudeErrorClearsAppliedReplay(t *testing.T) {
 	if !internalcache.CacheKimiThinkingReplayBestEffort(context.Background(), "k3", sessionKey, []byte(cachedContent)) {
 		t.Fatal("failed to seed replay cache")
 	}
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: http.StatusBadRequest,
 			Header:     http.Header{"Content-Type": []string{"application/json"}},
@@ -292,12 +292,12 @@ func TestKimiExecutorClaudeErrorClearsAppliedReplay(t *testing.T) {
 		}, nil
 	}))
 	executor := NewKimiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
+	auth := &tosunauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
 	payload := []byte(`{"model":"kimi-k3-256k","max_tokens":32,"messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"ok"}]}]}`)
-	_, errExecute := executor.Execute(ctx, auth, cliproxyexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, cliproxyexecutor.Options{
+	_, errExecute := executor.Execute(ctx, auth, tosunexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "error-clears-replay",
+			tosunexecutor.ExecutionSessionMetadataKey: "error-clears-replay",
 		},
 	})
 	if errExecute == nil {
@@ -347,7 +347,7 @@ func TestKimiExecutorClaudeStreamReplaysThinkingAcrossK3VariantSwitch(t *testing
 
 	var upstreamBodies [][]byte
 	callCount := 0
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", kimiRoundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		body, errRead := io.ReadAll(req.Body)
 		if errRead != nil {
 			return nil, errRead
@@ -366,17 +366,17 @@ func TestKimiExecutorClaudeStreamReplaysThinkingAcrossK3VariantSwitch(t *testing
 	}))
 
 	executor := NewKimiExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
-	opts := cliproxyexecutor.Options{
+	auth := &tosunauth.Auth{Attributes: map[string]string{}, Metadata: map[string]any{"access_token": "test-token"}}
+	opts := tosunexecutor.Options{
 		Stream:       true,
 		SourceFormat: sdktranslator.FormatClaude,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: "stream-switch",
+			tosunexecutor.ExecutionSessionMetadataKey: "stream-switch",
 		},
 	}
 	firstPayload := []byte(`{"model":"kimi-k3","max_tokens":32,"stream":true,"messages":[{"role":"user","content":"inspect"}]}`)
 	opts.OriginalRequest = firstPayload
-	firstResult, errExecute := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "kimi-k3", Payload: firstPayload}, opts)
+	firstResult, errExecute := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "kimi-k3", Payload: firstPayload}, opts)
 	if errExecute != nil {
 		t.Fatalf("first ExecuteStream() error = %v", errExecute)
 	}
@@ -384,7 +384,7 @@ func TestKimiExecutorClaudeStreamReplaysThinkingAcrossK3VariantSwitch(t *testing
 
 	secondPayload := []byte(`{"model":"kimi-k3-256k","max_tokens":32,"stream":true,"messages":[{"role":"user","content":"inspect"},{"role":"assistant","content":[{"type":"tool_use","id":"toolu_stream","name":"Read","input":{"path":"README.md"}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_stream","content":"ok"}]}]}`)
 	opts.OriginalRequest = secondPayload
-	secondResult, errExecute := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "kimi-k3-256k", Payload: secondPayload}, opts)
+	secondResult, errExecute := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "kimi-k3-256k", Payload: secondPayload}, opts)
 	if errExecute != nil {
 		t.Fatalf("second ExecuteStream() error = %v", errExecute)
 	}
@@ -416,19 +416,19 @@ func TestKimiThinkingReplayUnknownStreamDeltaPreservesPreviousCache(t *testing.T
 		t.Fatal("failed to seed replay cache")
 	}
 	payload := []byte(`{"model":"kimi-k3-256k","messages":[{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"path":"README.md"}}]}]}`)
-	opts := cliproxyexecutor.Options{
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatClaude,
 		Metadata: map[string]any{
-			cliproxyexecutor.ExecutionSessionMetadataKey: sessionID,
+			tosunexecutor.ExecutionSessionMetadataKey: sessionID,
 		},
 	}
-	_, scope := prepareKimiThinkingReplayRequest(context.Background(), cliproxyexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, opts)
+	_, scope := prepareKimiThinkingReplayRequest(context.Background(), tosunexecutor.Request{Model: "kimi-k3-256k", Payload: payload}, opts)
 	if !scope.replayApplied {
 		t.Fatal("expected seeded replay to be applied")
 	}
 
-	chunks := make(chan cliproxyexecutor.StreamChunk, 1)
-	chunks <- cliproxyexecutor.StreamChunk{Payload: []byte(
+	chunks := make(chan tosunexecutor.StreamChunk, 1)
+	chunks <- tosunexecutor.StreamChunk{Payload: []byte(
 		"event: message_start\n" +
 			`data: {"type":"message_start","message":{"id":"msg_1","model":"k3"}}` + "\n\n" +
 			"event: content_block_start\n" +
@@ -441,7 +441,7 @@ func TestKimiThinkingReplayUnknownStreamDeltaPreservesPreviousCache(t *testing.T
 			`data: {"type":"message_stop"}` + "\n\n",
 	)}
 	close(chunks)
-	consumeKimiReplayStream(t, wrapKimiThinkingReplayStream(context.Background(), &cliproxyexecutor.StreamResult{Chunks: chunks}, scope))
+	consumeKimiReplayStream(t, wrapKimiThinkingReplayStream(context.Background(), &tosunexecutor.StreamResult{Chunks: chunks}, scope))
 
 	got, found, errGet := internalcache.GetKimiThinkingReplayRequired(context.Background(), "k3", sessionKey)
 	if errGet != nil || !found || !kimiJSONEqual(got, cached) {
@@ -449,7 +449,7 @@ func TestKimiThinkingReplayUnknownStreamDeltaPreservesPreviousCache(t *testing.T
 	}
 }
 
-func consumeKimiReplayStream(t *testing.T, result *cliproxyexecutor.StreamResult) {
+func consumeKimiReplayStream(t *testing.T, result *tosunexecutor.StreamResult) {
 	t.Helper()
 	if result == nil {
 		t.Fatal("stream result is nil")

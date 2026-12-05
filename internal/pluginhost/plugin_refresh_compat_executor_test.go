@@ -8,9 +8,9 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type stubCompatExecutor struct {
@@ -21,13 +21,13 @@ type stubCompatExecutor struct {
 
 func (e *stubCompatExecutor) Identifier() string { return e.id }
 
-func (e *stubCompatExecutor) Execute(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *stubCompatExecutor) Execute(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (tosunexecutor.Response, error) {
 	e.executeCalls++
-	return cliproxyexecutor.Response{Payload: []byte(`{"ok":true}`)}, nil
+	return tosunexecutor.Response{Payload: []byte(`{"ok":true}`)}, nil
 }
 
-func (e *stubCompatExecutor) ExecuteStream(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
-	return &cliproxyexecutor.StreamResult{}, nil
+func (e *stubCompatExecutor) ExecuteStream(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
+	return &tosunexecutor.StreamResult{}, nil
 }
 
 func (e *stubCompatExecutor) Refresh(_ context.Context, auth *coreauth.Auth) (*coreauth.Auth, error) {
@@ -35,8 +35,8 @@ func (e *stubCompatExecutor) Refresh(_ context.Context, auth *coreauth.Auth) (*c
 	return auth, nil
 }
 
-func (e *stubCompatExecutor) CountTokens(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	return cliproxyexecutor.Response{}, nil
+func (e *stubCompatExecutor) CountTokens(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (tosunexecutor.Response, error) {
+	return tosunexecutor.Response{}, nil
 }
 
 func (e *stubCompatExecutor) HttpRequest(context.Context, *coreauth.Auth, *http.Request) (*http.Response, error) {
@@ -106,7 +106,7 @@ func TestPluginRefreshCompatExecutorDelegatesExecuteAndRefresh(t *testing.T) {
 		},
 	}
 
-	if _, errExecute := wrapped.Execute(context.Background(), auth, cliproxyexecutor.Request{}, cliproxyexecutor.Options{}); errExecute != nil {
+	if _, errExecute := wrapped.Execute(context.Background(), auth, tosunexecutor.Request{}, tosunexecutor.Options{}); errExecute != nil {
 		t.Fatalf("Execute() error = %v", errExecute)
 	}
 	if inner.executeCalls != 1 {

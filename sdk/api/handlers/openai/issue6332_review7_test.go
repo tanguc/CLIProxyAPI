@@ -19,10 +19,10 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 const issue6332ReviewModel = "gemini-3.7-flash"
@@ -31,11 +31,11 @@ func issue6332ToolFrame() string {
 	return `data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"id":"native-call","name":"lookup","args":{"key":"value"}},"thoughtSignature":"` + strings.Repeat("s", 128) + `"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":11,"candidatesTokenCount":22,"totalTokenCount":33}}}` + "\n\n"
 }
 
-func issue6332ReviewBase(t *testing.T, url string) (*handlers.BaseAPIHandler, *cliproxyauth.Manager) {
+func issue6332ReviewBase(t *testing.T, url string) (*handlers.BaseAPIHandler, *tosunauth.Manager) {
 	t.Helper()
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(runtimeexecutor.NewAntigravityExecutor(&config.Config{}))
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "antigravity", Status: cliproxyauth.StatusActive, Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": url}}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: "antigravity", Status: tosunauth.StatusActive, Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": url}}
 	if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 		t.Fatal(errRegister)
 	}
@@ -151,7 +151,7 @@ type issue6332LifecycleTransport struct {
 	firstFrame string
 }
 
-func (rt *issue6332LifecycleTransport) RoundTripperFor(*cliproxyauth.Auth) http.RoundTripper {
+func (rt *issue6332LifecycleTransport) RoundTripperFor(*tosunauth.Auth) http.RoundTripper {
 	return rt
 }
 func (rt *issue6332LifecycleTransport) RoundTrip(r *http.Request) (*http.Response, error) {

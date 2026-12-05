@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/json"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
@@ -97,7 +97,7 @@ func TestClaudeThinkingSignaturesSurviveUpstreamPreparation(t *testing.T) {
 	}
 
 	cfg := &config.Config{}
-	auth := &cliproxyauth.Auth{Metadata: map[string]any{"cloak_mode": "always"}}
+	auth := &tosunauth.Auth{Metadata: map[string]any{"cloak_mode": "always"}}
 
 	cloaked, didCloak, errCloaking := applyCloaking(
 		context.Background(),
@@ -149,7 +149,7 @@ func TestClaudeThinkingSignaturesSurviveSensitiveWordObfuscation(t *testing.T) {
 			Cloak:  &config.CloakConfig{SensitiveWords: []string{sensitive}},
 		}},
 	}
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "key-123"}}
+	auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "key-123"}}
 
 	out, didCloak, errCloaking := applyCloaking(context.Background(), cfg, auth, payload, "key-123", false, true)
 	if errCloaking != nil {

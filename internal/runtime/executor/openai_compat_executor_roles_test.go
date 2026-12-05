@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -36,8 +36,8 @@ func TestOpenAICompatExecutorPreservesResponsesInstructionRoles(t *testing.T) {
 			}))
 			defer server.Close()
 			executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-			auth := &cliproxyauth.Auth{Provider: "openai-compatibility", Attributes: map[string]string{"base_url": server.URL + "/v1", "api_key": "test-key"}}
-			request := cliproxyexecutor.Request{
+			auth := &tosunauth.Auth{Provider: "openai-compatibility", Attributes: map[string]string{"base_url": server.URL + "/v1", "api_key": "test-key"}}
+			request := tosunexecutor.Request{
 				Model: "test-model",
 				Payload: []byte(`{"instructions":"base instructions","input":[
 					{"role":"developer","content":"mode: plan"},
@@ -49,7 +49,7 @@ func TestOpenAICompatExecutorPreservesResponsesInstructionRoles(t *testing.T) {
 					{"role":"user","content":"continue"}
 				],"tools":[{"type":"function","name":"inspect","parameters":{"type":"object","properties":{}}}]}`),
 			}
-			options := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: sdktranslator.FormatOpenAIResponse, Stream: stream}
+			options := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: sdktranslator.FormatOpenAIResponse, Stream: stream}
 			if stream {
 				result, errStream := executor.ExecuteStream(context.Background(), auth, request, options)
 				if errStream != nil {

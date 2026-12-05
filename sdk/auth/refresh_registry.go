@@ -3,7 +3,7 @@ package auth
 import (
 	"time"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func init() {
@@ -20,7 +20,7 @@ func init() {
 }
 
 func registerRefreshLead(provider string, factory func() Authenticator) {
-	cliproxyauth.RegisterRefreshLeadProvider(provider, func() *time.Duration {
+	tosunauth.RegisterRefreshLeadProvider(provider, func() *time.Duration {
 		if factory == nil {
 			return nil
 		}

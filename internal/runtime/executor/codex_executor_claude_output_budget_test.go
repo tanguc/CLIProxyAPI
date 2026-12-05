@@ -12,8 +12,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -41,11 +41,11 @@ func TestCodexClaudeModelSelectionMinimumOutputBudget(t *testing.T) {
 			t.Cleanup(server.Close)
 
 			executor := NewCodexExecutor(&config.Config{})
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gpt-5.6-sol",
 				Payload: []byte(`{"model":"gpt-5.6-sol","max_tokens":1,"messages":[{"role":"user","content":[{"type":"text","text":"Hi","cache_control":{"type":"ephemeral"}}]}]}`),
 			}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
 			if stream {
 				result, errStream := executor.ExecuteStream(context.Background(), codexOAuthTestAuth(server.URL), req, opts)
 				if errStream != nil {
@@ -147,7 +147,7 @@ func TestCodexClaudeOutputBudgetBoundariesAndPayloadRules(t *testing.T) {
 					t.Cleanup(server.Close)
 
 					cfg := &config.Config{Payload: tc.payload}
-					var executor cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+					var executor tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 					if useWebsocket {
 						executor = NewCodexWebsocketsExecutor(cfg)
 					}
@@ -159,8 +159,8 @@ func TestCodexClaudeOutputBudgetBoundariesAndPayloadRules(t *testing.T) {
 					if from == sdktranslator.FormatOpenAIResponse {
 						payload = `{"model":"gpt-5.6-sol"` + tc.field + `,"input":"Hi"}`
 					}
-					req := cliproxyexecutor.Request{Model: "gpt-5.6-sol", Payload: []byte(payload)}
-					opts := cliproxyexecutor.Options{SourceFormat: from, Stream: stream}
+					req := tosunexecutor.Request{Model: "gpt-5.6-sol", Payload: []byte(payload)}
+					opts := tosunexecutor.Options{SourceFormat: from, Stream: stream}
 					auth := codexOAuthTestAuth(server.URL)
 					auth.ID = "codex-output-budget-test"
 					if stream {

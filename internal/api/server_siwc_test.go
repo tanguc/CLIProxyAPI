@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/api/handlers/management"
 	"github.com/tanguc/tosun-gateway/v8/internal/auth/codex"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"golang.org/x/crypto/bcrypt"
 )
 

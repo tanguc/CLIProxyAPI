@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/MoeForge/moego/ojson"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -25,8 +25,8 @@ func TestGeminiVertexGenerateContentInteractionsSSE(t *testing.T) {
 			defer server.Close()
 
 			ctx, exec, auth := issue6258Executor(t, provider, server.URL)
-			req := cliproxyexecutor.Request{Model: "gemini-3.8-flash", Payload: []byte(`{"model":"gemini-3.8-flash","input":"hello"}`)}
-			stream, errStream := exec.ExecuteStream(ctx, auth, req, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatInteractions, ResponseFormat: sdktranslator.FormatInteractions, Stream: true})
+			req := tosunexecutor.Request{Model: "gemini-3.8-flash", Payload: []byte(`{"model":"gemini-3.8-flash","input":"hello"}`)}
+			stream, errStream := exec.ExecuteStream(ctx, auth, req, tosunexecutor.Options{SourceFormat: sdktranslator.FormatInteractions, ResponseFormat: sdktranslator.FormatInteractions, Stream: true})
 			if errStream != nil {
 				t.Fatalf("ExecuteStream: %v", errStream)
 			}

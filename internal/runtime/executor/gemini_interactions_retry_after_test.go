@@ -15,8 +15,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -35,8 +35,8 @@ const issue7565RetryInfoBody = `{
 }`
 
 func TestGeminiInteractions429HonorsRetryAfterCooldown_Issue7565(t *testing.T) {
-	cliproxyauth.SetQuotaCooldownDisabled(false)
-	t.Cleanup(func() { cliproxyauth.SetQuotaCooldownDisabled(false) })
+	tosunauth.SetQuotaCooldownDisabled(false)
+	t.Cleanup(func() { tosunauth.SetQuotaCooldownDisabled(false) })
 
 	const model = "gemini-4-hydrogen"
 
@@ -94,7 +94,7 @@ func TestGeminiInteractions429HonorsRetryAfterCooldown_Issue7565(t *testing.T) {
 				defer server.Close()
 
 				cfg := &config.Config{DisableCooling: false}
-				manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+				manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 				manager.SetConfig(cfg)
 				manager.SetRetryConfig(0, 0, 0)
 				manager.RegisterExecutor(NewGeminiInteractionsExecutor(cfg))
@@ -103,10 +103,10 @@ func TestGeminiInteractions429HonorsRetryAfterCooldown_Issue7565(t *testing.T) {
 				registry.GetGlobalRegistry().RegisterClient(authID, "gemini-interactions", []*registry.ModelInfo{{ID: model}})
 				t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(authID) })
 
-				_, errRegister := manager.Register(context.Background(), &cliproxyauth.Auth{
+				_, errRegister := manager.Register(context.Background(), &tosunauth.Auth{
 					ID:       authID,
 					Provider: "gemini-interactions",
-					Status:   cliproxyauth.StatusActive,
+					Status:   tosunauth.StatusActive,
 					Attributes: map[string]string{
 						"api_key":  "synthetic-interactions-key",
 						"base_url": server.URL,
@@ -116,11 +116,11 @@ func TestGeminiInteractions429HonorsRetryAfterCooldown_Issue7565(t *testing.T) {
 					t.Fatalf("Register() error = %v", errRegister)
 				}
 
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   model,
 					Payload: []byte(`{"model":"gemini-4-hydrogen","input":"hello"}`),
 				}
-				opts := cliproxyexecutor.Options{
+				opts := tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatInteractions,
 					ResponseFormat: sdktranslator.FormatInteractions,
 					Stream:         mode.stream,
@@ -162,14 +162,14 @@ func TestGeminiInteractions429HonorsRetryAfterCooldown_Issue7565(t *testing.T) {
 				if gotRecover := state.Quota.NextRecoverAt.Sub(beforeCall); gotRecover < variant.wantMinDur {
 					t.Fatalf("Quota.NextRecoverAt delay = %v, want >= %v", gotRecover, variant.wantMinDur)
 				}
-				if cliproxyauth.IsAuthAvailableForModel(gotAuth, model, beforeCall.Add(20*time.Minute)) {
+				if tosunauth.IsAuthAvailableForModel(gotAuth, model, beforeCall.Add(20*time.Minute)) {
 					t.Fatal("auth unexpectedly available 20m into a 2190s cooldown")
 				}
-				if !cliproxyauth.IsAuthAvailableForModel(gotAuth, model, beforeCall.Add(38*time.Minute)) {
+				if !tosunauth.IsAuthAvailableForModel(gotAuth, model, beforeCall.Add(38*time.Minute)) {
 					t.Fatal("auth still blocked after 38m, want recovered")
 				}
 
-				safeRetryHdr := cliproxyauth.SafeResponseHeaders(firstErr).Get("Retry-After")
+				safeRetryHdr := tosunauth.SafeResponseHeaders(firstErr).Get("Retry-After")
 				secs, errParseHdr := strconv.Atoi(safeRetryHdr)
 				if errParseHdr != nil || time.Duration(secs)*time.Second < variant.wantMinDur {
 					t.Fatalf("SafeResponseHeaders Retry-After = %q, want integer seconds >= %v", safeRetryHdr, variant.wantMinDur)
@@ -234,7 +234,7 @@ func TestGeminiAndVertexExecutors429PropagateRetryAfter_Issue7565(t *testing.T) 
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	t.Cleanup(transport.CloseIdleConnections)
-	redirectCtx := context.WithValue(context.Background(), "cliproxy.roundtripper", issue6258RedirectTransport{
+	redirectCtx := context.WithValue(context.Background(), "tosun.roundtripper", issue6258RedirectTransport{
 		target: targetURL,
 		base:   transport,
 	})
@@ -250,16 +250,16 @@ func TestGeminiAndVertexExecutors429PropagateRetryAfter_Issue7565(t *testing.T) 
 	}
 
 	gemExec := NewGeminiExecutor(&config.Config{})
-	gemAuth := &cliproxyauth.Auth{
+	gemAuth := &tosunauth.Auth{
 		ID:         "gem-apikey",
 		Provider:   "gemini",
 		Attributes: map[string]string{"api_key": "k", "base_url": server.URL},
 	}
-	gemReq := cliproxyexecutor.Request{
+	gemReq := tosunexecutor.Request{
 		Model:   "gemini-2.5-pro",
 		Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
 	}
-	gemOpts := cliproxyexecutor.Options{
+	gemOpts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatGemini,
 		ResponseFormat: sdktranslator.FormatGemini,
 	}
@@ -280,12 +280,12 @@ func TestGeminiAndVertexExecutors429PropagateRetryAfter_Issue7565(t *testing.T) 
 	})
 
 	vtxExec := NewGeminiVertexExecutor(&config.Config{})
-	vtxKeyAuth := &cliproxyauth.Auth{
+	vtxKeyAuth := &tosunauth.Auth{
 		ID:         "vtx-apikey",
 		Provider:   "vertex",
 		Attributes: map[string]string{"api_key": "vk", "base_url": server.URL, "interactions": "true"},
 	}
-	vtxSAAuth := &cliproxyauth.Auth{
+	vtxSAAuth := &tosunauth.Auth{
 		ID:       "vtx-sa",
 		Provider: "vertex",
 		Metadata: map[string]any{
@@ -295,11 +295,11 @@ func TestGeminiAndVertexExecutors429PropagateRetryAfter_Issue7565(t *testing.T) 
 			"service_account": saMap,
 		},
 	}
-	vtxInterReq := cliproxyexecutor.Request{
+	vtxInterReq := tosunexecutor.Request{
 		Model:   "gemini-4-hydrogen",
 		Payload: []byte(`{"model":"gemini-4-hydrogen","input":"hi"}`),
 	}
-	vtxInterOpts := cliproxyexecutor.Options{
+	vtxInterOpts := tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 	}

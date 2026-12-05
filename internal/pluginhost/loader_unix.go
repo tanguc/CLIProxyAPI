@@ -131,8 +131,8 @@ import (
 )
 
 const (
-	pluginDlopenProbeEnv       = "CLIPROXY_PLUGIN_DLOPEN_PROBE"
-	pluginDlopenProbeStatusEnv = "CLIPROXY_PLUGIN_DLOPEN_PROBE_STATUS"
+	pluginDlopenProbeEnv       = "TOSUN_PLUGIN_DLOPEN_PROBE"
+	pluginDlopenProbeStatusEnv = "TOSUN_PLUGIN_DLOPEN_PROBE_STATUS"
 	probeStatusStarted         = "started"
 	probeStatusLoaded          = "loaded"
 	probeStatusDlopenNull      = "dlopen_null"
@@ -465,7 +465,7 @@ func probePluginLibrary(sourcePath, loadPath string) error {
 	if errStatusDir != nil {
 		statusDir = os.TempDir()
 	}
-	statusFile, errStatus := os.CreateTemp(statusDir, ".cliproxy-probe-*.status")
+	statusFile, errStatus := os.CreateTemp(statusDir, ".tosun-probe-*.status")
 	if errStatus != nil {
 		return fmt.Errorf("dlopen %s: create preflight probe status file: %w", sourcePath, errStatus)
 	}

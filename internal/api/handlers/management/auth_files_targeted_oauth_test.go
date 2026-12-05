@@ -19,8 +19,8 @@ import (
 	metaauth "github.com/tanguc/tosun-gateway/v8/internal/auth/meta"
 	xaiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -1009,30 +1009,30 @@ type recordingRefreshVerifyExecutor struct {
 }
 
 func (e *recordingRefreshVerifyExecutor) Identifier() string { return "antigravity" }
-func (e *recordingRefreshVerifyExecutor) Execute(_ context.Context, _ *coreauth.Auth, req cliproxyexecutor.Request, _ cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *recordingRefreshVerifyExecutor) Execute(_ context.Context, _ *coreauth.Auth, req tosunexecutor.Request, _ tosunexecutor.Options) (tosunexecutor.Response, error) {
 	e.calls++
 	e.lastModel = req.Model
 	if e.err != nil {
-		return cliproxyexecutor.Response{}, e.err
+		return tosunexecutor.Response{}, e.err
 	}
-	return cliproxyexecutor.Response{Payload: []byte(`{"id":"resp_ok"}`)}, nil
+	return tosunexecutor.Response{Payload: []byte(`{"id":"resp_ok"}`)}, nil
 }
-func (e *recordingRefreshVerifyExecutor) ExecuteStream(_ context.Context, _ *coreauth.Auth, req cliproxyexecutor.Request, _ cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error) {
+func (e *recordingRefreshVerifyExecutor) ExecuteStream(_ context.Context, _ *coreauth.Auth, req tosunexecutor.Request, _ tosunexecutor.Options) (*tosunexecutor.StreamResult, error) {
 	e.calls++
 	e.lastModel = req.Model
 	if e.err != nil {
 		return nil, e.err
 	}
-	ch := make(chan cliproxyexecutor.StreamChunk, 1)
-	ch <- cliproxyexecutor.StreamChunk{Payload: []byte("data: {\"type\":\"response.completed\"}\n\n")}
+	ch := make(chan tosunexecutor.StreamChunk, 1)
+	ch <- tosunexecutor.StreamChunk{Payload: []byte("data: {\"type\":\"response.completed\"}\n\n")}
 	close(ch)
-	return &cliproxyexecutor.StreamResult{Chunks: ch}, nil
+	return &tosunexecutor.StreamResult{Chunks: ch}, nil
 }
 func (e *recordingRefreshVerifyExecutor) Refresh(_ context.Context, auth *coreauth.Auth) (*coreauth.Auth, error) {
 	return auth, nil
 }
-func (e *recordingRefreshVerifyExecutor) CountTokens(context.Context, *coreauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	return cliproxyexecutor.Response{}, nil
+func (e *recordingRefreshVerifyExecutor) CountTokens(context.Context, *coreauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (tosunexecutor.Response, error) {
+	return tosunexecutor.Response{}, nil
 }
 func (e *recordingRefreshVerifyExecutor) HttpRequest(context.Context, *coreauth.Auth, *http.Request) (*http.Response, error) {
 	return nil, nil

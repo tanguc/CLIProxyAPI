@@ -19,9 +19,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
 	"github.com/tanguc/tosun-gateway/v8/sdk/proxyutil"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	"golang.org/x/net/proxy"
 )
 
@@ -31,7 +31,7 @@ const (
 	codexResponsesWebsocketHandshakeTO     = 30 * time.Second
 )
 
-func (e *CodexWebsocketsExecutor) dialCodexWebsocket(ctx context.Context, auth *cliproxyauth.Auth, wsURL string, headers http.Header) (*websocket.Conn, *websocketConnectionCloser, *http.Response, error) {
+func (e *CodexWebsocketsExecutor) dialCodexWebsocket(ctx context.Context, auth *tosunauth.Auth, wsURL string, headers http.Header) (*websocket.Conn, *websocketConnectionCloser, *http.Response, error) {
 	dialer := newProxyAwareWebsocketDialer(ctx, e.cfg, auth)
 	dialer.HandshakeTimeout = codexResponsesWebsocketHandshakeTO
 	dialer.EnableCompression = true
@@ -40,7 +40,7 @@ func (e *CodexWebsocketsExecutor) dialCodexWebsocket(ctx context.Context, auth *
 	}
 	conn, resp, err := dialer.DialContext(ctx, wsURL, headers)
 	if err != nil {
-		cliproxyexecutor.MarkUpstreamAttempt(ctx)
+		tosunexecutor.MarkUpstreamAttempt(ctx)
 	}
 	closer := newWebsocketConnectionCloser(conn)
 	if conn != nil {
@@ -105,7 +105,7 @@ func shouldRetryCodexWebsocketSend(err error) bool {
 	if err == nil {
 		return false
 	}
-	var requestErr cliproxyexecutor.RequestScopedError
+	var requestErr tosunexecutor.RequestScopedError
 	return !errors.As(err, &requestErr) || !requestErr.IsRequestScoped()
 }
 
@@ -135,7 +135,7 @@ func mapCodexWebsocketReadError(err error) error {
 // the turn error that keeps the downstream websocket open. Status, policy and other
 // close codes are returned unchanged and keep ending the downstream socket.
 func codexWebsocketTurnTransportError(err error) error {
-	if err == nil || cliproxyexecutor.IsUpstreamWebsocketTurnError(err) {
+	if err == nil || tosunexecutor.IsUpstreamWebsocketTurnError(err) {
 		return err
 	}
 	var status interface{ StatusCode() int }
@@ -153,12 +153,12 @@ func codexWebsocketTurnTransportError(err error) error {
 		!errors.Is(err, syscall.EPIPE) {
 		return err
 	}
-	return &cliproxyexecutor.UpstreamWebsocketTurnError{Cause: err}
+	return &tosunexecutor.UpstreamWebsocketTurnError{Cause: err}
 }
 
 // codexWebsocketTurnEventID lets a lost turn's error carry the create's event_id.
 func codexWebsocketTurnEventID(err error, payload []byte) error {
-	var turnErr *cliproxyexecutor.UpstreamWebsocketTurnError
+	var turnErr *tosunexecutor.UpstreamWebsocketTurnError
 	if !errors.As(err, &turnErr) || turnErr.EventID != "" {
 		return err
 	}
@@ -246,8 +246,8 @@ func readCodexWebsocketMessage(ctx context.Context, sess *codexWebsocketSession,
 	}
 }
 
-func executionProxyURL(ctx context.Context, cfg *config.Config, auth *cliproxyauth.Auth) string {
-	proxyURL := cliproxyexecutor.RequestProxyURL(ctx)
+func executionProxyURL(ctx context.Context, cfg *config.Config, auth *tosunauth.Auth) string {
+	proxyURL := tosunexecutor.RequestProxyURL(ctx)
 	if proxyURL == "" && auth != nil {
 		proxyURL = strings.TrimSpace(auth.ProxyURL)
 	}
@@ -257,7 +257,7 @@ func executionProxyURL(ctx context.Context, cfg *config.Config, auth *cliproxyau
 	return proxyURL
 }
 
-func newProxyAwareWebsocketDialer(ctx context.Context, cfg *config.Config, auth *cliproxyauth.Auth) *websocket.Dialer {
+func newProxyAwareWebsocketDialer(ctx context.Context, cfg *config.Config, auth *tosunauth.Auth) *websocket.Dialer {
 	dialer := &websocket.Dialer{
 		Proxy:             http.ProxyFromEnvironment,
 		HandshakeTimeout:  codexResponsesWebsocketHandshakeTO,

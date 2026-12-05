@@ -22,10 +22,10 @@ import (
 	runtimeexecutor "github.com/tanguc/tosun-gateway/v8/internal/runtime/executor"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
 	sdkconfig "github.com/tanguc/tosun-gateway/v8/sdk/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 type issue6332Capture struct {
@@ -121,10 +121,10 @@ func TestIssue6332AntigravityResponsesDelivery(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.RegisterExecutor(runtimeexecutor.NewAntigravityExecutor(&config.Config{}))
-			auth := &cliproxyauth.Auth{
-				ID: t.Name(), Provider: "antigravity", Status: cliproxyauth.StatusActive, ProxyURL: "direct",
+			auth := &tosunauth.Auth{
+				ID: t.Name(), Provider: "antigravity", Status: tosunauth.StatusActive, ProxyURL: "direct",
 				Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL},
 			}
 			if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
@@ -306,9 +306,9 @@ func TestIssue6332ReasoningReplayTwoTurns(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.RegisterExecutor(runtimeexecutor.NewAntigravityExecutor(&config.Config{}))
-			auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "antigravity", Status: cliproxyauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: t.Name(), Provider: "antigravity", Status: tosunauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
 			if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 				t.Fatal(errRegister)
 			}
@@ -406,9 +406,9 @@ func TestIssue6332NativeGeminiCompletedWithoutEOF(t *testing.T) {
 	}))
 	defer server.Close()
 	defer close(release)
-	manager := cliproxyauth.NewManager(nil, nil, nil)
+	manager := tosunauth.NewManager(nil, nil, nil)
 	manager.RegisterExecutor(runtimeexecutor.NewGeminiExecutor(&config.Config{}))
-	auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "gemini", Status: cliproxyauth.StatusActive, ProxyURL: "direct", Attributes: map[string]string{"api_key": "token", "base_url": server.URL}}
+	auth := &tosunauth.Auth{ID: t.Name(), Provider: "gemini", Status: tosunauth.StatusActive, ProxyURL: "direct", Attributes: map[string]string{"api_key": "token", "base_url": server.URL}}
 	if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 		t.Fatal(errRegister)
 	}
@@ -506,9 +506,9 @@ func TestIssue6332HTTPReentrantReplayDelivery(t *testing.T) {
 				_, _ = io.WriteString(w, `data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"hello"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":11,"candidatesTokenCount":22,"totalTokenCount":33}}}`+"\n\n")
 			}))
 			defer server.Close()
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.RegisterExecutor(runtimeexecutor.NewAntigravityExecutor(&config.Config{}))
-			auth := &cliproxyauth.Auth{ID: t.Name(), Provider: "antigravity", Status: cliproxyauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
+			auth := &tosunauth.Auth{ID: t.Name(), Provider: "antigravity", Status: tosunauth.StatusActive, ProxyURL: "direct", Metadata: map[string]any{"access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339), "project_id": "project"}, Attributes: map[string]string{"base_url": server.URL}}
 			if _, errRegister := manager.Register(context.Background(), auth); errRegister != nil {
 				t.Fatal(errRegister)
 			}

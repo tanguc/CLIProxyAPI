@@ -19,9 +19,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 	"google.golang.org/protobuf/encoding/protowire"
 )
@@ -155,33 +155,33 @@ func TestIssue7442_DevinEmptyCompletionFailsOverWithoutCredentialCooldown(t *tes
 				defer server.Close()
 
 				cfg := &config.Config{DisableCooling: false}
-				manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+				manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 				manager.SetConfig(cfg)
 				manager.SetRetryConfig(0, 0, 0)
 				manager.RegisterExecutor(NewDevinExecutor(cfg))
 
 				const model = "devin/swe-2"
-				badAuth := &cliproxyauth.Auth{
+				badAuth := &tosunauth.Auth{
 					ID:       prefix + "-bad",
 					Provider: "devin",
-					Status:   cliproxyauth.StatusActive,
+					Status:   tosunauth.StatusActive,
 					Attributes: map[string]string{
 						"api_key":  "bad-token",
 						"base_url": server.URL,
 						"priority": "10",
 					},
 				}
-				goodAuth := &cliproxyauth.Auth{
+				goodAuth := &tosunauth.Auth{
 					ID:       prefix + "-good",
 					Provider: "devin",
-					Status:   cliproxyauth.StatusActive,
+					Status:   tosunauth.StatusActive,
 					Attributes: map[string]string{
 						"api_key":  "good-token",
 						"base_url": server.URL,
 						"priority": "5",
 					},
 				}
-				for _, candidate := range []*cliproxyauth.Auth{badAuth, goodAuth} {
+				for _, candidate := range []*tosunauth.Auth{badAuth, goodAuth} {
 					registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: model}})
 					id := candidate.ID
 					t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
@@ -201,8 +201,8 @@ func TestIssue7442_DevinEmptyCompletionFailsOverWithoutCredentialCooldown(t *tes
 				default:
 					rawReq = []byte(fmt.Sprintf(`{"model":%q,"stream":%t,"messages":[{"role":"user","content":"hello"}]}`, model, stream))
 				}
-				req := cliproxyexecutor.Request{Model: model, Payload: rawReq}
-				opts := cliproxyexecutor.Options{
+				req := tosunexecutor.Request{Model: model, Payload: rawReq}
+				opts := tosunexecutor.Options{
 					Stream:          stream,
 					SourceFormat:    clientFormat,
 					ResponseFormat:  clientFormat,
@@ -242,7 +242,7 @@ func TestIssue7442_DevinEmptyCompletionFailsOverWithoutCredentialCooldown(t *tes
 					t.Fatalf("missing registered auth %s", badAuth.ID)
 				}
 				now := time.Now()
-				if gotBad.Unavailable || !gotBad.NextRetryAfter.IsZero() || !cliproxyauth.IsAuthAvailableForModel(gotBad, model, now) {
+				if gotBad.Unavailable || !gotBad.NextRetryAfter.IsZero() || !tosunauth.IsAuthAvailableForModel(gotBad, model, now) {
 					t.Fatalf("dead-slot failure cooled healthy credential %s: unavailable=%v nextRetryAfter=%v modelStates=%+v",
 						badAuth.ID, gotBad.Unavailable, gotBad.NextRetryAfter, gotBad.ModelStates)
 				}
@@ -329,37 +329,37 @@ func TestIssue7442_DevinAllDeadCredentialsFailOverToFallbackProviderLayerWithout
 				},
 			}
 
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 			manager.SetConfig(cfg)
 			manager.SetRetryConfig(0, 0, 0)
 			manager.RegisterExecutor(NewDevinExecutor(cfg))
 			manager.RegisterExecutor(NewOpenAICompatExecutor("openai-compatibility", cfg))
 
 			prefix := "issue7442-layer-" + uuid.NewString()
-			devinAuth1 := &cliproxyauth.Auth{
+			devinAuth1 := &tosunauth.Auth{
 				ID:       prefix + "-devin-1",
 				Provider: "devin",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"api_key":  "d1",
 					"base_url": devinServer.URL,
 					"priority": "20",
 				},
 			}
-			devinAuth2 := &cliproxyauth.Auth{
+			devinAuth2 := &tosunauth.Auth{
 				ID:       prefix + "-devin-2",
 				Provider: "devin",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"api_key":  "d2",
 					"base_url": devinServer.URL,
 					"priority": "15",
 				},
 			}
-			fallbackAuth := &cliproxyauth.Auth{
+			fallbackAuth := &tosunauth.Auth{
 				ID:       prefix + "-fb",
 				Provider: "openai-compatibility",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"api_key":  "fb-key",
 					"base_url": fallbackServer.URL,
@@ -367,7 +367,7 @@ func TestIssue7442_DevinAllDeadCredentialsFailOverToFallbackProviderLayerWithout
 				},
 			}
 
-			for _, candidate := range []*cliproxyauth.Auth{devinAuth1, devinAuth2} {
+			for _, candidate := range []*tosunauth.Auth{devinAuth1, devinAuth2} {
 				registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: "devin/swe-2"}, {ID: routeModel}})
 				id := candidate.ID
 				t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
@@ -382,8 +382,8 @@ func TestIssue7442_DevinAllDeadCredentialsFailOverToFallbackProviderLayerWithout
 			}
 
 			rawReq := []byte(fmt.Sprintf(`{"model":%q,"stream":%t,"messages":[{"role":"user","content":"hello"}]}`, routeModel, stream))
-			req := cliproxyexecutor.Request{Model: routeModel, Payload: rawReq}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: routeModel, Payload: rawReq}
+			opts := tosunexecutor.Options{
 				Stream:          stream,
 				SourceFormat:    sdktranslator.FormatOpenAI,
 				ResponseFormat:  sdktranslator.FormatOpenAI,
@@ -423,7 +423,7 @@ func TestIssue7442_DevinAllDeadCredentialsFailOverToFallbackProviderLayerWithout
 				if !ok || got == nil {
 					t.Fatalf("missing auth %s", id)
 				}
-				if got.Unavailable || !got.NextRetryAfter.IsZero() || !cliproxyauth.IsAuthAvailableForModel(got, "devin/swe-2", now) {
+				if got.Unavailable || !got.NextRetryAfter.IsZero() || !tosunauth.IsAuthAvailableForModel(got, "devin/swe-2", now) {
 					t.Fatalf("Devin credential %s was cooled by dead upstream slot: unavailable=%v nextRetryAfter=%v modelStates=%+v",
 						id, got.Unavailable, got.NextRetryAfter, got.ModelStates)
 				}
@@ -465,7 +465,7 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 
 		cfg := &config.Config{}
 		exec := NewDevinExecutor(cfg)
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       prefix + "-auth",
 			Provider: "devin",
 			Attributes: map[string]string{
@@ -479,8 +479,8 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 		defer cancel()
 
 		rawReq := []byte(`{"model":"devin/swe-2","stream":true,"messages":[{"role":"user","content":"hello"}]}`)
-		req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
+		opts := tosunexecutor.Options{
 			Stream:          true,
 			SourceFormat:    sdktranslator.FormatOpenAI,
 			ResponseFormat:  sdktranslator.FormatOpenAI,
@@ -558,7 +558,7 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 
 		cfg := &config.Config{}
 		exec := NewDevinExecutor(cfg)
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       prefix + "-auth",
 			Provider: "devin",
 			Attributes: map[string]string{
@@ -572,8 +572,8 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 		defer cancel()
 
 		rawReq := []byte(`{"model":"devin/swe-2","stream":true,"input":[{"role":"user","content":"hello"}]}`)
-		req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
+		opts := tosunexecutor.Options{
 			Stream:          true,
 			SourceFormat:    sdktranslator.FormatInteractions,
 			ResponseFormat:  sdktranslator.FormatInteractions,
@@ -650,7 +650,7 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 
 		cfg := &config.Config{}
 		exec := NewDevinExecutor(cfg)
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       prefix + "-auth",
 			Provider: "devin",
 			Attributes: map[string]string{
@@ -664,8 +664,8 @@ func TestIssue7442_DevinDanglingStreamCanceledDoesNotEmitCompletedOrRecordSucces
 		defer cancel()
 
 		rawReq := []byte(`{"model":"devin/swe-2","stream":true,"input":[{"role":"user","content":"hello"}]}`)
-		req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "devin/swe-2", Payload: rawReq}
+		opts := tosunexecutor.Options{
 			Stream:          true,
 			SourceFormat:    sdktranslator.FormatInteractions,
 			ResponseFormat:  sdktranslator.FormatInteractions,
@@ -753,26 +753,26 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 				defer server.Close()
 
 				cfg := &config.Config{DisableCooling: false}
-				manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+				manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 				manager.SetConfig(cfg)
 				manager.SetRetryConfig(0, 0, 0)
 				manager.RegisterExecutor(NewDevinExecutor(cfg))
 
 				const model = "devin/swe-2"
 				prefix := "issue7442-patch-" + uuid.NewString()
-				badAuth := &cliproxyauth.Auth{
+				badAuth := &tosunauth.Auth{
 					ID:         prefix + "-bad",
 					Provider:   "devin",
-					Status:     cliproxyauth.StatusActive,
+					Status:     tosunauth.StatusActive,
 					Attributes: map[string]string{"api_key": "bad-patch", "base_url": server.URL, "priority": "10"},
 				}
-				goodAuth := &cliproxyauth.Auth{
+				goodAuth := &tosunauth.Auth{
 					ID:         prefix + "-good",
 					Provider:   "devin",
-					Status:     cliproxyauth.StatusActive,
+					Status:     tosunauth.StatusActive,
 					Attributes: map[string]string{"api_key": "good-patch", "base_url": server.URL, "priority": "5"},
 				}
-				for _, candidate := range []*cliproxyauth.Auth{badAuth, goodAuth} {
+				for _, candidate := range []*tosunauth.Auth{badAuth, goodAuth} {
 					registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: model}})
 					id := candidate.ID
 					t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
@@ -781,8 +781,8 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 					}
 				}
 
-				req := cliproxyexecutor.Request{Model: model, Payload: []byte(task6PatchRequest)}
-				opts := cliproxyexecutor.Options{
+				req := tosunexecutor.Request{Model: model, Payload: []byte(task6PatchRequest)}
+				opts := tosunexecutor.Options{
 					Stream:          stream,
 					SourceFormat:    sdktranslator.FormatOpenAIResponse,
 					ResponseFormat:  sdktranslator.FormatOpenAIResponse,
@@ -837,13 +837,13 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 			defer server.Close()
 
 			exec := NewDevinExecutor(&config.Config{})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:         "issue7442-patch-429-" + mode,
 				Provider:   "devin",
 				Attributes: map[string]string{"api_key": "tok", "base_url": server.URL},
 			}
-			req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
+			opts := tosunexecutor.Options{
 				Stream:          stream,
 				SourceFormat:    sdktranslator.FormatOpenAIResponse,
 				ResponseFormat:  sdktranslator.FormatOpenAIResponse,
@@ -873,7 +873,7 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 			if strings.Contains(gotErr.Error(), helps.ApplyPatchUpstreamErrorMessage) {
 				t.Fatalf("trailer 429 was masked as apply_patch error: %v", gotErr)
 			}
-			var status cliproxyexecutor.StatusError
+			var status tosunexecutor.StatusError
 			if !errors.As(gotErr, &status) || status.StatusCode() != http.StatusTooManyRequests {
 				t.Fatalf("status error = %T (%v), want 429", gotErr, gotErr)
 			}
@@ -897,26 +897,26 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 			defer server.Close()
 
 			cfg := &config.Config{DisableCooling: false}
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 			manager.SetConfig(cfg)
 			manager.SetRetryConfig(0, 0, 0)
 			manager.RegisterExecutor(NewDevinExecutor(cfg))
 
 			const model = "devin/swe-2"
 			prefix := "issue7442-truncpatch-" + uuid.NewString()
-			auth1 := &cliproxyauth.Auth{
+			auth1 := &tosunauth.Auth{
 				ID:         prefix + "-1",
 				Provider:   "devin",
-				Status:     cliproxyauth.StatusActive,
+				Status:     tosunauth.StatusActive,
 				Attributes: map[string]string{"api_key": "tp1", "base_url": server.URL, "priority": "10"},
 			}
-			auth2 := &cliproxyauth.Auth{
+			auth2 := &tosunauth.Auth{
 				ID:         prefix + "-2",
 				Provider:   "devin",
-				Status:     cliproxyauth.StatusActive,
+				Status:     tosunauth.StatusActive,
 				Attributes: map[string]string{"api_key": "tp2", "base_url": server.URL, "priority": "5"},
 			}
-			for _, candidate := range []*cliproxyauth.Auth{auth1, auth2} {
+			for _, candidate := range []*tosunauth.Auth{auth1, auth2} {
 				registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: model}})
 				id := candidate.ID
 				t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
@@ -925,8 +925,8 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 				}
 			}
 
-			req := cliproxyexecutor.Request{Model: model, Payload: []byte(task6PatchRequest)}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: model, Payload: []byte(task6PatchRequest)}
+			opts := tosunexecutor.Options{
 				Stream:          stream,
 				SourceFormat:    sdktranslator.FormatOpenAIResponse,
 				ResponseFormat:  sdktranslator.FormatOpenAIResponse,
@@ -949,7 +949,7 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 				_, gotErr = manager.Execute(context.Background(), []string{"devin"}, req, opts)
 			}
 			assertTask6PatchError(t, gotErr)
-			var truncErr cliproxyexecutor.StreamTruncatedError
+			var truncErr tosunexecutor.StreamTruncatedError
 			if !errors.As(gotErr, &truncErr) || !truncErr.IsStreamTruncated() {
 				t.Fatalf("gotErr = %T (%v), want IsStreamTruncated()==true", gotErr, gotErr)
 			}
@@ -1004,13 +1004,13 @@ func TestIssue7442_DevinDeclaredApplyPatchPreservesEmptyCompletionAndQuotaErrors
 				defer server.Close()
 
 				exec := NewDevinExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID:         prefix + "-auth",
 					Provider:   "devin",
 					Attributes: map[string]string{"api_key": "pu", "base_url": server.URL},
 				}
-				req := cliproxyexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
-				opts := cliproxyexecutor.Options{
+				req := tosunexecutor.Request{Model: "devin/swe-2", Payload: []byte(task6PatchRequest)}
+				opts := tosunexecutor.Options{
 					Stream:          stream,
 					SourceFormat:    sdktranslator.FormatOpenAIResponse,
 					ResponseFormat:  sdktranslator.FormatOpenAIResponse,
@@ -1063,7 +1063,7 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		defer server.Close()
 
 		cfg := &config.Config{DisableCooling: false}
-		manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+		manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 		manager.SetConfig(cfg)
 		manager.SetRetryConfig(0, 0, 0)
 		manager.RegisterExecutor(NewDevinExecutor(cfg))
@@ -1071,10 +1071,10 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		const model = "devin/swe-2"
 		prefix := "issue7442-exhaust-" + uuid.NewString()
 		for i, prio := range []string{"10", "5"} {
-			candidate := &cliproxyauth.Auth{
+			candidate := &tosunauth.Auth{
 				ID:         fmt.Sprintf("%s-%d", prefix, i),
 				Provider:   "devin",
-				Status:     cliproxyauth.StatusActive,
+				Status:     tosunauth.StatusActive,
 				Attributes: map[string]string{"api_key": fmt.Sprintf("k%d", i), "base_url": server.URL, "priority": prio},
 			}
 			registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: model}})
@@ -1086,8 +1086,8 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		}
 
 		rawReq := []byte(`{"model":"devin/swe-2","stream":true,"messages":[{"role":"user","content":"hello"}]}`)
-		req := cliproxyexecutor.Request{Model: model, Payload: rawReq}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: model, Payload: rawReq}
+		opts := tosunexecutor.Options{
 			Stream:          true,
 			SourceFormat:    sdktranslator.FormatOpenAI,
 			ResponseFormat:  sdktranslator.FormatOpenAI,
@@ -1109,7 +1109,7 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		if finalStreamErr == nil {
 			t.Fatal("expected 502 error when all Devin credentials return empty completion, got nil")
 		}
-		var statusErr cliproxyexecutor.StatusError
+		var statusErr tosunexecutor.StatusError
 		if !errors.As(finalStreamErr, &statusErr) || statusErr.StatusCode() != http.StatusBadGateway {
 			t.Fatalf("finalStreamErr = %T (%v), want HTTP 502 StatusError", finalStreamErr, finalStreamErr)
 		}
@@ -1150,7 +1150,7 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 				},
 			},
 		}
-		manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+		manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 		manager.SetConfig(cfg)
 		manager.SetRetryConfig(0, 0, 0)
 		manager.RegisterExecutor(NewDevinExecutor(cfg))
@@ -1158,10 +1158,10 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		const model = "devin/swe-2"
 		prefix := "issue7442-stoprule-" + uuid.NewString()
 		for i, prio := range []string{"10", "5"} {
-			candidate := &cliproxyauth.Auth{
+			candidate := &tosunauth.Auth{
 				ID:       fmt.Sprintf("%s-%d", prefix, i),
 				Provider: "devin",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Attributes: map[string]string{
 					"auth_kind": "oauth",
 					"base_url":  server.URL,
@@ -1180,8 +1180,8 @@ func TestIssue7442_DevinEmptyCompletionExhaustedReturns502AndSupportsRequestScop
 		}
 
 		rawReq := []byte(`{"model":"devin/swe-2","stream":true,"messages":[{"role":"user","content":"hello"}]}`)
-		req := cliproxyexecutor.Request{Model: model, Payload: rawReq}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: model, Payload: rawReq}
+		opts := tosunexecutor.Options{
 			Stream:          true,
 			SourceFormat:    sdktranslator.FormatOpenAI,
 			ResponseFormat:  sdktranslator.FormatOpenAI,
@@ -1216,26 +1216,26 @@ func TestIssue7442_DevinPartialOutputPrematureEOFIsStreamTruncatedWithoutReplayO
 	defer server.Close()
 
 	cfg := &config.Config{DisableCooling: false}
-	manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+	manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 	manager.SetConfig(cfg)
 	manager.SetRetryConfig(0, 0, 0)
 	manager.RegisterExecutor(NewDevinExecutor(cfg))
 
 	const model = "devin/swe-2"
 	prefix := "issue7442-partial-" + uuid.NewString()
-	auth1 := &cliproxyauth.Auth{
+	auth1 := &tosunauth.Auth{
 		ID:         prefix + "-1",
 		Provider:   "devin",
-		Status:     cliproxyauth.StatusActive,
+		Status:     tosunauth.StatusActive,
 		Attributes: map[string]string{"api_key": "p1", "base_url": server.URL, "priority": "10"},
 	}
-	auth2 := &cliproxyauth.Auth{
+	auth2 := &tosunauth.Auth{
 		ID:         prefix + "-2",
 		Provider:   "devin",
-		Status:     cliproxyauth.StatusActive,
+		Status:     tosunauth.StatusActive,
 		Attributes: map[string]string{"api_key": "p2", "base_url": server.URL, "priority": "5"},
 	}
-	for _, candidate := range []*cliproxyauth.Auth{auth1, auth2} {
+	for _, candidate := range []*tosunauth.Auth{auth1, auth2} {
 		registry.GetGlobalRegistry().RegisterClient(candidate.ID, "devin", []*registry.ModelInfo{{ID: model}})
 		id := candidate.ID
 		t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
@@ -1277,8 +1277,8 @@ func TestIssue7442_DevinPartialOutputPrematureEOFIsStreamTruncatedWithoutReplayO
 					default:
 						rawReq = []byte(fmt.Sprintf(`{"model":"devin/swe-2","stream":%t,"messages":[{"role":"user","content":"hello"}]}`, stream))
 					}
-					req := cliproxyexecutor.Request{Model: model, Payload: rawReq}
-					opts := cliproxyexecutor.Options{
+					req := tosunexecutor.Request{Model: model, Payload: rawReq}
+					opts := tosunexecutor.Options{
 						Stream:          stream,
 						SourceFormat:    clientFormat,
 						ResponseFormat:  clientFormat,
@@ -1303,7 +1303,7 @@ func TestIssue7442_DevinPartialOutputPrematureEOFIsStreamTruncatedWithoutReplayO
 					if gotErr == nil {
 						t.Fatal("expected truncated error on premature EOF after partial output, got nil")
 					}
-					var truncErr cliproxyexecutor.StreamTruncatedError
+					var truncErr tosunexecutor.StreamTruncatedError
 					if !errors.As(gotErr, &truncErr) || !truncErr.IsStreamTruncated() {
 						t.Fatalf("gotErr = %T (%v), want StreamTruncatedError", gotErr, gotErr)
 					}

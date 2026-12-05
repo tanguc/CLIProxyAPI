@@ -14,8 +14,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/wsrelay"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -29,13 +29,13 @@ func assertZeroOutputTransientTransportError(t *testing.T, label string, err err
 		t.Fatalf("%s: StatusCode() = %v (err=%T %v), want 502", label, sc, err, err)
 	}
 	var ec interface{ ErrorCode() string }
-	if !errors.As(err, &ec) || ec.ErrorCode() != cliproxyauth.ErrorCodeTransientTransport {
+	if !errors.As(err, &ec) || ec.ErrorCode() != tosunauth.ErrorCodeTransientTransport {
 		t.Fatalf("%s: ErrorCode() = %q (err=%T %v), want %q", label, func() string {
 			if ec == nil {
 				return ""
 			}
 			return ec.ErrorCode()
-		}(), err, err, cliproxyauth.ErrorCodeTransientTransport)
+		}(), err, err, tosunauth.ErrorCodeTransientTransport)
 	}
 }
 
@@ -65,7 +65,7 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 		defer server.Close()
 
 		exec := NewAntigravityExecutor(&config.Config{})
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "ag-issue7571-unit",
 			Provider: "antigravity",
 			Metadata: map[string]any{
@@ -77,20 +77,20 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 		}
 
 		// 1. Standard non-stream Execute path.
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-hydrogen",
 			Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-hydrogen", false),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		})
 		assertZeroOutputTransientTransportError(t, "antigravity.Execute", errExec)
 
 		// 2. Claude-family non-stream executeClaudeNonStream path (gemini-3-pro + FormatClaude).
-		_, errClaudeExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errClaudeExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-pro",
 			Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "gemini-3-pro", false),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatClaude,
 			ResponseFormat: sdktranslator.FormatClaude,
 		})
@@ -107,10 +107,10 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 			{name: "stream_post_thought_claude", mode: "post_thought", format: sdktranslator.FormatClaude},
 		} {
 			mode = streamCase.mode
-			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+			streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "gemini-4-hydrogen",
 				Payload: issue7513RequestPayload(streamCase.format, "gemini-4-hydrogen", true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   streamCase.format,
 				ResponseFormat: streamCase.format,
 				Stream:         true,
@@ -149,19 +149,19 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 
 			ctx, exec, auth := issue7513GeminiOrVertexExecutor(t, provider, server.URL, "issue7571-"+provider)
 
-			_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+			_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", false),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatGemini,
 				ResponseFormat: sdktranslator.FormatGemini,
 			})
 			assertZeroOutputTransientTransportError(t, provider+".Execute", errExec)
 
-			streamRes, errStream := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			streamRes, errStream := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatGemini,
 				ResponseFormat: sdktranslator.FormatGemini,
 				Stream:         true,
@@ -243,21 +243,21 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 		}()
 
 		exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-		auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio"}
+		auth := &tosunauth.Auth{ID: authID, Provider: "aistudio"}
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", false),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		})
 		assertZeroOutputTransientTransportError(t, "aistudio.Execute", errExec)
 
-		streamRes, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+		streamRes, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-4-argon",
 			Payload: issue7513RequestPayload(sdktranslator.FormatGemini, "gemini-4-argon", true),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 			Stream:         true,
@@ -287,14 +287,14 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 		defer server.Close()
 
 		cfg := &config.Config{}
-		manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+		manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 		manager.RegisterExecutor(NewAntigravityExecutor(cfg))
 
 		model := "gemini-4-hydrogen-issue7571-mgr"
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "ag-issue7571-mgr",
 			Provider: "antigravity",
-			Status:   cliproxyauth.StatusActive,
+			Status:   tosunauth.StatusActive,
 			Metadata: map[string]any{
 				"access_token": "token-ag",
 				"expired":      time.Now().Add(24 * time.Hour).Format(time.RFC3339),
@@ -310,10 +310,10 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 			registry.GetGlobalRegistry().UnregisterClient(auth.ID)
 		})
 
-		_, errExec := manager.Execute(context.Background(), []string{"antigravity"}, cliproxyexecutor.Request{
+		_, errExec := manager.Execute(context.Background(), []string{"antigravity"}, tosunexecutor.Request{
 			Model:   model,
 			Payload: issue7513RequestPayload(sdktranslator.FormatGemini, model, false),
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatGemini,
 		})
@@ -361,14 +361,14 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 			defer server.Close()
 
 			exec := NewAntigravityExecutor(&config.Config{})
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 			manager.RegisterExecutor(exec)
 
 			model := "gemini-4-hydrogen"
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       "ag-issue7571-grounding",
 				Provider: "antigravity",
-				Status:   cliproxyauth.StatusActive,
+				Status:   tosunauth.StatusActive,
 				Metadata: map[string]any{
 					"access_token": "token-ag",
 					"expired":      time.Now().Add(24 * time.Hour).Format(time.RFC3339),
@@ -386,10 +386,10 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 
 			// Non-stream via manager (standard + Claude-family executeClaudeNonStream).
 			for _, m := range []string{model, "gemini-3-pro"} {
-				_, errExec := manager.Execute(context.Background(), []string{"antigravity"}, cliproxyexecutor.Request{
+				_, errExec := manager.Execute(context.Background(), []string{"antigravity"}, tosunexecutor.Request{
 					Model:   m,
 					Payload: issue7513RequestPayload(sdktranslator.FormatClaude, m, false),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatClaude,
 					ResponseFormat: sdktranslator.FormatClaude,
 				})
@@ -397,10 +397,10 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 			}
 
 			// Stream via manager.
-			streamRes, errStream := manager.ExecuteStream(context.Background(), []string{"antigravity"}, cliproxyexecutor.Request{
+			streamRes, errStream := manager.ExecuteStream(context.Background(), []string{"antigravity"}, tosunexecutor.Request{
 				Model:   model,
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, model, true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,
@@ -441,9 +441,9 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 				defer server.Close()
 
 				ctx, exec, auth := issue7513GeminiOrVertexExecutor(t, provider, server.URL, "issue7571-grounding-"+provider)
-				manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+				manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 				manager.RegisterExecutor(exec)
-				auth.Status = cliproxyauth.StatusActive
+				auth.Status = tosunauth.StatusActive
 				if _, errReg := manager.Register(ctx, auth); errReg != nil {
 					t.Fatalf("Register() error = %v", errReg)
 				}
@@ -452,19 +452,19 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 					registry.GetGlobalRegistry().UnregisterClient(auth.ID)
 				})
 
-				_, errExec := manager.Execute(ctx, []string{auth.Provider}, cliproxyexecutor.Request{
+				_, errExec := manager.Execute(ctx, []string{auth.Provider}, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "gemini-4-argon", false),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatClaude,
 					ResponseFormat: sdktranslator.FormatClaude,
 				})
 				assertZeroOutputTransientTransportError(t, provider+".grounding.Execute", errExec)
 
-				streamRes, errStream := manager.ExecuteStream(ctx, []string{auth.Provider}, cliproxyexecutor.Request{
+				streamRes, errStream := manager.ExecuteStream(ctx, []string{auth.Provider}, tosunexecutor.Request{
 					Model:   "gemini-4-argon",
 					Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "gemini-4-argon", true),
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatClaude,
 					ResponseFormat: sdktranslator.FormatClaude,
 					Stream:         true,
@@ -550,9 +550,9 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 			}()
 
 			exec := NewAIStudioExecutor(&config.Config{}, "aistudio", relay)
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 			manager.RegisterExecutor(exec)
-			auth := &cliproxyauth.Auth{ID: authID, Provider: "aistudio", Status: cliproxyauth.StatusActive}
+			auth := &tosunauth.Auth{ID: authID, Provider: "aistudio", Status: tosunauth.StatusActive}
 			if _, errReg := manager.Register(context.Background(), auth); errReg != nil {
 				t.Fatalf("Register() error = %v", errReg)
 			}
@@ -561,19 +561,19 @@ func TestIssue7571_GeminiFamilyZeroOutputCarriesTransientTransportAndSkipsCooldo
 				registry.GetGlobalRegistry().UnregisterClient(auth.ID)
 			})
 
-			_, errExec := manager.Execute(context.Background(), []string{"aistudio"}, cliproxyexecutor.Request{
+			_, errExec := manager.Execute(context.Background(), []string{"aistudio"}, tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "gemini-4-argon", false),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 			})
 			assertZeroOutputTransientTransportError(t, "aistudio.grounding.Execute", errExec)
 
-			streamRes, errStream := manager.ExecuteStream(context.Background(), []string{"aistudio"}, cliproxyexecutor.Request{
+			streamRes, errStream := manager.ExecuteStream(context.Background(), []string{"aistudio"}, tosunexecutor.Request{
 				Model:   "gemini-4-argon",
 				Payload: issue7513RequestPayload(sdktranslator.FormatClaude, "gemini-4-argon", true),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatClaude,
 				ResponseFormat: sdktranslator.FormatClaude,
 				Stream:         true,

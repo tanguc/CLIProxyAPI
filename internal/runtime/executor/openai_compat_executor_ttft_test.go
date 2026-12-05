@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	coreusage "github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -101,17 +101,17 @@ func TestOpenAICompatExecutorStreamTTFTWaitsForEffectiveToken(t *testing.T) {
 						Request:    req,
 					}, nil
 				})
-				ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+				ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 				ctx = coreusage.WithRequestedModelAlias(ctx, alias)
 				executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-				auth := &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "http://example.invalid/v1"}}
+				auth := &tosunauth.Auth{Attributes: map[string]string{"base_url": "http://example.invalid/v1"}}
 				payload := []byte(`{"model":"glm-5.3-flash-unc","messages":[{"role":"user","content":"hello"}]}`)
 				if tt.format == sdktranslator.FormatOpenAIResponse {
 					payload = []byte(`{"model":"glm-5.3-flash-unc","input":"hello","tools":[{"type":"function","name":"lookup","parameters":{"type":"object","properties":{"query":{"type":"string"}}}}]}`)
 				}
-				result, errExecute := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+				result, errExecute := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{
 					Model: "glm-5.3-flash-unc", Payload: payload,
-				}, cliproxyexecutor.Options{SourceFormat: tt.format, Stream: true})
+				}, tosunexecutor.Options{SourceFormat: tt.format, Stream: true})
 				if errExecute != nil {
 					t.Fatalf("ExecuteStream: %v", errExecute)
 				}
@@ -156,13 +156,13 @@ func TestOpenAICompatExecutorStreamTTFTErrorFallback(t *testing.T) {
 				Request:    req,
 			}, nil
 		})
-		ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+		ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 		ctx = coreusage.WithRequestedModelAlias(ctx, alias)
 		executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-		auth := &cliproxyauth.Auth{Attributes: map[string]string{"base_url": "http://example.invalid/v1"}}
-		_, errExecute := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+		auth := &tosunauth.Auth{Attributes: map[string]string{"base_url": "http://example.invalid/v1"}}
+		_, errExecute := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{
 			Model: "glm-5.3-flash-unc", Payload: []byte(`{"model":"glm-5.3-flash-unc","messages":[{"role":"user","content":"hello"}]}`),
-		}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, Stream: true})
+		}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, Stream: true})
 		if errExecute == nil {
 			t.Fatal("expected rate limit error")
 		}

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -91,11 +91,11 @@ func TestOpenAICompatExecutorPropagatesRetryAfter(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	executor := NewOpenAICompatExecutor("openai-compatibility", &config.Config{})
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"base_url": server.URL + "/v1",
 		"api_key":  "test",
 	}}
-	request := cliproxyexecutor.Request{
+	request := tosunexecutor.Request{
 		Model:   "compatible-model",
 		Payload: []byte(`{"model":"compatible-model","messages":[{"role":"user","content":"hi"}]}`),
 	}
@@ -106,7 +106,7 @@ func TestOpenAICompatExecutorPropagatesRetryAfter(t *testing.T) {
 		{
 			name: "nonstream",
 			invoke: func() error {
-				_, errExecute := executor.Execute(context.Background(), auth, request, cliproxyexecutor.Options{
+				_, errExecute := executor.Execute(context.Background(), auth, request, tosunexecutor.Options{
 					SourceFormat: sdktranslator.FromString("openai"),
 				})
 				return errExecute
@@ -115,7 +115,7 @@ func TestOpenAICompatExecutorPropagatesRetryAfter(t *testing.T) {
 		{
 			name: "stream bootstrap",
 			invoke: func() error {
-				_, errExecute := executor.ExecuteStream(context.Background(), auth, request, cliproxyexecutor.Options{
+				_, errExecute := executor.ExecuteStream(context.Background(), auth, request, tosunexecutor.Options{
 					SourceFormat: sdktranslator.FromString("openai"),
 					Stream:       true,
 				})

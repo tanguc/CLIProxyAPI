@@ -11,8 +11,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -55,10 +55,10 @@ func TestMetaExecutor_ChatAudioReachesUpstream(t *testing.T) {
 				defer server.Close()
 
 				exec := NewMetaExecutor(&config.Config{})
-				auth := &cliproxyauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
+				auth := &tosunauth.Auth{Provider: "meta", Attributes: map[string]string{"api_key": "test-key", "base_url": server.URL}}
 				payload := []byte(fmt.Sprintf(`{"model":"muse-ember-1.0","messages":[{"role":"user","content":[{"type":"text","text":"Transcribe this audio."},{"type":"input_audio","input_audio":{"data":"YXVkaW8=","format":%q}}]}]}`, format))
-				req := cliproxyexecutor.Request{Model: "muse-ember-1.0", Payload: payload}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, Stream: stream}
+				req := tosunexecutor.Request{Model: "muse-ember-1.0", Payload: payload}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI, Stream: stream}
 				if stream {
 					result, err := exec.ExecuteStream(context.Background(), auth, req, opts)
 					if err != nil {

@@ -10,7 +10,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/cache"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/signature/signaturetest"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityFirstRefreshPreservesSignatureCacheScope(t *testing.T) {
@@ -19,7 +19,7 @@ func TestAntigravityFirstRefreshPreservesSignatureCacheScope(t *testing.T) {
 	cache.ClearSignatureCache("")
 	t.Cleanup(func() { cache.ClearSignatureCache("") })
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID: "ag-first-refresh",
 		Metadata: map[string]any{
 			"access_token":  "a1",
@@ -44,7 +44,7 @@ func TestAntigravityFirstRefreshPreservesSignatureCacheScope(t *testing.T) {
 			Request:    req,
 		}, nil
 	})
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", transport)
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", transport)
 	refreshed, errRefresh := NewAntigravityExecutor(&config.Config{}).refreshTokenWithOptions(ctx, auth, ctx, false)
 	if errRefresh != nil {
 		t.Fatalf("refreshTokenWithOptions() error = %v", errRefresh)

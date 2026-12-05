@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
-func newIssue7753AntigravityAuth(id, baseURL string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func newIssue7753AntigravityAuth(id, baseURL string) *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:         id,
 		Provider:   "antigravity",
 		Attributes: map[string]string{"base_url": baseURL},
@@ -28,7 +28,7 @@ func newIssue7753AntigravityAuth(id, baseURL string) *cliproxyauth.Auth {
 	}
 }
 
-func issue7753TransportKey(cfg *config.Config, auth *cliproxyauth.Auth) antigravityTransportKey {
+func issue7753TransportKey(cfg *config.Config, auth *tosunauth.Auth) antigravityTransportKey {
 	settings := resolveAntigravityPoolSettings(cfg)
 	return antigravityTransportKey{
 		credential:          antigravityTransportScope(auth),
@@ -56,10 +56,10 @@ func TestAntigravityIssue7753_ExecuteStreamPendingJSONRecoversAfterMalformedBlan
 	auth := newIssue7753AntigravityAuth("issue7753-stream-blank", server.URL)
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-	result, errExec := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExec := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -101,10 +101,10 @@ func TestAntigravityIssue7753_ExecuteStreamPendingJSONIgnoresNonDataLinesDuringM
 	auth := newIssue7753AntigravityAuth("issue7753-stream-nondata", server.URL)
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-	result, errExec := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExec := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -166,10 +166,10 @@ func TestAntigravityIssue7753_ClaudeNonStreamPendingJSONRecoversAfterMalformedAn
 			auth := newIssue7753AntigravityAuth("issue7753-nonstream-"+tc.wantText, server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-			resp, errExec := exec.executeClaudeNonStream(context.Background(), auth, cliproxyexecutor.Request{
+			resp, errExec := exec.executeClaudeNonStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			})
@@ -202,14 +202,14 @@ func TestAntigravityIssue7753_ClaudeNonStreamMidStream429CreditsExhausted(t *tes
 	auth := newIssue7753AntigravityAuth("issue7753-nonstream-429-credits", server.URL)
 	t.Cleanup(func() {
 		closeAntigravityAuthIdleTransports(auth)
-		cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+		tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 	})
 
-	ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-	_, errExec := exec.executeClaudeNonStream(ctx, auth, cliproxyexecutor.Request{
+	ctx := tosunauth.WithAntigravityCredits(context.Background())
+	_, errExec := exec.executeClaudeNonStream(ctx, auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -231,7 +231,7 @@ func TestAntigravityIssue7753_ClaudeNonStreamMidStream429CreditsExhausted(t *tes
 	if !okState || !state.PermanentlyDisabled || !state.ExplicitBalanceExhausted {
 		t.Fatalf("credits failure state = %+v, want PermanentlyDisabled=true ExplicitBalanceExhausted=true", state)
 	}
-	hint, okHint := cliproxyauth.GetAntigravityCreditsHint(auth.ID)
+	hint, okHint := tosunauth.GetAntigravityCreditsHint(auth.ID)
 	if !okHint || !hint.Known || hint.Available {
 		t.Fatalf("credits hint = %+v (ok=%v), want Known=true Available=false", hint, okHint)
 	}
@@ -258,10 +258,10 @@ func TestAntigravityIssue7753_ClaudeNonStreamMidStream429ShortCooldownAndRetryAf
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
 	model := "claude-sonnet-4-6"
-	_, errExec := exec.executeClaudeNonStream(context.Background(), auth, cliproxyexecutor.Request{
+	_, errExec := exec.executeClaudeNonStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   model,
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -336,10 +336,10 @@ func TestAntigravityIssue7753_ClaudeNonStreamMidStreamNon403ErrorsSurfaced(t *te
 			auth := newIssue7753AntigravityAuth("issue7753-nonstream-err-"+tc.name, server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-			_, errExec := exec.executeClaudeNonStream(context.Background(), auth, cliproxyexecutor.Request{
+			_, errExec := exec.executeClaudeNonStream(context.Background(), auth, tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			})
@@ -375,10 +375,10 @@ func TestAntigravityIssue7753_ExecuteStreamMidStream429ShortCooldownBookkeeping(
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
 	model := "claude-sonnet-4-6"
-	result, errExec := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExec := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   model,
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -436,14 +436,14 @@ func TestAntigravityIssue7753_ExecuteStreamMidStream429CreditsExhaustedBookkeepi
 	auth := newIssue7753AntigravityAuth("issue7753-stream-429-credits", server.URL)
 	t.Cleanup(func() {
 		closeAntigravityAuthIdleTransports(auth)
-		cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+		tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 	})
 
-	ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-	result, errExec := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	ctx := tosunauth.WithAntigravityCredits(context.Background())
+	result, errExec := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -472,7 +472,7 @@ func TestAntigravityIssue7753_ExecuteStreamMidStream429CreditsExhaustedBookkeepi
 	if !okState || !state.PermanentlyDisabled || !state.ExplicitBalanceExhausted {
 		t.Fatalf("credits failure state = %+v, want PermanentlyDisabled=true ExplicitBalanceExhausted=true", state)
 	}
-	hint, okHint := cliproxyauth.GetAntigravityCreditsHint(auth.ID)
+	hint, okHint := tosunauth.GetAntigravityCreditsHint(auth.ID)
 	if !okHint || !hint.Known || hint.Available {
 		t.Fatalf("credits hint = %+v (ok=%v), want Known=true Available=false", hint, okHint)
 	}
@@ -502,10 +502,10 @@ func TestAntigravityIssue7753_ExecuteStreamMidStream429HomeKVError(t *testing.T)
 	auth := newIssue7753AntigravityAuth("issue7753-stream-429-kv-err", server.URL)
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-	result, errExec := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+	result, errExec := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -547,14 +547,14 @@ func TestAntigravityIssue7753_ExecuteClaudeFormatMidStream429NotDegradedTo502(t 
 	auth := newIssue7753AntigravityAuth("issue7753-exec-claude-429", server.URL)
 	t.Cleanup(func() {
 		closeAntigravityAuthIdleTransports(auth)
-		cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+		tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 	})
 
-	ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-	_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+	ctx := tosunauth.WithAntigravityCredits(context.Background())
+	_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"model":"claude-sonnet-4-6","max_tokens":16,"messages":[{"role":"user","content":"hi"}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatClaude,
 		ResponseFormat: sdktranslator.FormatClaude,
 	})
@@ -591,10 +591,10 @@ func TestAntigravityIssue7753_ClaudeNonStreamMidStream429HomeKVError(t *testing.
 	auth := newIssue7753AntigravityAuth("issue7753-nonstream-429-kv-err", server.URL)
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-	_, errExec := exec.executeClaudeNonStream(context.Background(), auth, cliproxyexecutor.Request{
+	_, errExec := exec.executeClaudeNonStream(context.Background(), auth, tosunexecutor.Request{
 		Model:   "claude-sonnet-4-6",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -633,11 +633,11 @@ func TestAntigravityIssue7753_MidStream429RespectsDisableCooling(t *testing.T) {
 			auth := newIssue7753AntigravityAuth("issue7753-disable-cool-"+name, server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			}
@@ -691,16 +691,16 @@ func TestAntigravityIssue7753_MidStreamErrorPreservesPriorCreditsFailureState(t 
 			auth := newIssue7753AntigravityAuth("issue7753-preserve-credits-"+name, server.URL)
 			t.Cleanup(func() {
 				closeAntigravityAuthIdleTransports(auth)
-				cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 			})
 
 			markAntigravityCreditsPermanentlyDisabled(auth)
-			ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-			req := cliproxyexecutor.Request{
+			ctx := tosunauth.WithAntigravityCredits(context.Background())
+			req := tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			}
@@ -744,11 +744,11 @@ func TestAntigravityIssue7753_MidStreamNullErrorIgnored(t *testing.T) {
 			auth := newIssue7753AntigravityAuth("issue7753-null-err-"+name, server.URL)
 			t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			}
@@ -808,17 +808,17 @@ func TestAntigravityIssue7753_MetadataFollowedByMidStream429PreservesCreditsFail
 			auth := newIssue7753AntigravityAuth("issue7753-meta-then-429-"+name, server.URL)
 			t.Cleanup(func() {
 				closeAntigravityAuthIdleTransports(auth)
-				cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 			})
 
 			markAntigravityCreditsPermanentlyDisabled(auth)
-			ctx := cliproxyauth.WithAntigravityCredits(context.Background())
+			ctx := tosunauth.WithAntigravityCredits(context.Background())
 			model := "claude-sonnet-4-6"
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   model,
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			}
@@ -850,7 +850,7 @@ func TestAntigravityIssue7753_MetadataFollowedByMidStream429PreservesCreditsFail
 			if !okState || !state.PermanentlyDisabled || !state.ExplicitBalanceExhausted {
 				t.Fatalf("credits failure state = %+v, want PermanentlyDisabled=true ExplicitBalanceExhausted=true", state)
 			}
-			hint, okHint := cliproxyauth.GetAntigravityCreditsHint(auth.ID)
+			hint, okHint := tosunauth.GetAntigravityCreditsHint(auth.ID)
 			if !okHint || !hint.Known || hint.Available {
 				t.Fatalf("credits hint = %+v (ok=%v), want Known=true Available=false preserved", hint, okHint)
 			}
@@ -893,16 +893,16 @@ func TestAntigravityIssue7753_ConfirmedSuccessClearsPriorCreditsFailureState(t *
 			auth := newIssue7753AntigravityAuth("issue7753-success-clears-credits-"+name, server.URL)
 			t.Cleanup(func() {
 				closeAntigravityAuthIdleTransports(auth)
-				cliproxyauth.SetAntigravityCreditsHint(auth.ID, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHint(auth.ID, tosunauth.AntigravityCreditsHint{})
 			})
 
 			markAntigravityCreditsPermanentlyDisabled(auth)
-			ctx := cliproxyauth.WithAntigravityCredits(context.Background())
-			req := cliproxyexecutor.Request{
+			ctx := tosunauth.WithAntigravityCredits(context.Background())
+			req := tosunexecutor.Request{
 				Model:   "claude-sonnet-4-6",
 				Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatAntigravity,
 				ResponseFormat: sdktranslator.FormatAntigravity,
 			}

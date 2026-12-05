@@ -12,8 +12,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -309,7 +309,7 @@ func TestIssue7600CodexWebsocketsExecuteStreamPreservesOverloadRetryAfter(t *tes
 					StreamBootstrapBuffering: tc.buffering,
 				},
 			})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:       "codex-issue7600",
 				Provider: "codex",
 				Attributes: map[string]string{
@@ -318,11 +318,11 @@ func TestIssue7600CodexWebsocketsExecuteStreamPreservesOverloadRetryAfter(t *tes
 					"api_key":    "sk-test",
 				},
 			}
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   "gpt-6.1-sol",
 				Payload: []byte(`{"model":"gpt-6.1-sol","input":[{"type":"message","id":"msg-1"}]}`),
 			}
-			opts := cliproxyexecutor.Options{
+			opts := tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FromString("openai-response"),
 				ResponseFormat: sdktranslator.FromString("openai-response"),
 				Stream:         true,
@@ -408,21 +408,21 @@ func TestIssue7600ManagerAppliesNestedOverloadCooldownInsteadOf60sFallback(t *te
 			StreamBootstrapBuffering: false,
 		},
 	}
-	manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+	manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 	manager.RegisterExecutor(NewCodexWebsocketsExecutor(cfg))
 
 	model := "gpt-6.1-sol-issue7600-mgr"
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "codex-issue7600-mgr",
 		Provider: "codex",
-		Status:   cliproxyauth.StatusActive,
+		Status:   tosunauth.StatusActive,
 		Attributes: map[string]string{
 			"base_url":   server.URL,
 			"websockets": "true",
 			"api_key":    "sk-test",
 		},
 	}
-	if _, errReg := manager.Register(cliproxyauth.WithSkipPersist(context.Background()), auth); errReg != nil {
+	if _, errReg := manager.Register(tosunauth.WithSkipPersist(context.Background()), auth); errReg != nil {
 		t.Fatalf("Register() error = %v", errReg)
 	}
 	registry.GetGlobalRegistry().RegisterClient(auth.ID, auth.Provider, []*registry.ModelInfo{{ID: model}})
@@ -431,10 +431,10 @@ func TestIssue7600ManagerAppliesNestedOverloadCooldownInsteadOf60sFallback(t *te
 	})
 
 	before := time.Now()
-	result, errStream := manager.ExecuteStream(context.Background(), []string{"codex"}, cliproxyexecutor.Request{
+	result, errStream := manager.ExecuteStream(context.Background(), []string{"codex"}, tosunexecutor.Request{
 		Model:   model,
 		Payload: []byte(`{"model":"gpt-6.1-sol-issue7600-mgr","input":[{"type":"message","id":"msg-1"}]}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FromString("openai-response"),
 		ResponseFormat: sdktranslator.FromString("openai-response"),
 		Stream:         true,

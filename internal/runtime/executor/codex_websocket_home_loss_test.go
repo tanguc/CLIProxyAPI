@@ -18,9 +18,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers/openai"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executionregistry"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/executionregistry"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // completedWriteBarrierListener holds the first downstream frame carrying response.completed
@@ -78,7 +78,7 @@ func (d *homeLossDispatcher) RPopAuthWithConstraints(ctx context.Context, model,
 type homeLossFixture struct {
 	dials, creates atomic.Int32
 	dispatcher     *homeLossDispatcher
-	manager        *cliproxyauth.Manager
+	manager        *tosunauth.Manager
 	registry       *executionregistry.Registry
 	barrier        *completedWriteBarrierListener
 	client         *websocket.Conn
@@ -134,7 +134,7 @@ func newHomeLossFixture(t *testing.T) *homeLossFixture {
 	cfg := &config.Config{Home: config.HomeConfig{Enabled: true}, SDKConfig: config.SDKConfig{DisableImageGeneration: config.DisableImageGenerationAll}}
 	exec := NewCodexAutoExecutor(cfg)
 	exec.wsExec.store = &codexWebsocketSessionStore{sessions: make(map[string]*codexWebsocketSession)}
-	f.manager = cliproxyauth.NewManager(nil, nil, nil)
+	f.manager = tosunauth.NewManager(nil, nil, nil)
 	f.manager.SetConfig(cfg)
 	f.manager.SetRetryConfig(0, 0, 0)
 	f.manager.RegisterExecutor(exec)
@@ -253,18 +253,18 @@ func TestCodexHomeUpstreamLossDoesNotReplay(t *testing.T) {
 
 	var lossEpoch atomic.Uint64
 	lossEpoch.Store(1)
-	staleContCtx := cliproxyexecutor.WithWebsocketInputEpoch(
-		cliproxyexecutor.WithRequiredUpstreamWebsocket(cliproxyexecutor.WithDownstreamWebsocket(context.Background())),
+	staleContCtx := tosunexecutor.WithWebsocketInputEpoch(
+		tosunexecutor.WithRequiredUpstreamWebsocket(tosunexecutor.WithDownstreamWebsocket(context.Background())),
 		&lossEpoch,
 		0,
 	)
 	_, errStaleCont := f.manager.ExecuteStream(
 		staleContCtx,
 		[]string{"codex"},
-		cliproxyexecutor.Request{Model: "model-a", Payload: []byte(`{"type":"response.create","model":"model-a","previous_response_id":"old"}`)},
-		cliproxyexecutor.Options{Metadata: map[string]any{cliproxyexecutor.ExecutionSessionMetadataKey: "stale-home-session"}},
+		tosunexecutor.Request{Model: "model-a", Payload: []byte(`{"type":"response.create","model":"model-a","previous_response_id":"old"}`)},
+		tosunexecutor.Options{Metadata: map[string]any{tosunexecutor.ExecutionSessionMetadataKey: "stale-home-session"}},
 	)
-	var turnErr *cliproxyexecutor.UpstreamWebsocketTurnError
+	var turnErr *tosunexecutor.UpstreamWebsocketTurnError
 	if !errors.As(errStaleCont, &turnErr) || !turnErr.FullContextRequired || turnErr.StatusCode() != http.StatusConflict {
 		t.Fatalf("stale Home continuation error = %v, want 409 FullContextRequired", errStaleCont)
 	}

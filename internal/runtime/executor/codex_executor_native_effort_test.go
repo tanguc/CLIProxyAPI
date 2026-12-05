@@ -11,7 +11,7 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -95,13 +95,13 @@ func TestCodexSIWCNormalizesNativeResponsesEffort(t *testing.T) {
 					}}
 				}
 				auth := codexSIWCAuthForUpdateTest(server.URL)
-				req := cliproxyexecutor.Request{Model: "gpt-6.1-sol", Payload: []byte(tc.body)}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")}
+				req := tosunexecutor.Request{Model: "gpt-6.1-sol", Payload: []byte(tc.body)}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")}
 				executor := NewCodexExecutor(cfg)
 				var err error
 				switch mode {
 				case "stream":
-					var result *cliproxyexecutor.StreamResult
+					var result *tosunexecutor.StreamResult
 					result, err = executor.ExecuteStream(context.Background(), auth, req, opts)
 					if err == nil {
 						for chunk := range result.Chunks {

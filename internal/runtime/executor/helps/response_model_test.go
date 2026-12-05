@@ -8,8 +8,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 func TestExtractCodexResponseModel(t *testing.T) {
@@ -211,7 +211,7 @@ type codexUsageTestExecutor struct{}
 
 func (codexUsageTestExecutor) Identifier() string { return "codex" }
 
-func newCodexTestReporter(ctx context.Context, model string, auth *cliproxyauth.Auth) *UsageReporter {
+func newCodexTestReporter(ctx context.Context, model string, auth *tosunauth.Auth) *UsageReporter {
 	return NewExecutorUsageReporter(ctx, codexUsageTestExecutor{}, model, auth)
 }
 
@@ -231,8 +231,8 @@ data: {"type":"response.output_text.delta","delta":"hello"}
 data: {"type":"response.completed","response":{"id":"resp_1","model":"gpt-5.6-luna","usage":{"input_tokens":5,"output_tokens":7,"total_tokens":12}}}
 data: [DONE]`
 
-func newSubstitutionTestAuth() *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func newSubstitutionTestAuth() *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:       "codex-auth-1",
 		Index:    "auth-index-7",
 		Provider: "codex",
@@ -367,7 +367,7 @@ func TestUsageReporterEmitsWarningOnRepeatedSubstitutionsWithoutThrottle(t *test
 	ctx := context.Background()
 
 	publishSubstitutedAttempt := func(authID, authIndex string) {
-		auth := &cliproxyauth.Auth{ID: authID, Index: authIndex, Provider: "codex"}
+		auth := &tosunauth.Auth{ID: authID, Index: authIndex, Provider: "codex"}
 		reporter := newCodexTestReporter(ctx, "gpt-6-astra", auth)
 		reporter.ObserveResponseModel([]byte(`{"type":"response.completed","response":{"model":"gpt-5.6-luna"}}`))
 		reporter.Publish(ctx, usage.Detail{TotalTokens: 3})
@@ -391,7 +391,7 @@ func TestUsageReporterEmitsWarningAcrossServedModelCaseWithoutThrottle(t *testin
 	hook := setupResponseModelLoggerHook(t)
 	ctx := context.Background()
 
-	auth := &cliproxyauth.Auth{ID: "codex-auth-1", Index: "auth-index-7", Provider: "codex"}
+	auth := &tosunauth.Auth{ID: "codex-auth-1", Index: "auth-index-7", Provider: "codex"}
 	for _, served := range []string{"gpt-5.6-luna", "GPT-5.6-LUNA"} {
 		reporter := newCodexTestReporter(ctx, "gpt-6-astra", auth)
 		reporter.ObserveResponseModel([]byte(`{"type":"response.completed","response":{"model":"` + served + `"}}`))

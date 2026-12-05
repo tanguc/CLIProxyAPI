@@ -11,8 +11,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -48,9 +48,9 @@ func TestCodexStreamChunksRemainOwnedAfterScannerAdvances(t *testing.T) {
 				cfg := &config.Config{}
 				cfg.Codex.StreamBootstrapBuffering = buffered
 				executor := NewCodexExecutor(cfg)
-				ctx := context.WithValue(t.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: codexAllocationStream(deltas, deltaSize)})
-				auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-				result, err := executor.ExecuteStream(ctx, auth, cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}, cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: format})
+				ctx := context.WithValue(t.Context(), "tosun.roundtripper", codexAllocationTransport{stream: codexAllocationStream(deltas, deltaSize)})
+				auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+				result, err := executor.ExecuteStream(ctx, auth, tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}, tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: format})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -104,10 +104,10 @@ func BenchmarkCodexExecuteStreamAllocations(b *testing.B) {
 				cfg := &config.Config{}
 				cfg.Codex.StreamBootstrapBuffering = buffered
 				executor := NewCodexExecutor(cfg)
-				ctx := context.WithValue(b.Context(), "cliproxy.roundtripper", codexAllocationTransport{stream: stream})
-				auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "test"}}
-				request := cliproxyexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}
-				opts := cliproxyexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: format}
+				ctx := context.WithValue(b.Context(), "tosun.roundtripper", codexAllocationTransport{stream: stream})
+				auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "test"}}
+				request := tosunexecutor.Request{Model: "gpt-5.4", Payload: []byte(`{"model":"gpt-5.4","input":"hello"}`)}
+				opts := tosunexecutor.Options{Stream: true, SourceFormat: sdktranslator.FormatOpenAIResponse, ResponseFormat: format}
 				b.ReportAllocs()
 				b.SetBytes(int64(len(stream)))
 				b.ResetTimer()

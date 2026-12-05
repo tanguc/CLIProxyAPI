@@ -19,7 +19,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/buildinfo"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -115,7 +115,7 @@ func ResolveKimiAPIBaseURL(domain string) string {
 
 // ResolveKimiDomainFromAuth detects whether an Auth represents kimi.ai or kimi.com.
 // Explicit configurations (domain, base_url, type) take precedence over file names.
-func ResolveKimiDomainFromAuth(auth *cliproxyauth.Auth) string {
+func ResolveKimiDomainFromAuth(auth *tosunauth.Auth) string {
 	if auth == nil {
 		return KimiDefaultDomain
 	}
@@ -212,7 +212,7 @@ func ResolveKimiDomainFromAuth(auth *cliproxyauth.Auth) string {
 }
 
 // IsKimiAIAuth reports whether the provided auth targets kimi.ai.
-func IsKimiAIAuth(auth *cliproxyauth.Auth) bool {
+func IsKimiAIAuth(auth *tosunauth.Auth) bool {
 	return IsKimiAIDomain(ResolveKimiDomainFromAuth(auth))
 }
 

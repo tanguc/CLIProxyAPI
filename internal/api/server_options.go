@@ -10,7 +10,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
 	"github.com/tanguc/tosun-gateway/v8/internal/pluginhost"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type serverOptionConfig struct {

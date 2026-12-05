@@ -20,9 +20,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/misc"
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 
 	"github.com/gin-gonic/gin"
 )
@@ -1129,11 +1129,11 @@ func decodeResponseBody(body io.ReadCloser, contentEncoding string) (io.ReadClos
 // claudeCredentialUsesOAuth classifies the selected upstream credential. It is the
 // single authority for every decision that has to agree with the OAuth beta
 // profile, including the extended-cache-ttl beta and the matching body cache ttl.
-func claudeCredentialUsesOAuth(auth *cliproxyauth.Auth, apiKey string) bool {
+func claudeCredentialUsesOAuth(auth *tosunauth.Auth, apiKey string) bool {
 	if isClaudeOAuthToken(apiKey) {
 		return true
 	}
-	if auth != nil && auth.AuthKind() == cliproxyauth.AuthKindAPIKey {
+	if auth != nil && auth.AuthKind() == tosunauth.AuthKindAPIKey {
 		return false
 	}
 	hasAPIKeyAttr := auth != nil && auth.Attributes != nil && strings.TrimSpace(auth.Attributes["api_key"]) != ""
@@ -1181,7 +1181,7 @@ func copyClaudeCallerFingerprintHeaders(dst, src http.Header, confirmedClaudeCod
 	}
 }
 
-func applyClaudeHeaders(r *http.Request, auth *cliproxyauth.Auth, apiKey string, stream bool, extraBetas []string, body []byte, cfg *config.Config, incomingHeaders http.Header, confirmedClaudeCode bool, sessionIDs ...string) error {
+func applyClaudeHeaders(r *http.Request, auth *tosunauth.Auth, apiKey string, stream bool, extraBetas []string, body []byte, cfg *config.Config, incomingHeaders http.Header, confirmedClaudeCode bool, sessionIDs ...string) error {
 	return applyClaudeHeadersWithNativeProfile(
 		r,
 		auth,
@@ -1199,7 +1199,7 @@ func applyClaudeHeaders(r *http.Request, auth *cliproxyauth.Auth, apiKey string,
 
 func applyClaudeHeadersWithNativeProfile(
 	r *http.Request,
-	auth *cliproxyauth.Auth,
+	auth *tosunauth.Auth,
 	apiKey string,
 	stream bool,
 	extraBetas []string,
@@ -1687,7 +1687,7 @@ func applyClaudeHeadersWithNativeProfile(
 // exactly how the streaming and non-streaming beta sets diverged before.
 func doClaudeUpstreamRequest(client *http.Client, req *http.Request) (*http.Response, error) {
 	applyClaudeWireHeaderCasing(req)
-	cliproxyexecutor.MarkUpstreamAttempt(req.Context())
+	tosunexecutor.MarkUpstreamAttempt(req.Context())
 	return client.Do(req)
 }
 
@@ -1736,7 +1736,7 @@ func applyClaudeWireHeaderCasing(r *http.Request) {
 	}
 }
 
-func claudeCreds(a *cliproxyauth.Auth) (apiKey, baseURL string) {
+func claudeCreds(a *tosunauth.Auth) (apiKey, baseURL string) {
 	if a == nil {
 		return "", ""
 	}
@@ -1899,7 +1899,7 @@ func resolveClaudeMCPAliasOptions(ctx context.Context, metadataSets ...map[strin
 
 func callerScopeFromMetadataSets(metadataSets ...map[string]any) string {
 	for _, metadata := range metadataSets {
-		if scope := metadataString(metadata, cliproxyexecutor.CallerScopeMetadataKey); scope != "" {
+		if scope := metadataString(metadata, tosunexecutor.CallerScopeMetadataKey); scope != "" {
 			return scope
 		}
 	}

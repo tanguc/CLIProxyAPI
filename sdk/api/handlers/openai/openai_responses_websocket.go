@@ -24,9 +24,9 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
 	"github.com/tanguc/tosun-gateway/v8/sdk/api/handlers"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	"github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/usage"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	"github.com/tanguc/tosun-gateway/v8/sdk/tosun/usage"
 )
 
 const (
@@ -87,7 +87,7 @@ func websocketClosePayloadForUpstreamError(err error) (bool, []byte) {
 	}
 
 	errText := err.Error()
-	if cliproxyexecutor.IsUpstreamWebsocketReplayRequired(err) {
+	if tosunexecutor.IsUpstreamWebsocketReplayRequired(err) {
 		return true, websocket.FormatCloseMessage(
 			websocket.CloseServiceRestart,
 			truncateWebsocketCloseReason(wsHTTPReplayRequiredCloseReason, wsCloseReasonMaxBytes),
@@ -531,7 +531,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 	input, inputDone := readResponsesWebsocketInput(socketCtx, cancelSocket, conn, func(payload []byte) error {
 		return h.forwardResponsesWebsocketInterrupt(socketCtx, passthroughSessionID, payload)
 	}, localInterrupt, writer, wsTimelineLog, &inputEpoch)
-	var duplexInput <-chan cliproxyexecutor.WebsocketInput
+	var duplexInput <-chan tosunexecutor.WebsocketInput
 	if codexResponseSteering {
 		duplexInput = input
 	}
@@ -1028,22 +1028,22 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 			turnStartEpoch := inputEpoch.Load()
 			var cliCancel handlers.APIHandlerCancelFunc
 			cliCtx, cliCancel = h.GetContextWithCancel(h, c, turnExecutionParent)
-			cliCtx = cliproxyexecutor.WithDownstreamWebsocket(cliCtx)
+			cliCtx = tosunexecutor.WithDownstreamWebsocket(cliCtx)
 			if !nativeWebsocketPassthrough && !ojson.GetBytesNoCopy(payload, "instructions").Exists() {
 				if inherited := ojson.GetBytesNoCopy(requestJSON, "instructions"); inherited.Exists() {
-					cliCtx = cliproxyexecutor.WithInheritedWebsocketInstructions(cliCtx, strings.Clone(inherited.Raw))
+					cliCtx = tosunexecutor.WithInheritedWebsocketInstructions(cliCtx, strings.Clone(inherited.Raw))
 				}
 			}
-			cliCtx = cliproxyexecutor.WithLocalWebsocketTurnTracker(cliCtx)
-			cliCtx = cliproxyexecutor.WithWebsocketInputEpoch(cliCtx, &inputEpoch, msgEpoch)
+			cliCtx = tosunexecutor.WithLocalWebsocketTurnTracker(cliCtx)
+			cliCtx = tosunexecutor.WithWebsocketInputEpoch(cliCtx, &inputEpoch, msgEpoch)
 			if duplexInput != nil {
-				cliCtx = cliproxyexecutor.WithWebsocketInput(cliCtx, duplexInput)
-				cliCtx = cliproxyexecutor.WithWebsocketAuthCheck(cliCtx, func(authID string) bool {
+				cliCtx = tosunexecutor.WithWebsocketInput(cliCtx, duplexInput)
+				cliCtx = tosunexecutor.WithWebsocketAuthCheck(cliCtx, func(authID string) bool {
 					current, ok := sessionAuthByID(authID)
 					return ok && current != nil && !current.Disabled && current.Status != coreauth.StatusDisabled
 				})
 				boundPrincipal := usage.APIKeyFromContext(cliCtx)
-				cliCtx = cliproxyexecutor.WithWebsocketTurnAuthorizer(cliCtx, func(turnPayload []byte) ([]byte, error) {
+				cliCtx = tosunexecutor.WithWebsocketTurnAuthorizer(cliCtx, func(turnPayload []byte) ([]byte, error) {
 					principal, errAuth := h.authenticateResponsesWebsocketTurn(c, upgradeRequest, turnPayload, modelName, false)
 					if errAuth == nil && principal != "" && principal != boundPrincipal {
 						errAuth = &interfaces.ErrorMessage{
@@ -1058,13 +1058,13 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 				})
 			}
 			if nativeWebsocketPassthrough && requestRequiresCurrentUpstreamWebsocket {
-				cliCtx = cliproxyexecutor.WithRequiredUpstreamWebsocket(cliCtx)
+				cliCtx = tosunexecutor.WithRequiredUpstreamWebsocket(cliCtx)
 			}
 			cliCtx = handlers.WithExecutionSessionID(cliCtx, passthroughSessionID)
 			cliCtx = handlers.WithSelectedAuthIDCallback(cliCtx, func(authID string) {
 				preserveNativeOutput.Store(false)
 				codexDuplexStream.Store(false)
-				cliproxyexecutor.ResetLocalWebsocketTurn(cliCtx)
+				tosunexecutor.ResetLocalWebsocketTurn(cliCtx)
 				authID = strings.TrimSpace(authID)
 				if authID == "" || h == nil || h.AuthManager == nil {
 					return
@@ -1089,7 +1089,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 			var dataChan <-chan []byte
 			var errChan <-chan *interfaces.ErrorMessage
 			if h != nil && h.HasSchedulerContinuity() {
-				cliCtx = cliproxyexecutor.WithContinuityWaitObserver(cliCtx, responsesWebsocketContinuityObserver{setActive: setContinuityWaitActive})
+				cliCtx = tosunexecutor.WithContinuityWaitObserver(cliCtx, responsesWebsocketContinuityObserver{setActive: setContinuityWaitActive})
 				dataChan, _, errChan = h.ExecuteStreamWithAuthManager(cliCtx, h.HandlerType(), modelName, requestJSON, "")
 			} else {
 				dataChan, _, errChan = h.ExecuteStreamWithAuthManager(cliCtx, h.HandlerType(), modelName, requestJSON, "")
@@ -1109,10 +1109,10 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 			var failoverInPlace bool
 			var downstreamCommitted atomic.Bool
 			replayPinnedAuthFailure := func(errMsg *interfaces.ErrorMessage) bool {
-				if cliproxyexecutor.IsUpstreamWebsocketTurnError(errMsg.Error) {
+				if tosunexecutor.IsUpstreamWebsocketTurnError(errMsg.Error) {
 					// The upstream websocket was lost: tell the client, keep its socket open, and
 					// fence the input it sent before the loss. A refused continuation is not a loss.
-					var turnErr *cliproxyexecutor.UpstreamWebsocketTurnError
+					var turnErr *tosunexecutor.UpstreamWebsocketTurnError
 					if errors.As(errMsg.Error, &turnErr) {
 						if (turnErr.FullContextRequired || turnErr.NotSent || !codexDuplexStream.Load()) &&
 							turnErr.EventID == "" && !turnErr.Idle && len(turnErr.Abandoned) == 0 {
@@ -1174,14 +1174,14 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 				responsesWebsocketForwardOptions{
 					preserveCompletionOutput: preserveNativeOutput.Load,
 					duplexStream: func() bool {
-						return codexDuplexStream.Load() && !cliproxyexecutor.LocalWebsocketTurnExecuted(cliCtx)
+						return codexDuplexStream.Load() && !tosunexecutor.LocalWebsocketTurnExecuted(cliCtx)
 					},
 					toolCacheTurn:      toolCacheTurn,
 					suppressError:      replayPinnedAuthFailure,
 					onDownstreamCommit: func() { downstreamCommitted.Store(true) },
 					localInterrupt:     localInterrupt,
 					websocketOwned: func() bool {
-						return attemptedUpstreamMode == responsesWebsocketUpstreamModeWS && !cliproxyexecutor.LocalWebsocketTurnExecuted(cliCtx)
+						return attemptedUpstreamMode == responsesWebsocketUpstreamModeWS && !tosunexecutor.LocalWebsocketTurnExecuted(cliCtx)
 					},
 				},
 			)
@@ -1199,7 +1199,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 				}
 				return
 			}
-			if forwardErrMsg != nil && cliproxyexecutor.IsUpstreamWebsocketTurnError(forwardErrMsg.Error) {
+			if forwardErrMsg != nil && tosunexecutor.IsUpstreamWebsocketTurnError(forwardErrMsg.Error) {
 				if lossWriteErr != nil {
 					wsTerminateErr = lossWriteErr
 					return
@@ -1256,7 +1256,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
 
 		toolCacheTurn.commit()
 		pendingPrewarmID = ""
-		localTurnExecuted := cliproxyexecutor.LocalWebsocketTurnExecuted(cliCtx)
+		localTurnExecuted := tosunexecutor.LocalWebsocketTurnExecuted(cliCtx)
 		if localTurnExecuted {
 			attemptedUpstreamMode = responsesWebsocketUpstreamModeHTTP
 			if lastAttemptedAuthID != "" {
@@ -1350,7 +1350,7 @@ func responsesWebsocketLocalCompactionBoundaryRequest(requestJSON []byte) []byte
 }
 
 func responsesWebsocketHTTPReplayRequiredError() error {
-	return cliproxyexecutor.NewUpstreamWebsocketReplayRequiredError()
+	return tosunexecutor.NewUpstreamWebsocketReplayRequiredError()
 }
 
 func responsesWebsocketRequestRequiresCurrentUpstream(payload []byte) bool {
@@ -1398,7 +1398,7 @@ func responsesWebsocketPreviousResponseNotFoundError() *interfaces.ErrorMessage 
 // writeResponsesWebsocketUpstreamLoss reports a lost upstream websocket on the still-open client
 // socket: the turn, then every other operation that lost its outcome. An idle loss reports nothing.
 func writeResponsesWebsocketUpstreamLoss(writer *responsesWebsocketWriter, wsTimelineLog websocketTimelineAppender, errMsg *interfaces.ErrorMessage) error {
-	var turnErr *cliproxyexecutor.UpstreamWebsocketTurnError
+	var turnErr *tosunexecutor.UpstreamWebsocketTurnError
 	if !errors.As(errMsg.Error, &turnErr) {
 		return nil
 	}
@@ -1422,7 +1422,7 @@ func writeResponsesWebsocketUpstreamLoss(writer *responsesWebsocketWriter, wsTim
 func writeResponsesWebsocketPreviousResponseNotFound(writer *responsesWebsocketWriter, wsTimelineLog websocketTimelineAppender, payload []byte) error {
 	errMsg := responsesWebsocketPreviousResponseNotFoundError()
 	if ojson.GetBytesNoCopy(payload, "type").String() == wsRequestTypeCreate && !responsesWebsocketRequestRequiresCurrentUpstream(payload) {
-		errMsg = handlers.ExecutionErrorMessage(&cliproxyexecutor.UpstreamWebsocketTurnError{NotSent: true})
+		errMsg = handlers.ExecutionErrorMessage(&tosunexecutor.UpstreamWebsocketTurnError{NotSent: true})
 	}
 	errorPayload, errBuild := buildResponsesWebsocketErrorPayload(errMsg)
 	if errBuild != nil {

@@ -10,7 +10,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 const codexResponsesLiteHeaderName = "X-OpenAI-Internal-Codex-Responses-Lite"
@@ -39,7 +39,7 @@ func CodexResponsesLiteRequestDoc(doc *ojson.Doc, headers http.Header) bool {
 // CodexResponsesLiteRequestForAuthDoc reports whether the request uses the
 // Codex Responses-Lite protocol after resolving client_metadata, client
 // headers, credential header: attributes, and models.json override_header.
-func CodexResponsesLiteRequestForAuthDoc(doc *ojson.Doc, modelName string, auth *cliproxyauth.Auth, headers http.Header) bool {
+func CodexResponsesLiteRequestForAuthDoc(doc *ojson.Doc, modelName string, auth *tosunauth.Auth, headers http.Header) bool {
 	if CodexResponsesLiteRequestDoc(doc, nil) {
 		return true
 	}
@@ -117,7 +117,7 @@ func ValidateCodexHostedImageGenerationDoc(doc *ojson.Doc, upstreamHeaders http.
 	if !codexRequestForcesImageGenerationDoc(doc) {
 		return nil
 	}
-	return cliproxyauth.NewRequestScopedError("Hosted image_generation cannot be forced on this Codex Responses-Lite route. Use /v1/images/generations or /v1/images/edits instead.", http.StatusBadRequest)
+	return tosunauth.NewRequestScopedError("Hosted image_generation cannot be forced on this Codex Responses-Lite route. Use /v1/images/generations or /v1/images/edits instead.", http.StatusBadRequest)
 }
 
 func codexCollectDeclaredToolsDoc(doc *ojson.Doc) []ojson.Result {

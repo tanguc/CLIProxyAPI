@@ -13,8 +13,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -28,26 +28,26 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 
 	cases := []struct {
 		name       string
-		state      *cliproxyauth.ModelState
+		state      *tosunauth.ModelState
 		wantAllow  bool
 		wantStatus int
 	}{
 		{
 			name: "model_status_disabled",
-			state: &cliproxyauth.ModelState{
-				Status:         cliproxyauth.StatusDisabled,
+			state: &tosunauth.ModelState{
+				Status:         tosunauth.StatusDisabled,
 				Unavailable:    true,
 				NextRetryAfter: future,
-				Quota:          cliproxyauth.QuotaState{Exceeded: true, Reason: "quota", NextRecoverAt: future},
-				LastError:      &cliproxyauth.Error{HTTPStatus: http.StatusTooManyRequests, Message: quotaError},
+				Quota:          tosunauth.QuotaState{Exceeded: true, Reason: "quota", NextRecoverAt: future},
+				LastError:      &tosunauth.Error{HTTPStatus: http.StatusTooManyRequests, Message: quotaError},
 			},
 			wantAllow:  false,
 			wantStatus: http.StatusServiceUnavailable,
 		},
 		{
 			name: "permanent_unavailability",
-			state: &cliproxyauth.ModelState{
-				Status:      cliproxyauth.StatusError,
+			state: &tosunauth.ModelState{
+				Status:      tosunauth.StatusError,
 				Unavailable: true,
 			},
 			wantAllow:  false,
@@ -55,12 +55,12 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 		},
 		{
 			name: "forced_model_cooldown",
-			state: &cliproxyauth.ModelState{
-				Status:         cliproxyauth.StatusError,
+			state: &tosunauth.ModelState{
+				Status:         tosunauth.StatusError,
 				Unavailable:    true,
 				NextRetryAfter: future,
-				LastError: &cliproxyauth.Error{
-					Code:       cliproxyauth.ErrorCodeForceCooldown,
+				LastError: &tosunauth.Error{
+					Code:       tosunauth.ErrorCodeForceCooldown,
 					HTTPStatus: http.StatusTooManyRequests,
 					Message:    quotaError,
 				},
@@ -70,33 +70,33 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 		},
 		{
 			name: "active_non_quota_cooldown_403",
-			state: &cliproxyauth.ModelState{
-				Status:         cliproxyauth.StatusError,
+			state: &tosunauth.ModelState{
+				Status:         tosunauth.StatusError,
 				Unavailable:    true,
 				NextRetryAfter: future,
-				LastError:      &cliproxyauth.Error{HTTPStatus: http.StatusForbidden, Message: "forbidden"},
+				LastError:      &tosunauth.Error{HTTPStatus: http.StatusForbidden, Message: "forbidden"},
 			},
 			wantAllow:  false,
 			wantStatus: http.StatusTooManyRequests,
 		},
 		{
 			name: "eligible_quota_429_cooldown",
-			state: &cliproxyauth.ModelState{
-				Status:         cliproxyauth.StatusError,
+			state: &tosunauth.ModelState{
+				Status:         tosunauth.StatusError,
 				Unavailable:    true,
 				NextRetryAfter: future,
-				Quota:          cliproxyauth.QuotaState{Exceeded: true, Reason: "quota", NextRecoverAt: future},
-				LastError:      &cliproxyauth.Error{HTTPStatus: http.StatusTooManyRequests, Message: quotaError},
+				Quota:          tosunauth.QuotaState{Exceeded: true, Reason: "quota", NextRecoverAt: future},
+				LastError:      &tosunauth.Error{HTTPStatus: http.StatusTooManyRequests, Message: quotaError},
 			},
 			wantAllow: true,
 		},
 		{
 			name: "eligible_capacity_503_cooldown",
-			state: &cliproxyauth.ModelState{
-				Status:         cliproxyauth.StatusError,
+			state: &tosunauth.ModelState{
+				Status:         tosunauth.StatusError,
 				Unavailable:    true,
 				NextRetryAfter: time.Now().Add(5 * time.Second),
-				LastError:      &cliproxyauth.Error{HTTPStatus: http.StatusServiceUnavailable, Message: capacityError},
+				LastError:      &tosunauth.Error{HTTPStatus: http.StatusServiceUnavailable, Message: capacityError},
 			},
 			wantAllow: true,
 		},
@@ -129,7 +129,7 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 
 				auth := newIssue7865TestAuth(t.Name())
 				auth.Attributes = map[string]string{"base_url": server.URL}
-				auth.ModelStates = map[string]*cliproxyauth.ModelState{
+				auth.ModelStates = map[string]*tosunauth.ModelState{
 					model: tc.state,
 				}
 
@@ -137,9 +137,9 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 				reg.RegisterClient(auth.ID, "antigravity", []*registry.ModelInfo{{ID: model}})
 				t.Cleanup(func() {
 					reg.UnregisterClient(auth.ID)
-					cliproxyauth.SetAntigravityCreditsHintForAuth(auth, cliproxyauth.AntigravityCreditsHint{})
+					tosunauth.SetAntigravityCreditsHintForAuth(auth, tosunauth.AntigravityCreditsHint{})
 				})
-				cliproxyauth.SetAntigravityCreditsHintForAuth(auth, cliproxyauth.AntigravityCreditsHint{
+				tosunauth.SetAntigravityCreditsHintForAuth(auth, tosunauth.AntigravityCreditsHint{
 					Known:     true,
 					Available: true,
 					UpdatedAt: time.Now(),
@@ -147,17 +147,17 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 
 				cfg := &config.Config{QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true}}
 				e := NewAntigravityExecutor(cfg)
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model:   model,
 					Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 
 				var payload []byte
 				var errExec error
 				if stream {
-					var streamRes *cliproxyexecutor.StreamResult
-					streamRes, errExec = e.ExecuteStream(cliproxyauth.WithAntigravityCredits(t.Context()), auth, req, opts)
+					var streamRes *tosunexecutor.StreamResult
+					streamRes, errExec = e.ExecuteStream(tosunauth.WithAntigravityCredits(t.Context()), auth, req, opts)
 					if errExec == nil && streamRes != nil {
 						for chunk := range streamRes.Chunks {
 							if chunk.Err != nil {
@@ -167,8 +167,8 @@ func TestAntigravityExecutorDirectModelCreditsAdmission_Issue8182(t *testing.T) 
 						}
 					}
 				} else {
-					var resp cliproxyexecutor.Response
-					resp, errExec = e.Execute(cliproxyauth.WithAntigravityCredits(t.Context()), auth, req, opts)
+					var resp tosunexecutor.Response
+					resp, errExec = e.Execute(tosunauth.WithAntigravityCredits(t.Context()), auth, req, opts)
 					payload = resp.Payload
 				}
 				if tc.wantAllow {
@@ -228,9 +228,9 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 			cdsDir := t.TempDir()
 			cfg := &config.Config{QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true}}
 			e := NewAntigravityExecutor(cfg)
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.SetConfig(cfg)
-			manager.SetCooldownStateStore(cliproxyauth.NewFileCooldownStateStore(cdsDir))
+			manager.SetCooldownStateStore(tosunauth.NewFileCooldownStateStore(cdsDir))
 			manager.RegisterExecutor(e)
 
 			auth := newIssue7865TestAuth(t.Name())
@@ -239,37 +239,37 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 			reg.RegisterClient(auth.ID, "antigravity", []*registry.ModelInfo{{ID: model}})
 			t.Cleanup(func() {
 				reg.UnregisterClient(auth.ID)
-				cliproxyauth.SetAntigravityCreditsHintForAuth(auth, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHintForAuth(auth, tosunauth.AntigravityCreditsHint{})
 			})
 
 			registered, errReg := manager.Register(t.Context(), auth)
 			if errReg != nil {
 				t.Fatalf("Register() error = %v", errReg)
 			}
-			cliproxyauth.SetAntigravityCreditsHintForAuth(registered, cliproxyauth.AntigravityCreditsHint{
+			tosunauth.SetAntigravityCreditsHintForAuth(registered, tosunauth.AntigravityCreditsHint{
 				Known:     true,
 				Available: true,
 				UpdatedAt: time.Now(),
 			})
 
 			// Record 404 (12h non-quota cooldown) followed by 503 MODEL_CAPACITY_EXHAUSTED.
-			manager.MarkResult(t.Context(), cliproxyauth.Result{
+			manager.MarkResult(t.Context(), tosunauth.Result{
 				AuthID:            registered.ID,
 				Provider:          "antigravity",
 				Model:             model,
 				RouteModel:        model,
 				Success:           false,
-				Error:             &cliproxyauth.Error{HTTPStatus: http.StatusNotFound, Message: "model not found"},
+				Error:             &tosunauth.Error{HTTPStatus: http.StatusNotFound, Message: "model not found"},
 				CredentialVersion: registered.CredentialVersion,
 				RegistrationEpoch: registered.RegistrationEpoch,
 			})
-			manager.MarkResult(t.Context(), cliproxyauth.Result{
+			manager.MarkResult(t.Context(), tosunauth.Result{
 				AuthID:            registered.ID,
 				Provider:          "antigravity",
 				Model:             model,
 				RouteModel:        model,
 				Success:           false,
-				Error:             &cliproxyauth.Error{HTTPStatus: http.StatusServiceUnavailable, Message: capacityError},
+				Error:             &tosunauth.Error{HTTPStatus: http.StatusServiceUnavailable, Message: capacityError},
 				CredentialVersion: registered.CredentialVersion,
 				RegistrationEpoch: registered.RegistrationEpoch,
 			})
@@ -279,16 +279,16 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 				t.Fatal("failed to load registered auth")
 			}
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   model,
 				Payload: []byte(`{"messages":[{"role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 
 			var errExec error
 			if stream {
-				var streamRes *cliproxyexecutor.StreamResult
-				streamRes, errExec = e.ExecuteStream(cliproxyauth.WithAntigravityCredits(t.Context()), current, req, opts)
+				var streamRes *tosunexecutor.StreamResult
+				streamRes, errExec = e.ExecuteStream(tosunauth.WithAntigravityCredits(t.Context()), current, req, opts)
 				if errExec == nil && streamRes != nil {
 					for chunk := range streamRes.Chunks {
 						if chunk.Err != nil {
@@ -297,7 +297,7 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 					}
 				}
 			} else {
-				_, errExec = e.Execute(cliproxyauth.WithAntigravityCredits(t.Context()), current, req, opts)
+				_, errExec = e.Execute(tosunauth.WithAntigravityCredits(t.Context()), current, req, opts)
 			}
 
 			if errExec == nil {
@@ -312,9 +312,9 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 			}
 
 			// Verify the same rejection holds after persisting and restoring into a fresh Manager.
-			restoredManager := cliproxyauth.NewManager(nil, nil, nil)
+			restoredManager := tosunauth.NewManager(nil, nil, nil)
 			restoredManager.SetConfig(cfg)
-			restoredManager.SetCooldownStateStore(cliproxyauth.NewFileCooldownStateStore(cdsDir))
+			restoredManager.SetCooldownStateStore(tosunauth.NewFileCooldownStateStore(cdsDir))
 			restoredManager.RegisterExecutor(e)
 			freshAuth := newIssue7865TestAuth(t.Name())
 			freshAuth.Attributes = map[string]string{"base_url": server.URL}
@@ -330,8 +330,8 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 			}
 			var errRestoredExec error
 			if stream {
-				var streamRes *cliproxyexecutor.StreamResult
-				streamRes, errRestoredExec = e.ExecuteStream(cliproxyauth.WithAntigravityCredits(t.Context()), restoredAuth, req, opts)
+				var streamRes *tosunexecutor.StreamResult
+				streamRes, errRestoredExec = e.ExecuteStream(tosunauth.WithAntigravityCredits(t.Context()), restoredAuth, req, opts)
 				if errRestoredExec == nil && streamRes != nil {
 					for chunk := range streamRes.Chunks {
 						if chunk.Err != nil {
@@ -340,7 +340,7 @@ func TestAntigravityExecutorDirectModelCredits_Capacity503DoesNotMaskPrior404Coo
 					}
 				}
 			} else {
-				_, errRestoredExec = e.Execute(cliproxyauth.WithAntigravityCredits(t.Context()), restoredAuth, req, opts)
+				_, errRestoredExec = e.Execute(tosunauth.WithAntigravityCredits(t.Context()), restoredAuth, req, opts)
 			}
 			if errRestoredExec == nil {
 				t.Fatalf("%s unexpectedly allowed paid credits request after restart restore of 404+503; upstreamCalls=%d", mode, upstreamCalls.Load())
@@ -370,12 +370,12 @@ func TestAntigravityManagerCreditsFallback_SwitchedVariantRecoversDespiteSourceM
 		t.Run(mode, func(t *testing.T) {
 			cfg := &config.Config{QuotaExceeded: config.QuotaExceeded{AntigravityCredits: true}}
 			e := NewAntigravityExecutor(cfg)
-			manager := cliproxyauth.NewManager(nil, nil, nil)
+			manager := tosunauth.NewManager(nil, nil, nil)
 			manager.SetConfig(cfg)
 			manager.SetRetryConfig(0, 0, 1)
 			manager.RegisterExecutor(e)
 
-			var registered *cliproxyauth.Auth
+			var registered *tosunauth.Auth
 			attempts := make(chan string, 4)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/v1internal:loadCodeAssist" {
@@ -391,13 +391,13 @@ func TestAntigravityManagerCreditsFallback_SwitchedVariantRecoversDespiteSourceM
 				if credit == "" {
 					// Simulate a concurrent request placing the source model ("high") into a
 					// non-quota 403 cooldown while this request fails with quota 429 on "low".
-					manager.MarkResult(t.Context(), cliproxyauth.Result{
+					manager.MarkResult(t.Context(), tosunauth.Result{
 						AuthID:            registered.ID,
 						Provider:          "antigravity",
 						Model:             high,
 						RouteModel:        high,
 						Success:           false,
-						Error:             &cliproxyauth.Error{HTTPStatus: http.StatusForbidden, Message: "forbidden"},
+						Error:             &tosunauth.Error{HTTPStatus: http.StatusForbidden, Message: "forbidden"},
 						CredentialVersion: registered.CredentialVersion,
 						RegistrationEpoch: registered.RegistrationEpoch,
 					})
@@ -416,7 +416,7 @@ func TestAntigravityManagerCreditsFallback_SwitchedVariantRecoversDespiteSourceM
 			reg.RegisterClient(auth.ID, "antigravity", []*registry.ModelInfo{{ID: high}, {ID: low}})
 			t.Cleanup(func() {
 				reg.UnregisterClient(auth.ID)
-				cliproxyauth.SetAntigravityCreditsHintForAuth(auth, cliproxyauth.AntigravityCreditsHint{})
+				tosunauth.SetAntigravityCreditsHintForAuth(auth, tosunauth.AntigravityCreditsHint{})
 			})
 
 			var errReg error
@@ -427,22 +427,22 @@ func TestAntigravityManagerCreditsFallback_SwitchedVariantRecoversDespiteSourceM
 			if !manager.StoreAntigravityModelCatalog(t.Context(), registered, map[string]string{high: "HIGH", low: "LOW"}, map[string]map[string]int{group: {"low": 50000, "high": 60000}}, nil) {
 				t.Fatal("failed to publish catalog")
 			}
-			cliproxyauth.SetAntigravityCreditsHintForAuth(registered, cliproxyauth.AntigravityCreditsHint{
+			tosunauth.SetAntigravityCreditsHintForAuth(registered, tosunauth.AntigravityCreditsHint{
 				Known:     true,
 				Available: true,
 				UpdatedAt: time.Now(),
 			})
 
-			req := cliproxyexecutor.Request{
+			req := tosunexecutor.Request{
 				Model:   high,
 				Payload: []byte(`{"thinking":{"type":"adaptive"},"output_config":{"effort":"low"},"messages":[{"role":"user","content":"hi"}]}`),
 			}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 
 			var payload []byte
 			var errExec error
 			if stream {
-				var streamRes *cliproxyexecutor.StreamResult
+				var streamRes *tosunexecutor.StreamResult
 				streamRes, errExec = manager.ExecuteStream(t.Context(), []string{"antigravity"}, req, opts)
 				if errExec == nil && streamRes != nil {
 					for chunk := range streamRes.Chunks {
@@ -453,7 +453,7 @@ func TestAntigravityManagerCreditsFallback_SwitchedVariantRecoversDespiteSourceM
 					}
 				}
 			} else {
-				var resp cliproxyexecutor.Response
+				var resp tosunexecutor.Response
 				resp, errExec = manager.Execute(t.Context(), []string{"antigravity"}, req, opts)
 				payload = resp.Payload
 			}

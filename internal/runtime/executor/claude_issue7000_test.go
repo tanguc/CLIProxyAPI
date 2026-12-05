@@ -10,8 +10,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -54,12 +54,12 @@ func TestClaudeExecutor_Issue7000ForcedToolChoiceFallsBackToAuto(t *testing.T) {
 							Request:    req,
 						}, nil
 					})
-					ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", http.RoundTripper(transport))
+					ctx := context.WithValue(context.Background(), "tosun.roundtripper", http.RoundTripper(transport))
 					executor := NewClaudeExecutor(&config.Config{})
-					auth := &cliproxyauth.Auth{Attributes: map[string]string{"api_key": "sk-ant-api03-issue7000"}}
+					auth := &tosunauth.Auth{Attributes: map[string]string{"api_key": "sk-ant-api03-issue7000"}}
 					payload := []byte(`{"model":"` + model + `","max_tokens":4096,"tools":` + tools + `,"tool_choice":` + choice.body + `,"messages":` + messages + `,"thinking":{"type":"adaptive"},"output_config":{"effort":"high"}}`)
-					request := cliproxyexecutor.Request{Model: model, Payload: payload}
-					options := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
+					request := tosunexecutor.Request{Model: model, Payload: payload}
+					options := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: stream}
 					if stream {
 						result, errStream := executor.ExecuteStream(ctx, auth, request, options)
 						if errStream != nil {

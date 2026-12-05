@@ -12,7 +12,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestAntigravityConnectionTraceRedirect(t *testing.T) {
@@ -51,7 +51,7 @@ func TestAntigravityConnectionTraceRedirect(t *testing.T) {
 				}
 				return nil
 			}
-			tracedClient := WithAntigravityHTTPClientTrace(client, &cliproxyauth.Auth{Index: "redirect-index"}, operation)
+			tracedClient := WithAntigravityHTTPClientTrace(client, &tosunauth.Auth{Index: "redirect-index"}, operation)
 			existingCalls := 0
 			ctx := logging.WithRequestID(context.Background(), "redirect-request-id")
 			ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { existingCalls++ }})

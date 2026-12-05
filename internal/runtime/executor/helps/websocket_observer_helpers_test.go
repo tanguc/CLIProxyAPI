@@ -5,25 +5,25 @@ import (
 	"context"
 	"testing"
 
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 func TestEmitWebSocketResponseEvent(t *testing.T) {
-	var received []cliproxyexecutor.WebSocketResponseEvent
-	opts := cliproxyexecutor.Options{
+	var received []tosunexecutor.WebSocketResponseEvent
+	opts := tosunexecutor.Options{
 		SourceFormat: sdktranslator.FormatOpenAI,
 		Metadata: map[string]any{
 			"request_id": "test-req-1",
 			"trace_id":   "test-trace-1",
 		},
-		WebSocketResponseObserver: func(_ context.Context, ev cliproxyexecutor.WebSocketResponseEvent) {
+		WebSocketResponseObserver: func(_ context.Context, ev tosunexecutor.WebSocketResponseEvent) {
 			received = append(received, ev)
 		},
 	}
 
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "auth-123",
 		Label:    "primary-auth",
 		Provider: "codex",
@@ -66,7 +66,7 @@ func TestEmitWebSocketResponseEvent(t *testing.T) {
 }
 
 func TestEmitWebSocketResponseEventNilObserverNoOp(t *testing.T) {
-	opts := cliproxyexecutor.Options{}
+	opts := tosunexecutor.Options{}
 	payload := []byte(`{"type":"codex.rate_limits"}`)
 	// Should not panic
 	EmitWebSocketResponseEvent(context.Background(), opts, nil, "codex", "gpt-5.3-codex", payload)

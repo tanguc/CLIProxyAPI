@@ -67,7 +67,7 @@ def registration_result(cap: Capability, lang: str) -> str:
         '"metadata":{'
         f'"Name":{json.dumps(pid)},'
         '"Version":"0.1.0",'
-        '"Author":"router-for-me",'
+        '"Author":"tanguc",'
         '"GitHubRepository":"https://github.com/tanguc/tosun-gateway",'
         f'"Logo":"https://example.invalid/{pid}.png",'
         '"ConfigFields":[]'
@@ -212,8 +212,8 @@ typedef void (*tosun_host_free_fn)(void*, size_t);
 typedef struct {{
 \tuint32_t abi_version;
 \tvoid* host_ctx;
-\tcliproxy_host_call_fn call;
-\tcliproxy_host_free_fn free_buffer;
+\ttosun_host_call_fn call;
+\ttosun_host_free_fn free_buffer;
 }} tosun_host_api;
 
 typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
@@ -222,9 +222,9 @@ typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {{
 \tuint32_t abi_version;
-\tcliproxy_plugin_call_fn call;
-\tcliproxy_plugin_free_fn free_buffer;
-\tcliproxy_plugin_shutdown_fn shutdown;
+\ttosun_plugin_call_fn call;
+\ttosun_plugin_free_fn free_buffer;
+\ttosun_plugin_shutdown_fn shutdown;
 }} tosun_plugin_api;
 
 extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
@@ -433,8 +433,8 @@ typedef void (*tosun_host_free_fn)(void*, size_t);
 typedef struct {{
 \tuint32_t abi_version;
 \tvoid* host_ctx;
-\tcliproxy_host_call_fn call;
-\tcliproxy_host_free_fn free_buffer;
+\ttosun_host_call_fn call;
+\ttosun_host_free_fn free_buffer;
 }} tosun_host_api;
 
 typedef int (*tosun_plugin_call_fn)(const char*, const uint8_t*, size_t, tosun_buffer*);
@@ -443,9 +443,9 @@ typedef void (*tosun_plugin_shutdown_fn)(void);
 
 typedef struct {{
 \tuint32_t abi_version;
-\tcliproxy_plugin_call_fn call;
-\tcliproxy_plugin_free_fn free_buffer;
-\tcliproxy_plugin_shutdown_fn shutdown;
+\ttosun_plugin_call_fn call;
+\ttosun_plugin_free_fn free_buffer;
+\ttosun_plugin_shutdown_fn shutdown;
 }} tosun_plugin_api;
 
 static const tosun_host_api* stored_host = NULL;
@@ -470,7 +470,7 @@ static void call_host(const char* method, const char* payload) {{
 \tif (stored_host == NULL || stored_host->call == NULL || method == NULL) {{
 \t\treturn;
 \t}}
-\tcliproxy_buffer response = {{0}};
+\ttosun_buffer response = {{0}};
 \tconst uint8_t* request = (const uint8_t*)payload;
 \tsize_t request_len = payload == NULL ? 0 : strlen(payload);
 \tif (stored_host->call(stored_host->host_ctx, method, request, request_len, &response) == 0 && response.ptr != NULL && stored_host->free_buffer != NULL) {{
@@ -532,7 +532,7 @@ def generate_rust(cap: Capability) -> None:
 """
         cases.append(f'{json.dumps(method)} => {{{host_call}            write_response(response, {json.dumps(result)}); 0 }}')
     cargo = f"""[package]
-name = "cliproxy-{slug}-rust"
+name = "tosun-{slug}-rust"
 version = "0.1.0"
 edition = "2021"
 
@@ -544,7 +544,7 @@ crate-type = ["cdylib"]
 version = 4
 
 [[package]]
-name = "cliproxy-{slug}-rust"
+name = "tosun-{slug}-rust"
 version = "0.1.0"
 """
     source = f"""use std::ffi::CStr;

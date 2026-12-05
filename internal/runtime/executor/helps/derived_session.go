@@ -6,14 +6,14 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
-	cliproxysession "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/session"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
+	tosunsession "github.com/tanguc/tosun-gateway/v8/sdk/tosun/session"
 )
 
 // DerivedSessionID returns the first context-derived session identity in metadata order.
 func DerivedSessionID(metadataSets ...map[string]any) string {
 	for _, metadata := range metadataSets {
-		if derivedID := cliproxysession.DerivedID(metadata); derivedID != "" {
+		if derivedID := tosunsession.DerivedID(metadata); derivedID != "" {
 			return derivedID
 		}
 	}
@@ -28,7 +28,7 @@ func DerivedSessionUUID(provider string, metadataSets ...map[string]any) string 
 // ProviderSessionUUID prefers a long-lived execution session and falls back to the derived identity.
 func ProviderSessionUUID(provider string, metadataSets ...map[string]any) string {
 	for _, metadata := range metadataSets {
-		if executionID := metadataString(metadata, cliproxyexecutor.ExecutionSessionMetadataKey); executionID != "" {
+		if executionID := metadataString(metadata, tosunexecutor.ExecutionSessionMetadataKey); executionID != "" {
 			return stableProviderSessionUUID(provider, "execution-session", executionID)
 		}
 	}
@@ -104,12 +104,12 @@ func formatAntigravitySessionIDForAuth(kind, authID, identityValue string) strin
 
 func antigravitySessionIdentity(metadataSets ...map[string]any) (string, string) {
 	for _, metadata := range metadataSets {
-		if canonicalID := metadataString(metadata, cliproxyexecutor.CanonicalSessionIDMetadataKey); canonicalID != "" {
+		if canonicalID := metadataString(metadata, tosunexecutor.CanonicalSessionIDMetadataKey); canonicalID != "" {
 			return "canonical-session", canonicalID
 		}
 	}
 	for _, metadata := range metadataSets {
-		if executionID := metadataString(metadata, cliproxyexecutor.ExecutionSessionMetadataKey); executionID != "" {
+		if executionID := metadataString(metadata, tosunexecutor.ExecutionSessionMetadataKey); executionID != "" {
 			return "execution-session", executionID
 		}
 	}

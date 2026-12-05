@@ -10,8 +10,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/logging"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -66,10 +66,10 @@ func newInteractionsStreamResponse(body io.ReadCloser) *http.Response {
 }
 
 func newGeminiInteractionsTestExecutorAndAuth() (interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, *tosunauth.Auth) {
 	exec := NewGeminiInteractionsExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "gemini-interactions-test",
 		Provider: "gemini-interactions",
 		Attributes: map[string]string{
@@ -81,10 +81,10 @@ func newGeminiInteractionsTestExecutorAndAuth() (interface {
 }
 
 func newGeminiVertexInteractionsTestExecutorAndAuth() (interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, *tosunauth.Auth) {
 	exec := NewGeminiVertexExecutor(&config.Config{})
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       "vertex-interactions-test",
 		Provider: "vertex",
 		Attributes: map[string]string{
@@ -107,8 +107,8 @@ func TestGeminiVertexInteractionsScannerErrDoesNotFlushTruncatedFrame(t *testing
 }
 
 func assertInteractionsScannerErrDoesNotFlushTruncatedFrame(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, auth *tosunauth.Auth) {
 	t.Helper()
 
 	errStreamReset := errors.New("upstream connection reset mid-frame")
@@ -123,17 +123,17 @@ func assertInteractionsScannerErrDoesNotFlushTruncatedFrame(t *testing.T, exec i
 		{name: "translated_claude", responseFormat: sdktranslator.FormatClaude},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 				return newInteractionsStreamResponse(&scriptedStreamBody{
 					chunks:   [][]byte{[]byte(completeFrame + truncatedFrame)},
 					finalErr: errStreamReset,
 				}), nil
 			}))
 
-			result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "gemini-3.5-flash",
 				Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi","stream":true}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatInteractions,
 				ResponseFormat: tc.responseFormat,
 				Stream:         true,
@@ -178,8 +178,8 @@ func TestGeminiVertexInteractionsScannerErrRecordedWhenContextCanceled(t *testin
 }
 
 func assertInteractionsScannerErrRecordedWhenContextCanceled(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, auth *tosunauth.Auth) {
 	t.Helper()
 
 	errStreamReset := errors.New("upstream reset while context canceled")
@@ -193,7 +193,7 @@ func assertInteractionsScannerErrRecordedWhenContextCanceled(t *testing.T, exec 
 	ctx := logging.WithDeferredAPICapture(baseCtx, capture)
 
 	finalReadStarted := make(chan struct{})
-	ctx = context.WithValue(ctx, "cliproxy.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
+	ctx = context.WithValue(ctx, "tosun.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 		return newInteractionsStreamResponse(&scriptedStreamBody{
 			chunks:   [][]byte{[]byte(completeFrame + truncatedFrame)},
 			finalErr: errStreamReset,
@@ -204,10 +204,10 @@ func assertInteractionsScannerErrRecordedWhenContextCanceled(t *testing.T, exec 
 		}), nil
 	}))
 
-	result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-3.5-flash",
 		Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Stream:         true,
@@ -255,22 +255,22 @@ func TestGeminiVertexInteractionsCleanEOFFlushesTrailingFrame(t *testing.T) {
 }
 
 func assertInteractionsCleanEOFFlushesTrailingFrame(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, auth *tosunauth.Auth) {
 	t.Helper()
 
 	const trailingOnlyFrame = "event: interaction.completed\ndata: {\"event_type\":\"interaction.completed\",\"interaction\":{\"id\":\"i1\",\"status\":\"completed\"}}"
 
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 		return newInteractionsStreamResponse(&scriptedStreamBody{
 			chunks: [][]byte{[]byte(trailingOnlyFrame)},
 		}), nil
 	}))
 
-	result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-3.5-flash",
 		Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatInteractions,
 		ResponseFormat: sdktranslator.FormatInteractions,
 		Stream:         true,
@@ -302,8 +302,8 @@ func TestGeminiVertexInteractionsApplyPatchScannerErrRecordsDiagnosticAndEmitsSa
 }
 
 func assertInteractionsApplyPatchScannerErrRecordsDiagnosticAndEmitsSanitizedFailure(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, auth *tosunauth.Auth) {
 	t.Helper()
 
 	errStreamReset := errors.New("upstream connection reset during apply_patch")
@@ -311,17 +311,17 @@ func assertInteractionsApplyPatchScannerErrRecordsDiagnosticAndEmitsSanitizedFai
 
 	capture := logging.NewDeferredAPICapture()
 	ctx := logging.WithDeferredAPICapture(context.Background(), capture)
-	ctx = context.WithValue(ctx, "cliproxy.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
+	ctx = context.WithValue(ctx, "tosun.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 		return newInteractionsStreamResponse(&scriptedStreamBody{
 			chunks:   [][]byte{[]byte(sseBody)},
 			finalErr: errStreamReset,
 		}), nil
 	}))
 
-	result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+	result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 		Model:   "gemini-3.5-flash",
 		Payload: []byte(`{"model":"gemini-3.5-flash","input":"patch","stream":true}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:    sdktranslator.FormatInteractions,
 		ResponseFormat:  sdktranslator.FormatOpenAIResponse,
 		OriginalRequest: []byte(task6PatchRequest),
@@ -357,8 +357,8 @@ func TestGeminiVertexInteractionsUnterminatedWhitespaceTailDoesNotFlushOnScanner
 }
 
 func assertInteractionsUnterminatedWhitespaceTailDoesNotFlushOnScannerErr(t *testing.T, exec interface {
-	ExecuteStream(context.Context, *cliproxyauth.Auth, cliproxyexecutor.Request, cliproxyexecutor.Options) (*cliproxyexecutor.StreamResult, error)
-}, auth *cliproxyauth.Auth) {
+	ExecuteStream(context.Context, *tosunauth.Auth, tosunexecutor.Request, tosunexecutor.Options) (*tosunexecutor.StreamResult, error)
+}, auth *tosunauth.Auth) {
 	t.Helper()
 
 	errStreamReset := errors.New("upstream reset on unterminated whitespace line")
@@ -373,17 +373,17 @@ func assertInteractionsUnterminatedWhitespaceTailDoesNotFlushOnScannerErr(t *tes
 		{name: "cr_without_newline", tail: "\r"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
+			ctx := context.WithValue(context.Background(), "tosun.roundtripper", interactionsStreamRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 				return newInteractionsStreamResponse(&scriptedStreamBody{
 					chunks:   [][]byte{[]byte(completeFrame + partialFrame + tc.tail)},
 					finalErr: errStreamReset,
 				}), nil
 			}))
 
-			result, errExecute := exec.ExecuteStream(ctx, auth, cliproxyexecutor.Request{
+			result, errExecute := exec.ExecuteStream(ctx, auth, tosunexecutor.Request{
 				Model:   "gemini-3.5-flash",
 				Payload: []byte(`{"model":"gemini-3.5-flash","input":"hi","stream":true}`),
-			}, cliproxyexecutor.Options{
+			}, tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatInteractions,
 				ResponseFormat: sdktranslator.FormatInteractions,
 				Stream:         true,

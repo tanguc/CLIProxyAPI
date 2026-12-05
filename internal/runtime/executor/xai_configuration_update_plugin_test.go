@@ -6,7 +6,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -43,7 +43,7 @@ func TestXAIResponsesPluginNormalizationOverridesOldSourceUpdate(t *testing.T) {
 			sdktranslator.SetPluginHooks(&updateNormalizingHooks{effort: tc.effort})
 			t.Cleanup(func() { sdktranslator.SetPluginHooks(nil) })
 			exec := NewXAIExecutor(&config.Config{})
-			prepared, errPrepare := exec.prepareResponsesRequest(t.Context(), cliproxyexecutor.Request{Model: "grok-4.5", Payload: []byte(source)}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, false)
+			prepared, errPrepare := exec.prepareResponsesRequest(t.Context(), tosunexecutor.Request{Model: "grok-4.5", Payload: []byte(source)}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse}, false)
 			if errPrepare != nil {
 				t.Fatal(errPrepare)
 			}

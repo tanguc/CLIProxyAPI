@@ -8,8 +8,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -129,7 +129,7 @@ func TestClaudeExecutor_EffortDirectiveAfterCompaction(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			upstream := &midSystemUpstream{}
 			ctx := upstream.context(t, http.Header{"Anthropic-Beta": []string{"mid-conversation-output-config-2026-07-01"}})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID:         "effort-directive-oauth",
 				Attributes: map[string]string{"api_key": "sk-ant-oat-effort-directive", "cloak_mode": "always"},
 				Metadata: map[string]any{
@@ -140,8 +140,8 @@ func TestClaudeExecutor_EffortDirectiveAfterCompaction(t *testing.T) {
 				},
 			}
 			ex := NewClaudeExecutor(&config.Config{})
-			req := cliproxyexecutor.Request{Model: model, Payload: payload}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
+			req := tosunexecutor.Request{Model: model, Payload: payload}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude}
 			switch path {
 			case "execute":
 				if _, errExecute := ex.Execute(ctx, auth, req, opts); errExecute != nil {

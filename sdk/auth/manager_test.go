@@ -11,7 +11,7 @@ import (
 	claudeauth "github.com/tanguc/tosun-gateway/v8/internal/auth/claude"
 	xaiauth "github.com/tanguc/tosun-gateway/v8/internal/auth/xai"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 type dummyAuthenticator struct {

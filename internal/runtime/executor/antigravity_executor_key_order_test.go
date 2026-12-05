@@ -14,8 +14,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -102,20 +102,20 @@ func TestAntigravityAgentHTTPKeyOrder(t *testing.T) {
 				}}},
 				Filter: []config.PayloadFilterRule{{Models: models, Params: []string{"generationConfig.candidateCount"}}},
 			}})
-			auth := &cliproxyauth.Auth{
+			auth := &tosunauth.Auth{
 				ID: t.Name(), Provider: "antigravity", Attributes: map[string]string{"base_url": server.URL},
 				Metadata: map[string]any{"project_id": "example-project", "access_token": "token", "expired": time.Now().Add(time.Hour).Format(time.RFC3339)},
 			}
 			modelEnums := map[string]string{tc.model: "MODEL_ORDER_TEST"}
 			if !tc.retry {
-				cliproxyauth.StoreAntigravityModelEnums(t.Context(), auth, modelEnums)
+				tosunauth.StoreAntigravityModelEnums(t.Context(), auth, modelEnums)
 			}
 			payload := []byte(strings.Replace(request, `"requestType":"agent"`, `"requestType":"`+tc.requestType+`"`, 1))
-			req := cliproxyexecutor.Request{Model: tc.model, Payload: payload}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatAntigravity, Stream: tc.stream}
+			req := tosunexecutor.Request{Model: tc.model, Payload: payload}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FormatAntigravity, Stream: tc.stream}
 			switch {
 			case tc.retry:
-				manager := cliproxyauth.NewManager(nil, &cliproxyauth.FillFirstSelector{}, nil)
+				manager := tosunauth.NewManager(nil, &tosunauth.FillFirstSelector{}, nil)
 				manager.RegisterExecutor(executor)
 				manager.SetRetryConfig(0, 0, attempts)
 				first := auth.Clone()
@@ -124,14 +124,14 @@ func TestAntigravityAgentHTTPKeyOrder(t *testing.T) {
 				first.Metadata["project_id"] = "unavailable-project"
 				auth.ID += "/2"
 				reg := registry.GetGlobalRegistry()
-				for _, candidate := range []*cliproxyauth.Auth{first, auth} {
+				for _, candidate := range []*tosunauth.Auth{first, auth} {
 					reg.RegisterClient(candidate.ID, "antigravity", []*registry.ModelInfo{{ID: tc.model}})
 					t.Cleanup(func() { reg.UnregisterClient(candidate.ID) })
 					registered, errRegister := manager.Register(t.Context(), candidate)
 					if errRegister != nil {
 						t.Fatal(errRegister)
 					}
-					cliproxyauth.StoreAntigravityModelEnums(t.Context(), registered, modelEnums)
+					tosunauth.StoreAntigravityModelEnums(t.Context(), registered, modelEnums)
 				}
 				if _, errExec := manager.Execute(t.Context(), []string{"antigravity"}, req, opts); errExec != nil {
 					t.Fatal(errExec)

@@ -10,8 +10,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -32,8 +32,8 @@ const antigravityRateLimitNoRetryInfoBody = `{
 
 const antigravityRateLimitNoRetryInfoSSEFrame = `{"error":{"code":429,"message":"Too many requests.","status":"RESOURCE_EXHAUSTED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"RATE_LIMIT_EXCEEDED"}]}}`
 
-func newIssue7821TestAuth(id, baseURL string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func newIssue7821TestAuth(id, baseURL string) *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:         id,
 		Provider:   "antigravity",
 		Attributes: map[string]string{"base_url": baseURL},
@@ -66,10 +66,10 @@ func TestAntigravityIssue7821_RetryAfterHeaderFallbackAcrossPaths(t *testing.T) 
 		auth := newIssue7821TestAuth("issue7821-exec-gemini", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -106,10 +106,10 @@ func TestAntigravityIssue7821_RetryAfterHeaderFallbackAcrossPaths(t *testing.T) 
 		auth := newIssue7821TestAuth("issue7821-exec-claude", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "claude-sonnet-4-6",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -146,10 +146,10 @@ func TestAntigravityIssue7821_RetryAfterHeaderFallbackAcrossPaths(t *testing.T) 
 		auth := newIssue7821TestAuth("issue7821-stream", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+		_, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -186,10 +186,10 @@ func TestAntigravityIssue7821_RetryAfterHeaderFallbackAcrossPaths(t *testing.T) 
 		auth := newIssue7821TestAuth("issue7821-count-tokens", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errTokens := exec.CountTokens(context.Background(), auth, cliproxyexecutor.Request{
+		_, errTokens := exec.CountTokens(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -225,10 +225,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-generic-429", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -257,10 +257,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-empty-body-429", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -284,10 +284,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-http-date", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -318,10 +318,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-instant-retry", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -352,10 +352,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-full-quota", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -387,10 +387,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-body-wins", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -419,10 +419,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-body-zero-wins", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -453,10 +453,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		auth := newIssue7821TestAuth("issue7821-zero-header", server.URL)
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-		_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -497,10 +497,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 				auth := newIssue7821TestAuth("issue7821-invalid-"+tc.name, server.URL)
 				t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
-				_, errExec := exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+				_, errExec := exec.Execute(context.Background(), auth, tosunexecutor.Request{
 					Model:   "gemini-3-flash",
 					Payload: reqPayload,
-				}, cliproxyexecutor.Options{
+				}, tosunexecutor.Options{
 					SourceFormat:   sdktranslator.FormatAntigravity,
 					ResponseFormat: sdktranslator.FormatAntigravity,
 				})
@@ -540,10 +540,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 
 				var gotErr error
 				if streaming {
-					res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
+					res, errStream := exec.ExecuteStream(context.Background(), auth, tosunexecutor.Request{
 						Model:   model,
 						Payload: reqPayload,
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   sdktranslator.FormatAntigravity,
 						ResponseFormat: sdktranslator.FormatAntigravity,
 					})
@@ -557,10 +557,10 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 						}
 					}
 				} else {
-					_, gotErr = exec.Execute(context.Background(), auth, cliproxyexecutor.Request{
+					_, gotErr = exec.Execute(context.Background(), auth, tosunexecutor.Request{
 						Model:   model,
 						Payload: reqPayload,
-					}, cliproxyexecutor.Options{
+					}, tosunexecutor.Options{
 						SourceFormat:   sdktranslator.FormatAntigravity,
 						ResponseFormat: sdktranslator.FormatAntigravity,
 					})
@@ -592,21 +592,21 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		cfg := &config.Config{}
 		exec := NewAntigravityExecutor(cfg)
 		auth := newIssue7821TestAuth("issue7821-503", server.URL)
-		auth.Status = cliproxyauth.StatusActive
+		auth.Status = tosunauth.StatusActive
 		t.Cleanup(func() { closeAntigravityAuthIdleTransports(auth) })
 
 		ctx := context.Background()
-		mgr := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+		mgr := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 		registry.GetGlobalRegistry().RegisterClient(auth.ID, "antigravity", []*registry.ModelInfo{{ID: "gemini-3-flash"}})
 		t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(auth.ID) })
-		if _, errReg := mgr.Register(cliproxyauth.WithSkipPersist(ctx), auth); errReg != nil {
+		if _, errReg := mgr.Register(tosunauth.WithSkipPersist(ctx), auth); errReg != nil {
 			t.Fatalf("Register() error = %v", errReg)
 		}
 
-		_, errExec := exec.Execute(ctx, auth, cliproxyexecutor.Request{
+		_, errExec := exec.Execute(ctx, auth, tosunexecutor.Request{
 			Model:   "gemini-3-flash",
 			Payload: reqPayload,
-		}, cliproxyexecutor.Options{
+		}, tosunexecutor.Options{
 			SourceFormat:   sdktranslator.FormatAntigravity,
 			ResponseFormat: sdktranslator.FormatAntigravity,
 		})
@@ -619,13 +619,13 @@ func TestAntigravityIssue7821_RetryAfterThresholdsPrecedenceAndBoundaries(t *tes
 		}
 
 		beforeMark := time.Now()
-		mgr.MarkResult(ctx, cliproxyauth.Result{
+		mgr.MarkResult(ctx, tosunauth.Result{
 			AuthID:     auth.ID,
 			Provider:   "antigravity",
 			Model:      "gemini-3-flash",
 			Success:    false,
 			RetryAfter: sErr.RetryAfter(),
-			Error: &cliproxyauth.Error{
+			Error: &tosunauth.Error{
 				HTTPStatus: sErr.StatusCode(),
 				Message:    sErr.Error(),
 			},
@@ -661,24 +661,24 @@ func TestAntigravityIssue7821_MarkResultHonorsRetryAfterHeaderWindow(t *testing.
 	cfg := &config.Config{}
 	exec := NewAntigravityExecutor(cfg)
 	cred := newIssue7821TestAuth("issue7821-mark-result", server.URL)
-	cred.Status = cliproxyauth.StatusActive
+	cred.Status = tosunauth.StatusActive
 	t.Cleanup(func() { closeAntigravityAuthIdleTransports(cred) })
 
-	mgr := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+	mgr := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 	registry.GetGlobalRegistry().RegisterClient(cred.ID, "antigravity", []*registry.ModelInfo{
 		{ID: "gemini-3-flash"},
 	})
 	t.Cleanup(func() {
 		registry.GetGlobalRegistry().UnregisterClient(cred.ID)
 	})
-	if _, errReg := mgr.Register(cliproxyauth.WithSkipPersist(ctx), cred); errReg != nil {
+	if _, errReg := mgr.Register(tosunauth.WithSkipPersist(ctx), cred); errReg != nil {
 		t.Fatalf("Register() error = %v", errReg)
 	}
 
-	_, errExec := exec.Execute(ctx, cred, cliproxyexecutor.Request{
+	_, errExec := exec.Execute(ctx, cred, tosunexecutor.Request{
 		Model:   "gemini-3-flash",
 		Payload: []byte(`{"request":{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}}`),
-	}, cliproxyexecutor.Options{
+	}, tosunexecutor.Options{
 		SourceFormat:   sdktranslator.FormatAntigravity,
 		ResponseFormat: sdktranslator.FormatAntigravity,
 	})
@@ -688,13 +688,13 @@ func TestAntigravityIssue7821_MarkResultHonorsRetryAfterHeaderWindow(t *testing.
 	}
 
 	beforeMark := time.Now()
-	mgr.MarkResult(ctx, cliproxyauth.Result{
+	mgr.MarkResult(ctx, tosunauth.Result{
 		AuthID:     cred.ID,
 		Provider:   "antigravity",
 		Model:      "gemini-3-flash",
 		Success:    false,
 		RetryAfter: sErr.RetryAfter(),
-		Error: &cliproxyauth.Error{
+		Error: &tosunauth.Error{
 			HTTPStatus: sErr.StatusCode(),
 			Message:    sErr.Error(),
 		},

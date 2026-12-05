@@ -13,8 +13,8 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -60,7 +60,7 @@ func TestGeminiMissingTerminalUpstreamRepro(t *testing.T) {
 			defer server.Close()
 
 			cfg := &config.Config{}
-			manager := cliproxyauth.NewManager(nil, &cliproxyauth.RoundRobinSelector{}, nil)
+			manager := tosunauth.NewManager(nil, &tosunauth.RoundRobinSelector{}, nil)
 			manager.SetConfig(cfg)
 			manager.SetRetryConfig(0, 0, 0)
 			manager.RegisterExecutor(NewGeminiExecutor(cfg))
@@ -68,8 +68,8 @@ func TestGeminiMissingTerminalUpstreamRepro(t *testing.T) {
 				id := fmt.Sprintf("missing-terminal-%s-%d", tc.name, i)
 				registry.GetGlobalRegistry().RegisterClient(id, "gemini", []*registry.ModelInfo{{ID: model}})
 				t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
-				_, errRegister := manager.Register(context.Background(), &cliproxyauth.Auth{
-					ID: id, Provider: "gemini", Status: cliproxyauth.StatusActive,
+				_, errRegister := manager.Register(context.Background(), &tosunauth.Auth{
+					ID: id, Provider: "gemini", Status: tosunauth.StatusActive,
 					Attributes: map[string]string{"api_key": fmt.Sprintf("synthetic-key-%d", i), "base_url": server.URL},
 				})
 				if errRegister != nil {
@@ -78,10 +78,10 @@ func TestGeminiMissingTerminalUpstreamRepro(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			result, errStream := manager.ExecuteStream(ctx, []string{"gemini"}, cliproxyexecutor.Request{
+			result, errStream := manager.ExecuteStream(ctx, []string{"gemini"}, tosunexecutor.Request{
 				Model:   model,
 				Payload: []byte(`{"model":"gemini-3.1-pro-preview","max_tokens":64,"stream":true,"messages":[{"role":"user","content":"Say hello"}]}`),
-			}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: true})
+			}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatClaude, Stream: true})
 			var payloadChunks int
 			var observedError error = errStream
 			if result != nil {

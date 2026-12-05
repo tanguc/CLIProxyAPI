@@ -7,7 +7,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/google/uuid"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 // A Chat assistant can echo the text and calls of a Claude message, but cannot
@@ -172,7 +172,7 @@ func (p *messagesProjection) matchesChat(msg, results ojson.Result, sourceTail [
 // Bind replay to BOTH transcripts: the client's complete prefix and the
 // selected account's translated prefix, including system and earlier restored
 // blocks. If translation merged assistant messages, there is no safe mapping.
-func (c *CopilotTurnLinks) PrepareMessagesReplay(doc *ojson.Doc, source ojson.Result, authID string, opts cliproxyexecutor.Options) (*CopilotMessagesCapture, bool) {
+func (c *CopilotTurnLinks) PrepareMessagesReplay(doc *ojson.Doc, source ojson.Result, authID string, opts tosunexecutor.Options) (*CopilotMessagesCapture, bool) {
 	seed := copilotReplaySeed(authID, opts, doc.Get("model").String())
 	if seed == uuid.Nil {
 		return nil, false

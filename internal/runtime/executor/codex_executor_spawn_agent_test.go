@@ -14,8 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -50,7 +50,7 @@ func TestCodexExecutorOptimizeMultiAgentV2(t *testing.T) {
 	defer server.Close()
 
 	payload := codexSpawnAgentTestPayload()
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"base_url": server.URL,
 		"api_key":  "test",
 	}}
@@ -73,8 +73,8 @@ func TestCodexExecutorOptimizeMultiAgentV2(t *testing.T) {
 			executor := NewCodexExecutor(&config.Config{SDKConfig: config.SDKConfig{Client: config.ClientConfig{Codex: config.CodexClientConfig{OptimizeMultiAgentV2: tt.enabled}}}})
 			ctx := codexSpawnAgentTestContext()
 			headers := http.Header{"User-Agent": []string{"overridden-client/1.0"}}
-			req := cliproxyexecutor.Request{Model: "gpt-5.4", Payload: payload}
-			opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response"), Headers: headers}
+			req := tosunexecutor.Request{Model: "gpt-5.4", Payload: payload}
+			opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response"), Headers: headers}
 
 			var clientPayload []byte
 			switch tt.mode {
@@ -129,7 +129,7 @@ func TestCodexExecutorIsCompatConvertsAgentMessage(t *testing.T) {
 			},
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -183,8 +183,8 @@ func TestCodexExecutorIsCompatConvertsAgentMessage(t *testing.T) {
 			cfg.Client.Codex.OptimizeMultiAgentV2 = tt.enabled
 			executor := NewCodexExecutor(&cfg)
 			ctx := codexSpawnAgentTestContext()
-			req := cliproxyexecutor.Request{Model: tt.model, Payload: payload}
-			opts := cliproxyexecutor.Options{
+			req := tosunexecutor.Request{Model: tt.model, Payload: payload}
+			opts := tosunexecutor.Options{
 				SourceFormat: sdktranslator.FromString("openai-response"),
 				Headers:      http.Header{"User-Agent": []string{"overridden-client/1.0"}},
 			}
@@ -267,14 +267,14 @@ func TestCodexExecutorsMultiAgentV2UsesSelectedHomeModel(t *testing.T) {
 		for _, mode := range []string{"execute", "stream", "compact", "websocket execute", "websocket stream"} {
 			t.Run(tc.name+"/"+mode, func(t *testing.T) {
 				cfg := &config.Config{Home: config.HomeConfig{Enabled: true}, SDKConfig: config.SDKConfig{Client: config.ClientConfig{Codex: config.CodexClientConfig{OptimizeMultiAgentV2: true}}}}
-				var executor cliproxyauth.ProviderExecutor = NewCodexExecutor(cfg)
+				var executor tosunauth.ProviderExecutor = NewCodexExecutor(cfg)
 				if strings.HasPrefix(mode, "websocket") {
 					executor = NewCodexWebsocketsExecutor(cfg)
 				}
-				auth := &cliproxyauth.Auth{
+				auth := &tosunauth.Auth{
 					ID: t.Name(), Provider: "codex", Prefix: "tenant",
 					Attributes: map[string]string{
-						"base_url": server.URL, "api_key": "test", "auth_kind": cliproxyauth.AuthKindAPIKey,
+						"base_url": server.URL, "api_key": "test", "auth_kind": tosunauth.AuthKindAPIKey,
 						"home_upstream_model": tc.model,
 					},
 					Metadata: map[string]any{"credential_options": map[string]any{"models": []config.CodexModel{
@@ -282,13 +282,13 @@ func TestCodexExecutorsMultiAgentV2UsesSelectedHomeModel(t *testing.T) {
 						{Name: tc.model, Alias: "chosen", IsCompat: tc.isCompat},
 					}}},
 				}
-				req := cliproxyexecutor.Request{
+				req := tosunexecutor.Request{
 					Model: tc.model, Payload: codexSpawnAgentTestPayload(),
-					Metadata: map[string]any{"cliproxy.resolved_home_model_info": &registry.ModelInfo{
+					Metadata: map[string]any{"tosun.resolved_home_model_info": &registry.ModelInfo{
 						ID: "gpt-5.4", IsCompat: tc.isCompat, Thinking: &registry.ThinkingSupport{Levels: []string{"high"}},
 					}},
 				}
-				opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")}
+				opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response")}
 				ctx := codexSpawnAgentTestContext()
 				if strings.HasSuffix(mode, "stream") {
 					result, errStream := executor.ExecuteStream(ctx, auth, req, opts)
@@ -351,7 +351,7 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 			},
 		}},
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -364,8 +364,8 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.154.0"}},
 		}
@@ -395,8 +395,8 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			Stream:       true,
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.154.0"}},
@@ -429,8 +429,8 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			Alt:          "responses/compact",
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.154.0"}},
@@ -459,8 +459,8 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 		cfg.Client.Codex.OptimizeMultiAgentV2 = false
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.154.0"}},
 		}
@@ -490,8 +490,8 @@ func TestCodexExecutor_IsCompat_StripsAuthorAndRecipient_Issue6136(t *testing.T)
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "native-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "native-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.154.0"}},
 		}
@@ -545,7 +545,7 @@ func TestCodexExecutor_IsCompat_V8Layout_ClientScope_Issue6233(t *testing.T) {
 	if !baseCfg.ForAPIKey().Client.Codex.OptimizeMultiAgentV2 {
 		t.Fatal("API-key scoping cleared client optimization")
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		Provider: "codex",
 		Attributes: map[string]string{
 			"base_url": server.URL,
@@ -558,8 +558,8 @@ func TestCodexExecutor_IsCompat_V8Layout_ClientScope_Issue6233(t *testing.T) {
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.158.0-alpha.2.1"}},
 		}
@@ -584,8 +584,8 @@ func TestCodexExecutor_IsCompat_V8Layout_ClientScope_Issue6233(t *testing.T) {
 		cfg := baseCfg
 		executor := NewCodexExecutor(&cfg)
 		ctx := codexSpawnAgentTestContext()
-		req := cliproxyexecutor.Request{Model: "compat-model", Payload: payload}
-		opts := cliproxyexecutor.Options{
+		req := tosunexecutor.Request{Model: "compat-model", Payload: payload}
+		opts := tosunexecutor.Options{
 			Stream:       true,
 			SourceFormat: sdktranslator.FromString("openai-response"),
 			Headers:      http.Header{"User-Agent": []string{"Codex Desktop/0.158.0-alpha.2.1"}},
@@ -721,7 +721,7 @@ func TestCodexExecutorOptimizeMultiAgentV2RestoresDottedFlatToolName(t *testing.
 	defer server.Close()
 
 	payload := codexSpawnAgentTestPayload()
-	auth := &cliproxyauth.Auth{Attributes: map[string]string{
+	auth := &tosunauth.Auth{Attributes: map[string]string{
 		"base_url": server.URL,
 		"api_key":  "test",
 	}}
@@ -729,8 +729,8 @@ func TestCodexExecutorOptimizeMultiAgentV2RestoresDottedFlatToolName(t *testing.
 	executor := NewCodexExecutor(&config.Config{SDKConfig: config.SDKConfig{Client: config.ClientConfig{Codex: config.CodexClientConfig{OptimizeMultiAgentV2: true}}}})
 	ctx := codexSpawnAgentTestContext()
 	headers := http.Header{"User-Agent": []string{"overridden-client/1.0"}}
-	req := cliproxyexecutor.Request{Model: "gpt-5.4", Payload: payload}
-	opts := cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response"), Headers: headers}
+	req := tosunexecutor.Request{Model: "gpt-5.4", Payload: payload}
+	opts := tosunexecutor.Options{SourceFormat: sdktranslator.FromString("openai-response"), Headers: headers}
 
 	// Test streaming execution
 	result, errStream := executor.ExecuteStream(ctx, auth, req, opts)

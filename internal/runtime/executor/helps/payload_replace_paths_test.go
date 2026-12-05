@@ -11,7 +11,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 )
 
 func TestPayloadReplacePaths(t *testing.T) {
@@ -884,7 +884,7 @@ func TestPayloadReplacePathsFinalizerRetries(t *testing.T) {
 	cfg := &config.Config{Payload: config.PayloadConfig{Replace: []config.PayloadReplaceRule{{
 		Models: []config.PayloadModelRule{{Name: "*"}}, Target: config.PayloadReplaceTarget{Paths: []string{"metadata.description"}}, Replacements: []config.PayloadReplacement{{"hero": "hero!"}},
 	}}}}
-	finalize := NewPayloadFinalizer(cfg, "custom", "model", "custom", "request", raw, cliproxyexecutor.Request{Model: "model"}, cliproxyexecutor.Options{})
+	finalize := NewPayloadFinalizer(cfg, "custom", "model", "custom", "request", raw, tosunexecutor.Request{Model: "model"}, tosunexecutor.Options{})
 	for attempt := 0; attempt < 3; attempt++ {
 		before := PayloadConfigEvaluationCount()
 		doc := ojson.NewDoc(append([]byte(nil), raw...))

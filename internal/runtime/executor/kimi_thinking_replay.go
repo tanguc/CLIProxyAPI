@@ -15,7 +15,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/runtime/executor/helps"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
 	"github.com/tanguc/tosun-gateway/v8/internal/util"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -44,7 +44,7 @@ func kimiThinkingReplayModelFamily(model string) string {
 	}
 }
 
-func kimiThinkingReplayScopeFromRequest(ctx context.Context, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) kimiThinkingReplayScope {
+func kimiThinkingReplayScopeFromRequest(ctx context.Context, req tosunexecutor.Request, opts tosunexecutor.Options) kimiThinkingReplayScope {
 	sessionKey := codexReasoningReplaySessionKey(ctx, sdktranslator.FormatClaude, req, opts, req.Payload)
 	sessionKey = xaiReasoningReplayIsolateSessionKey(ctx, sessionKey)
 	return kimiThinkingReplayScope{
@@ -53,7 +53,7 @@ func kimiThinkingReplayScopeFromRequest(ctx context.Context, req cliproxyexecuto
 	}
 }
 
-func prepareKimiThinkingReplayRequest(ctx context.Context, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Request, kimiThinkingReplayScope) {
+func prepareKimiThinkingReplayRequest(ctx context.Context, req tosunexecutor.Request, opts tosunexecutor.Options) (tosunexecutor.Request, kimiThinkingReplayScope) {
 	scope := kimiThinkingReplayScopeFromRequest(ctx, req, opts)
 	if !scope.valid() {
 		return req, scope
@@ -76,7 +76,7 @@ func prepareKimiThinkingReplayRequest(ctx context.Context, req cliproxyexecutor.
 	return req, scope
 }
 
-func prepareKimiThinkingReplayRequestDoc(ctx context.Context, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, doc *ojson.Doc) kimiThinkingReplayScope {
+func prepareKimiThinkingReplayRequestDoc(ctx context.Context, req tosunexecutor.Request, opts tosunexecutor.Options, doc *ojson.Doc) kimiThinkingReplayScope {
 	scope := kimiThinkingReplayScopeFromRequest(ctx, req, opts)
 	if !scope.valid() || doc == nil {
 		return scope
@@ -478,11 +478,11 @@ func (a *kimiThinkingReplayStreamAccumulator) content() ([]byte, bool) {
 type thinkingReplayContentCacheFunc func(context.Context, kimiThinkingReplayScope, []byte)
 type thinkingReplayContentClearFunc func(context.Context, kimiThinkingReplayScope)
 
-func wrapThinkingReplayStream(ctx context.Context, result *cliproxyexecutor.StreamResult, scope kimiThinkingReplayScope, cacheContent thinkingReplayContentCacheFunc, clearContent thinkingReplayContentClearFunc) *cliproxyexecutor.StreamResult {
+func wrapThinkingReplayStream(ctx context.Context, result *tosunexecutor.StreamResult, scope kimiThinkingReplayScope, cacheContent thinkingReplayContentCacheFunc, clearContent thinkingReplayContentClearFunc) *tosunexecutor.StreamResult {
 	if result == nil || !scope.valid() {
 		return result
 	}
-	out := make(chan cliproxyexecutor.StreamChunk)
+	out := make(chan tosunexecutor.StreamChunk)
 	go func() {
 		defer close(out)
 		accumulator := newKimiThinkingReplayStreamAccumulator()
@@ -510,9 +510,9 @@ func wrapThinkingReplayStream(ctx context.Context, result *cliproxyexecutor.Stre
 			clearContent(ctx, scope)
 		}
 	}()
-	return &cliproxyexecutor.StreamResult{Headers: result.Headers.Clone(), Chunks: out}
+	return &tosunexecutor.StreamResult{Headers: result.Headers.Clone(), Chunks: out}
 }
 
-func wrapKimiThinkingReplayStream(ctx context.Context, result *cliproxyexecutor.StreamResult, scope kimiThinkingReplayScope) *cliproxyexecutor.StreamResult {
+func wrapKimiThinkingReplayStream(ctx context.Context, result *tosunexecutor.StreamResult, scope kimiThinkingReplayScope) *tosunexecutor.StreamResult {
 	return wrapThinkingReplayStream(ctx, result, scope, cacheKimiThinkingReplayContent, clearKimiThinkingReplayContent)
 }

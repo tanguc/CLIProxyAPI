@@ -11,8 +11,8 @@ import (
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	translatorcommon "github.com/tanguc/tosun-gateway/v8/internal/translator/common"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -50,7 +50,7 @@ func TestAntigravityExecutorRefusesAFileOnlyTurnBeforeCallingUpstream(t *testing
 		{"openai source to claude model", "claude-sonnet-4-5", "openai", openAIFile, "file"},
 	}
 	for _, tc := range cases {
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			Metadata: map[string]any{
 				"access_token": "token-123",
 				"expired":      time.Now().Add(24 * time.Hour).Format(time.RFC3339),
@@ -59,9 +59,9 @@ func TestAntigravityExecutorRefusesAFileOnlyTurnBeforeCallingUpstream(t *testing
 			Attributes: map[string]string{"base_url": server.URL},
 		}
 		exec := NewAntigravityExecutor(&config.Config{})
-		req := cliproxyexecutor.Request{Model: tc.model, Payload: []byte(tc.payload)}
-		opts := func(stream bool) cliproxyexecutor.Options {
-			return cliproxyexecutor.Options{SourceFormat: sdktranslator.FromString(tc.source), Stream: stream}
+		req := tosunexecutor.Request{Model: tc.model, Payload: []byte(tc.payload)}
+		opts := func(stream bool) tosunexecutor.Options {
+			return tosunexecutor.Options{SourceFormat: sdktranslator.FromString(tc.source), Stream: stream}
 		}
 		calls := map[string]func() error{
 			"Execute": func() error {

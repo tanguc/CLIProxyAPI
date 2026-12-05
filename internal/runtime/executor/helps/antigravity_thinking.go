@@ -8,41 +8,41 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	"github.com/tanguc/tosun-gateway/v8/internal/registry"
 	"github.com/tanguc/tosun-gateway/v8/internal/thinking"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
 // AntigravityRequestModel holds the selected upstream model and the explicit
 // thinking level used for the selection on this attempt.
 type AntigravityRequestModel struct {
-	cliproxyauth.AntigravityModelSelection
+	tosunauth.AntigravityModelSelection
 	Level thinking.ThinkingLevel
 }
 
 // SelectAntigravityRequestModel reads caller intent before translation or static
 // thinking validation can insert defaults or clamp an explicit level.
-func SelectAntigravityRequestModel(ctx context.Context, cfg *config.Config, auth *cliproxyauth.Auth, model, baseModel, from string, source []byte, countTokens bool) AntigravityRequestModel {
+func SelectAntigravityRequestModel(ctx context.Context, cfg *config.Config, auth *tosunauth.Auth, model, baseModel, from string, source []byte, countTokens bool) AntigravityRequestModel {
 	if from == "" {
 		from = "antigravity"
 	}
 	level := thinking.RequestedAntigravityThinkingLevel(source, from, model)
-	selection := cliproxyauth.AntigravityModelSelection{ID: baseModel}
+	selection := tosunauth.AntigravityModelSelection{ID: baseModel}
 	if level != "" || !countTokens {
-		selection = cliproxyauth.SelectAntigravityModel(ctx, auth, baseModel, string(level), cfg)
+		selection = tosunauth.SelectAntigravityModel(ctx, auth, baseModel, string(level), cfg)
 	}
 	return AntigravityRequestModel{AntigravityModelSelection: selection, Level: level}
 }
 
 // TranslationModelInfo uses the selected snapshot's explicit search capability
 // when changing models. A missing capability is not a hint to consult the registry.
-func (model AntigravityRequestModel) TranslationModelInfo(req cliproxyexecutor.Request, baseModel string, from sdktranslator.Format) *registry.ModelInfo {
+func (model AntigravityRequestModel) TranslationModelInfo(req tosunexecutor.Request, baseModel string, from sdktranslator.Format) *registry.ModelInfo {
 	if model.ID == baseModel {
 		if from == sdktranslator.FormatClaude {
 			// Keep the legacy Claude capability lookup when no variant was selected.
 			return nil
 		}
-		info, _ := cliproxyauth.ResolvedModelInfo(req)
+		info, _ := tosunauth.ResolvedModelInfo(req)
 		return info
 	}
 	return &registry.ModelInfo{ID: model.ID, NativeCapabilities: &registry.NativeCapabilities{WebSearch: &model.WebSearch}}
@@ -191,7 +191,7 @@ func escapeAntigravityOJSONKey(key string) string {
 
 // ApplyAntigravityRequestThinkingDoc formats a selected level with the canonical
 // provider applier while leaving unmatched requests on the original path.
-func ApplyAntigravityRequestThinkingDoc(doc *ojson.Doc, req cliproxyexecutor.Request, opts cliproxyexecutor.Options, model AntigravityRequestModel) error {
+func ApplyAntigravityRequestThinkingDoc(doc *ojson.Doc, req tosunexecutor.Request, opts tosunexecutor.Options, model AntigravityRequestModel) error {
 	from := opts.SourceFormat.String()
 	if model.MaxOutputTokens == 0 {
 		return ApplyRequestThinkingDoc(doc, req, opts, from, "antigravity", "antigravity")

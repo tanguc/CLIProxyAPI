@@ -19,7 +19,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // storePersister captures persistence-capable token store methods used by the watcher.

@@ -23,7 +23,7 @@ import (
 	"github.com/tanguc/tosun-gateway/v8/internal/credentialweight"
 	"github.com/tanguc/tosun-gateway/v8/internal/watcher/synthesizer"
 	sdkAuth "github.com/tanguc/tosun-gateway/v8/sdk/auth"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // PatchAuthFileStatus toggles the disabled state of an auth file

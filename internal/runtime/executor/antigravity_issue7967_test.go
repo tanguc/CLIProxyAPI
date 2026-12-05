@@ -6,8 +6,8 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -41,7 +41,7 @@ func TestIssue7967PreservesAntigravityRequestID(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			doc := ojson.NewDocString(tt.request)
-			geminiToAntigravityDocForAuth(doc, cliproxyauth.AntigravityModelSelection{ID: tt.model}, "project", nil)
+			geminiToAntigravityDocForAuth(doc, tosunauth.AntigravityModelSelection{ID: tt.model}, "project", nil)
 			if got := doc.Get("requestId").String(); got != tt.requestID {
 				t.Fatalf("requestId = %q, want %q", got, tt.requestID)
 			}
@@ -64,13 +64,13 @@ func TestIssue7967PreservesAntigravityRequestID(t *testing.T) {
 
 func TestIssue7967NormalizesCountTokensStructuredOutputInstruction(t *testing.T) {
 	model := "claude-opus-5-5-high"
-	body := captureAntigravityCountTokensBody(t, &config.Config{}, t.Name(), cliproxyexecutor.Request{
+	body := captureAntigravityCountTokensBody(t, &config.Config{}, t.Name(), tosunexecutor.Request{
 		Model: model,
 		Payload: []byte(`{
             "messages":[{"role":"system","content":"base rule"},{"role":"user","content":"hello"}],
             "response_format":{"type":"json_schema","json_schema":{"name":"result","schema":{"type":"object","properties":{"ok":{"type":"boolean"}}}}}
         }`),
-	}, cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI})
+	}, tosunexecutor.Options{SourceFormat: sdktranslator.FormatOpenAI})
 	instruction := ojson.GetBytesNoCopy(body, "request.systemInstruction")
 	if instruction.Get("role").String() != "user" {
 		t.Fatalf("systemInstruction.role = %q, want user: %s", instruction.Get("role").String(), body)
@@ -83,7 +83,7 @@ func TestIssue7967NormalizesCountTokensStructuredOutputInstruction(t *testing.T)
 
 func TestIssue7967GeneratesSlashDelimitedFallbackRequestID(t *testing.T) {
 	doc := ojson.NewDocString(`{"requestType":"custom","request":{"contents":[]}}`)
-	geminiToAntigravityDocForAuth(doc, cliproxyauth.AntigravityModelSelection{ID: "gemini-3-flash"}, "project", nil)
+	geminiToAntigravityDocForAuth(doc, tosunauth.AntigravityModelSelection{ID: "gemini-3-flash"}, "project", nil)
 
 	requestID := doc.Get("requestId").String()
 	if !strings.HasPrefix(requestID, "custom/") || strings.Contains(requestID, "agent-") {

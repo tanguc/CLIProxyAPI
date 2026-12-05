@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	coreauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
-var ErrRefreshNotSupported = errors.New("cliproxy auth: refresh not supported")
+var ErrRefreshNotSupported = errors.New("tosun auth: refresh not supported")
 
 // LoginOptions captures generic knobs shared across authenticators.
 // Provider-specific logic can inspect Metadata for extra parameters.

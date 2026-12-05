@@ -13,8 +13,8 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/gorilla/websocket"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	core "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	core "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
@@ -598,7 +598,7 @@ func TestCodexWebsocketDuplexLivenessAndIdleCleanup(t *testing.T) {
 		const sessionID = "duplex-liveness-followup"
 		defer exec.CloseExecutionSession(sessionID)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "duplex-auth",
 			Provider: "codex",
 			Attributes: map[string]string{
@@ -742,7 +742,7 @@ func TestCodexWebsocketDuplexLivenessAndIdleCleanup(t *testing.T) {
 		const sessionID = "duplex-liveness-idle"
 		defer exec.CloseExecutionSession(sessionID)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "duplex-auth-idle",
 			Provider: "codex",
 			Attributes: map[string]string{
@@ -850,7 +850,7 @@ func TestCodexWebsocketDuplexLivenessAndIdleCleanup(t *testing.T) {
 		const sessionID = "duplex-liveness-silent-steer"
 		defer exec.CloseExecutionSession(sessionID)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "duplex-auth-silent-steer",
 			Provider: "codex",
 			Attributes: map[string]string{
@@ -961,7 +961,7 @@ func TestCodexWebsocketDuplexLivenessAndIdleCleanup(t *testing.T) {
 		const sessionID = "duplex-liveness-backpressure"
 		defer exec.CloseExecutionSession(sessionID)
 
-		auth := &cliproxyauth.Auth{
+		auth := &tosunauth.Auth{
 			ID:       "duplex-auth-bp",
 			Provider: "codex",
 			Attributes: map[string]string{

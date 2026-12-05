@@ -11,13 +11,13 @@ import (
 	"github.com/MoeForge/moego/ojson"
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
 	_ "github.com/tanguc/tosun-gateway/v8/internal/translator"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
-	cliproxyexecutor "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/executor"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
+	tosunexecutor "github.com/tanguc/tosun-gateway/v8/sdk/tosun/executor"
 	sdktranslator "github.com/tanguc/tosun-gateway/v8/sdk/translator"
 )
 
-func newIssue7865TestAuth(id string) *cliproxyauth.Auth {
-	return &cliproxyauth.Auth{
+func newIssue7865TestAuth(id string) *tosunauth.Auth {
+	return &tosunauth.Auth{
 		ID:       id,
 		Provider: "antigravity",
 		Metadata: map[string]any{
@@ -29,12 +29,12 @@ func newIssue7865TestAuth(id string) *cliproxyauth.Auth {
 	}
 }
 
-func captureAntigravityCountTokensBody(t *testing.T, cfg *config.Config, authID string, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) []byte {
+func captureAntigravityCountTokensBody(t *testing.T, cfg *config.Config, authID string, req tosunexecutor.Request, opts tosunexecutor.Options) []byte {
 	t.Helper()
 
 	var capturedBody []byte
 	var capturedPath string
-	ctx := context.WithValue(context.Background(), "cliproxy.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+	ctx := context.WithValue(context.Background(), "tosun.roundtripper", roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 		capturedPath = r.URL.Path
 		body, errRead := io.ReadAll(r.Body)
 		if errRead != nil {
@@ -119,11 +119,11 @@ func TestAntigravityIssue7865_CountTokensPopulatesRequestModelAcrossFormats(t *t
 				t,
 				&config.Config{},
 				"issue7865-"+tc.format.String(),
-				cliproxyexecutor.Request{
+				tosunexecutor.Request{
 					Model:   tc.model,
 					Payload: []byte(tc.payload),
 				},
-				cliproxyexecutor.Options{
+				tosunexecutor.Options{
 					SourceFormat:   tc.format,
 					ResponseFormat: tc.format,
 				},
@@ -203,11 +203,11 @@ func TestAntigravityIssue7865_CountTokensPreservesExistingAndNormalizesModel(t *
 				t,
 				&config.Config{},
 				"issue7865-passthrough",
-				cliproxyexecutor.Request{
+				tosunexecutor.Request{
 					Model:   tc.model,
 					Payload: []byte(tc.payload),
 				},
-				cliproxyexecutor.Options{
+				tosunexecutor.Options{
 					SourceFormat:   antigravityFormat,
 					ResponseFormat: sdktranslator.FormatGemini,
 				},
@@ -250,11 +250,11 @@ func TestAntigravityIssue7865_CountTokensPayloadConfigFinalBarrier(t *testing.T)
 			t,
 			cfg,
 			"issue7865-barrier-override",
-			cliproxyexecutor.Request{
+			tosunexecutor.Request{
 				Model:   "gemini-3-flash",
 				Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hello"}]}],"stream":false}`),
 			},
-			cliproxyexecutor.Options{
+			tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatGemini,
 				ResponseFormat: sdktranslator.FormatGemini,
 			},
@@ -286,11 +286,11 @@ func TestAntigravityIssue7865_CountTokensPayloadConfigFinalBarrier(t *testing.T)
 			t,
 			cfg,
 			"issue7865-barrier-filter",
-			cliproxyexecutor.Request{
+			tosunexecutor.Request{
 				Model:   "gemini-3-flash",
 				Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}`),
 			},
-			cliproxyexecutor.Options{
+			tosunexecutor.Options{
 				SourceFormat:   sdktranslator.FormatGemini,
 				ResponseFormat: sdktranslator.FormatGemini,
 			},

@@ -14,19 +14,19 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	"github.com/tanguc/tosun-gateway/v8/internal/misc"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
 	"github.com/tanguc/tosun-gateway/v8/sdk/pluginapi"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 // PluginAuthParser parses auth JSON owned by plugin providers.
 type PluginAuthParser interface {
-	ParseAuth(context.Context, pluginapi.AuthParseRequest) (*cliproxyauth.Auth, bool, error)
+	ParseAuth(context.Context, pluginapi.AuthParseRequest) (*tosunauth.Auth, bool, error)
 }
 
 // PluginMultiAuthParser expands one auth JSON payload into multiple plugin auth records.
 // Returning handled=true with an empty slice means the plugin intentionally suppresses built-in parsing.
 type PluginMultiAuthParser interface {
-	ParseAuths(context.Context, pluginapi.AuthParseRequest) ([]*cliproxyauth.Auth, bool, error)
+	ParseAuths(context.Context, pluginapi.AuthParseRequest) ([]*tosunauth.Auth, bool, error)
 }
 
 type pluginAuthParserHolder struct {
@@ -73,12 +73,12 @@ func (s *FileTokenStore) SetBaseDir(dir string) {
 }
 
 // Save persists token storage and metadata to the resolved auth file path.
-func (s *FileTokenStore) Save(ctx context.Context, auth *cliproxyauth.Auth) (string, error) {
+func (s *FileTokenStore) Save(ctx context.Context, auth *tosunauth.Auth) (string, error) {
 	if auth == nil {
 		return "", fmt.Errorf("auth filestore: auth is nil")
 	}
-	cliproxyauth.NormalizeCredentialMetadata(auth.Metadata)
-	if errWeight := cliproxyauth.ValidateAuthWeight(auth); errWeight != nil {
+	tosunauth.NormalizeCredentialMetadata(auth.Metadata)
+	if errWeight := tosunauth.ValidateAuthWeight(auth); errWeight != nil {
 		return "", fmt.Errorf("auth filestore: %w", errWeight)
 	}
 
@@ -93,7 +93,7 @@ func (s *FileTokenStore) Save(ctx context.Context, auth *cliproxyauth.Auth) (str
 	// Runtime updates must not recreate a disabled credential whose source file
 	// was deliberately removed. Login and migration callers explicitly mark the
 	// save when creating a missing disabled credential is intentional.
-	if auth.Disabled && !cliproxyauth.HasAuthCreationIntent(ctx) {
+	if auth.Disabled && !tosunauth.HasAuthCreationIntent(ctx) {
 		if _, statErr := os.Stat(path); os.IsNotExist(statErr) {
 			return "", nil
 		}
@@ -111,7 +111,7 @@ func (s *FileTokenStore) Save(ctx context.Context, auth *cliproxyauth.Auth) (str
 		SetMetadata(map[string]any)
 	}
 
-	if handled, errCodex := cliproxyauth.PersistCodexAuthFile(ctx, path, auth); handled {
+	if handled, errCodex := tosunauth.PersistCodexAuthFile(ctx, path, auth); handled {
 		if errCodex != nil {
 			return "", errCodex
 		}
@@ -152,9 +152,9 @@ func (s *FileTokenStore) Save(ctx context.Context, auth *cliproxyauth.Auth) (str
 	if auth.Attributes == nil {
 		auth.Attributes = make(map[string]string)
 	}
-	auth.Attributes[cliproxyauth.AttributePath] = path
-	auth.Attributes[cliproxyauth.AttributeSource] = path
-	auth.Attributes[cliproxyauth.AttributeSourceBackend] = cliproxyauth.AuthSourceFile
+	auth.Attributes[tosunauth.AttributePath] = path
+	auth.Attributes[tosunauth.AttributeSource] = path
+	auth.Attributes[tosunauth.AttributeSourceBackend] = tosunauth.AuthSourceFile
 
 	if strings.TrimSpace(auth.FileName) == "" {
 		auth.FileName = auth.ID
@@ -164,12 +164,12 @@ func (s *FileTokenStore) Save(ctx context.Context, auth *cliproxyauth.Auth) (str
 }
 
 // List enumerates all auth JSON files under the configured directory.
-func (s *FileTokenStore) List(ctx context.Context) ([]*cliproxyauth.Auth, error) {
+func (s *FileTokenStore) List(ctx context.Context) ([]*tosunauth.Auth, error) {
 	dir := s.baseDirSnapshot()
 	if dir == "" {
 		return nil, fmt.Errorf("auth filestore: directory not configured")
 	}
-	entries := make([]*cliproxyauth.Auth, 0)
+	entries := make([]*tosunauth.Auth, 0)
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -222,7 +222,7 @@ func (s *FileTokenStore) resolveDeletePath(id string) (string, error) {
 	return filepath.Join(dir, id), nil
 }
 
-func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Auth, error) {
+func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*tosunauth.Auth, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read file: %w", err)
@@ -234,8 +234,8 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 	if err = json.Unmarshal(data, &metadata); err != nil {
 		return nil, fmt.Errorf("unmarshal auth json: %w", err)
 	}
-	cliproxyauth.NormalizeCredentialMetadata(metadata)
-	if errWeight := cliproxyauth.ValidateAuthWeight(&cliproxyauth.Auth{Metadata: metadata}); errWeight != nil {
+	tosunauth.NormalizeCredentialMetadata(metadata)
+	if errWeight := tosunauth.ValidateAuthWeight(&tosunauth.Auth{Metadata: metadata}); errWeight != nil {
 		return nil, errWeight
 	}
 	provider, _ := metadata["type"].(string)
@@ -264,21 +264,21 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 				if auth == nil {
 					continue
 				}
-				cliproxyauth.NormalizeCredentialMetadata(auth.Metadata)
+				tosunauth.NormalizeCredentialMetadata(auth.Metadata)
 				if len(auths) > 1 {
-					cliproxyauth.MarkPluginVirtualAuth(auth, path, index)
+					tosunauth.MarkPluginVirtualAuth(auth, path, index)
 				}
 				auth.CreatedAt = info.ModTime()
 				auth.UpdatedAt = info.ModTime()
 				if auth.Attributes == nil {
 					auth.Attributes = make(map[string]string)
 				}
-				auth.Attributes[cliproxyauth.AttributePath] = path
-				auth.Attributes[cliproxyauth.AttributeSource] = path
-				auth.Attributes[cliproxyauth.AttributeSourceBackend] = cliproxyauth.AuthSourceFile
+				auth.Attributes[tosunauth.AttributePath] = path
+				auth.Attributes[tosunauth.AttributeSource] = path
+				auth.Attributes[tosunauth.AttributeSourceBackend] = tosunauth.AuthSourceFile
 				if disabled {
 					auth.Disabled = true
-					auth.Status = cliproxyauth.StatusDisabled
+					auth.Status = tosunauth.StatusDisabled
 					if auth.Metadata == nil {
 						auth.Metadata = make(map[string]any)
 					}
@@ -290,16 +290,16 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 				if pref, ok := metadata["prefix"].(string); ok && auth.Prefix == "" {
 					auth.Prefix = strings.Trim(strings.TrimSpace(pref), "/")
 				}
-				if errWeight := cliproxyauth.ApplyAuthWeightMetadata(auth, metadata); errWeight != nil {
+				if errWeight := tosunauth.ApplyAuthWeightMetadata(auth, metadata); errWeight != nil {
 					return nil, errWeight
 				}
-				cliproxyauth.ApplyAuthPriorityMetadata(auth, metadata)
-				if _, inherited := auth.Attributes[cliproxyauth.AttributeFilePriority]; inherited {
+				tosunauth.ApplyAuthPriorityMetadata(auth, metadata)
+				if _, inherited := auth.Attributes[tosunauth.AttributeFilePriority]; inherited {
 					if setter, ok := auth.Storage.(interface{ SetMetadata(map[string]any) }); ok {
 						setter.SetMetadata(auth.Metadata)
 					}
 				}
-				cliproxyauth.ApplyCustomHeadersFromMetadata(auth)
+				tosunauth.ApplyCustomHeadersFromMetadata(auth)
 			}
 			return auths, nil
 		}
@@ -313,9 +313,9 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 	}
 	id := s.idFor(path, baseDir)
 	disabled, _ := metadata["disabled"].(bool)
-	status := cliproxyauth.StatusActive
+	status := tosunauth.StatusActive
 	if disabled {
-		status = cliproxyauth.StatusDisabled
+		status = tosunauth.StatusDisabled
 	}
 	proxyURL := ""
 	if p, ok := metadata["proxy_url"].(string); ok {
@@ -329,7 +329,7 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 			prefix = trimmed
 		}
 	}
-	auth := &cliproxyauth.Auth{
+	auth := &tosunauth.Auth{
 		ID:       id,
 		Provider: provider,
 		FileName: id,
@@ -339,9 +339,9 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 		Status:   status,
 		Disabled: disabled,
 		Attributes: map[string]string{
-			cliproxyauth.AttributePath:          path,
-			cliproxyauth.AttributeSource:        path,
-			cliproxyauth.AttributeSourceBackend: cliproxyauth.AuthSourceFile,
+			tosunauth.AttributePath:          path,
+			tosunauth.AttributeSource:        path,
+			tosunauth.AttributeSourceBackend: tosunauth.AuthSourceFile,
 		},
 		Metadata:         metadata,
 		CreatedAt:        info.ModTime(),
@@ -352,11 +352,11 @@ func (s *FileTokenStore) readAuthFiles(path, baseDir string) ([]*cliproxyauth.Au
 	if email, ok := metadata["email"].(string); ok && email != "" {
 		auth.Attributes["email"] = email
 	}
-	cliproxyauth.ApplyCustomHeadersFromMetadata(auth)
-	return []*cliproxyauth.Auth{auth}, nil
+	tosunauth.ApplyCustomHeadersFromMetadata(auth)
+	return []*tosunauth.Auth{auth}, nil
 }
 
-func (s *FileTokenStore) readAuthFile(path, baseDir string) (*cliproxyauth.Auth, error) {
+func (s *FileTokenStore) readAuthFile(path, baseDir string) (*tosunauth.Auth, error) {
 	auths, errReadAuths := s.readAuthFiles(path, baseDir)
 	if errReadAuths != nil || len(auths) == 0 {
 		return nil, errReadAuths
@@ -364,7 +364,7 @@ func (s *FileTokenStore) readAuthFile(path, baseDir string) (*cliproxyauth.Auth,
 	return auths[0], nil
 }
 
-func parsePluginAuthFile(parser PluginAuthParser, req pluginapi.AuthParseRequest) ([]*cliproxyauth.Auth, bool, error) {
+func parsePluginAuthFile(parser PluginAuthParser, req pluginapi.AuthParseRequest) ([]*tosunauth.Auth, bool, error) {
 	if parser == nil {
 		return nil, false, nil
 	}
@@ -375,10 +375,10 @@ func parsePluginAuthFile(parser PluginAuthParser, req pluginapi.AuthParseRequest
 	if errParse != nil || !handled || auth == nil {
 		return nil, handled, errParse
 	}
-	return []*cliproxyauth.Auth{auth}, true, nil
+	return []*tosunauth.Auth{auth}, true, nil
 }
 
-func compactPluginAuths(auths []*cliproxyauth.Auth) []*cliproxyauth.Auth {
+func compactPluginAuths(auths []*tosunauth.Auth) []*tosunauth.Auth {
 	if len(auths) == 0 {
 		return nil
 	}
@@ -387,7 +387,7 @@ func compactPluginAuths(auths []*cliproxyauth.Auth) []*cliproxyauth.Auth {
 		if auth == nil {
 			continue
 		}
-		if errWeight := cliproxyauth.ValidateAuthWeight(auth); errWeight != nil {
+		if errWeight := tosunauth.ValidateAuthWeight(auth); errWeight != nil {
 			continue
 		}
 		out = append(out, auth)
@@ -409,7 +409,7 @@ func (s *FileTokenStore) idFor(path, baseDir string) string {
 	return id
 }
 
-func (s *FileTokenStore) resolveAuthPath(auth *cliproxyauth.Auth) (string, error) {
+func (s *FileTokenStore) resolveAuthPath(auth *tosunauth.Auth) (string, error) {
 	if auth == nil {
 		return "", fmt.Errorf("auth filestore: auth is nil")
 	}

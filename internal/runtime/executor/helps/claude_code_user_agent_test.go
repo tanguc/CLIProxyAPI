@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/tanguc/tosun-gateway/v8/internal/config"
-	cliproxyauth "github.com/tanguc/tosun-gateway/v8/sdk/cliproxy/auth"
+	tosunauth "github.com/tanguc/tosun-gateway/v8/sdk/tosun/auth"
 )
 
 func TestDetectClaudeCodeRequestAcceptsUserAgentFields(t *testing.T) {
@@ -142,7 +142,7 @@ func TestClaudeDeviceProfileUserAgentFieldsStayRequestScoped(t *testing.T) {
 			t.Cleanup(ResetClaudeDeviceProfileCache)
 			client := newFakeClaudeDeviceProfileKVClient()
 			useFakeClaudeDeviceProfileKVClient(t, client, homeMode, nil)
-			auth := &cliproxyauth.Auth{ID: "request-fields-" + name}
+			auth := &tosunauth.Auth{ID: "request-fields-" + name}
 			baseUA := "claude-cli/2.1.321 (external, cli, agent-sdk/0.2.133)"
 			cronUA := "claude-cli/2.1.321 (external, cli, workload/cron, agent-sdk/0.2.133, future-feature/value)"
 			for _, testCase := range []struct{ userAgent, want string }{
